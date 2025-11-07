@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
@@ -20,12 +21,14 @@ import MonthlyTrends from "../components/analytics/MonthlyTrends";
 import ResolutionTime from "../components/analytics/ResolutionTime";
 import TechnicianPerformance from "../components/analytics/TechnicianPerformance";
 import StatusOverTime from "../components/analytics/StatusOverTime";
+import ReportGenerator from "../components/analytics/ReportGenerator";
 import { motion } from "framer-motion";
 import { format } from "date-fns";
 
 export default function Analytics() {
   const [user, setUser] = useState(null);
   const [exporting, setExporting] = useState(false);
+  const [showReport, setShowReport] = useState(false);
 
   useEffect(() => {
     loadUser();
@@ -109,6 +112,10 @@ export default function Analytics() {
     };
   }, [tickets, comments]);
 
+  const generatePrintableReport = () => {
+    setShowReport(true);
+  };
+
   const exportToCSV = () => {
     setExporting(true);
     
@@ -124,7 +131,7 @@ export default function Analytics() {
         'Created By': ticket.created_by,
         'Assigned To': ticket.assigned_to || 'Unassigned',
         'Created Date': format(new Date(ticket.created_date), 'yyyy-MM-dd HH:mm:ss'),
-        'Updated Date': format(new Date(ticket.updated_date), 'yyyy-MM-dd HH:mm:ss'),
+        'Updated Date': ticket.updated_date ? format(new Date(ticket.updated_date), 'yyyy-MM-dd HH:mm:ss') : '',
         'Resolved Date': ticket.resolved_at ? format(new Date(ticket.resolved_at), 'yyyy-MM-dd HH:mm:ss') : '',
         'Resolution Notes': ticket.resolution_notes || '',
       }));
@@ -305,6 +312,17 @@ export default function Analytics() {
     );
   }
 
+  if (showReport) {
+    return (
+      <ReportGenerator
+        tickets={tickets}
+        comments={comments}
+        stats={stats}
+        onClose={() => setShowReport(false)}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50/30 p-6 md:p-8">
       <div className="max-w-7xl mx-auto space-y-8">
@@ -324,7 +342,15 @@ export default function Analytics() {
                 Comprehensive ticket analytics and reporting
               </p>
             </div>
-            <div className="flex gap-3">
+            <div className="flex gap-3 flex-wrap">
+              <Button
+                onClick={generatePrintableReport}
+                disabled={exporting || tickets.length === 0}
+                className="bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-600 hover:to-green-700 text-white shadow-lg shadow-emerald-500/30"
+              >
+                <FileText className="w-4 h-4 mr-2" />
+                Generate PDF Report
+              </Button>
               <Button
                 onClick={exportToCSV}
                 disabled={exporting || tickets.length === 0}
@@ -343,14 +369,15 @@ export default function Analytics() {
               <Button
                 onClick={exportDetailedReport}
                 disabled={exporting || tickets.length === 0}
-                className="bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white shadow-lg shadow-cyan-500/30"
+                variant="outline"
+                className="border-slate-300 hover:border-blue-500 hover:bg-blue-50"
               >
                 {exporting ? (
                   "Generating..."
                 ) : (
                   <>
                     <FileText className="w-4 h-4 mr-2" />
-                    Detailed Report
+                    Text Report
                   </>
                 )}
               </Button>
