@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -9,7 +10,8 @@ import {
   Menu,
   X,
   LogOut,
-  User
+  User,
+  BarChart // Added BarChart icon
 } from "lucide-react";
 import {
   Sidebar,
@@ -83,11 +85,18 @@ export default function Layout({ children, currentPageName }) {
       url: createPageUrl("MyTickets"),
       icon: FileText,
     },
-    ...(isStaff ? [{
-      title: "All Tickets",
-      url: createPageUrl("AllTickets"),
-      icon: Ticket,
-    }] : [])
+    ...(isStaff ? [
+      {
+        title: "All Tickets",
+        url: createPageUrl("AllTickets"),
+        icon: Ticket,
+      },
+      {
+        title: "Analytics",
+        url: createPageUrl("Analytics"),
+        icon: BarChart,
+      }
+    ] : [])
   ];
 
   return (
