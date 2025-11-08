@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -19,7 +20,10 @@ import {
   Clock,
   FileText,
   MessageSquare,
-  AlertCircle
+  AlertCircle,
+  HardDrive,
+  Trash2,
+  AlertTriangle
 } from "lucide-react";
 import { format } from "date-fns";
 import { motion } from "framer-motion";
@@ -28,6 +32,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 export default function Settings() {
   const [user, setUser] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [deleteConfirm, setDeleteConfirm] = useState("");
+  const [showDeleteDialog, setShowDeleteDialog] = useState(null);
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -70,6 +76,40 @@ export default function Settings() {
     },
   });
 
+  const deleteTicketsMutation = useMutation({
+    mutationFn: async (status) => {
+      const ticketsToDelete = status === 'all' 
+        ? tickets 
+        : tickets.filter(t => t.status === status);
+      
+      for (const ticket of ticketsToDelete) {
+        await base44.entities.Ticket.delete(ticket.id);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['all-tickets'] });
+      queryClient.invalidateQueries({ queryKey: ['tickets'] });
+      setShowDeleteDialog(null);
+      setDeleteConfirm("");
+      alert("Data deleted successfully!");
+    },
+  });
+
+  const deleteCommentsMutation = useMutation({
+    mutationFn: async () => {
+      for (const comment of comments) {
+        await base44.entities.Comment.delete(comment.id);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['all-comments'] });
+      queryClient.invalidateQueries({ queryKey: ['comments'] });
+      setShowDeleteDialog(null);
+      setDeleteConfirm("");
+      alert("All comments deleted successfully!");
+    },
+  });
+
   const handleRoleChange = async (userId, newRole) => {
     if (userId === user?.id) {
       alert("You cannot change your own role!");
@@ -94,7 +134,34 @@ export default function Settings() {
     totalTickets: tickets.length,
     totalComments: comments.length,
     openTickets: tickets.filter(t => t.status === 'open').length,
+    resolvedTickets: tickets.filter(t => t.status === 'resolved' || t.status === 'closed').length,
+    inProgressTickets: tickets.filter(t => t.status === 'in_progress').length,
   };
+
+  // Storage calculations (approximate)
+  const storageStats = React.useMemo(() => {
+    const ticketsSize = tickets.length * 2.5; // KB per ticket (including attachments estimation)
+    const commentsSize = comments.length * 1.2; // KB per comment
+    const usersSize = users.length * 0.8; // KB per user
+    
+    const totalUsedKB = ticketsSize + commentsSize + usersSize;
+    const totalUsedMB = totalUsedKB / 1024;
+    const storageLimitMB = 500; // 500 MB limit (configurable)
+    const percentageUsed = (totalUsedMB / storageLimitMB) * 100;
+    
+    return {
+      ticketsSize: ticketsSize.toFixed(2),
+      commentsSize: commentsSize.toFixed(2),
+      usersSize: usersSize.toFixed(2),
+      totalUsedKB: totalUsedKB.toFixed(2),
+      totalUsedMB: totalUsedMB.toFixed(2),
+      storageLimitMB,
+      availableMB: (storageLimitMB - totalUsedMB).toFixed(2),
+      percentageUsed: percentageUsed.toFixed(1),
+      isNearLimit: percentageUsed > 80,
+      isCritical: percentageUsed > 95,
+    };
+  }, [tickets, comments, users]);
 
   // Generate activity logs
   const activityLogs = React.useMemo(() => {
@@ -142,6 +209,23 @@ export default function Settings() {
     return logs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)).slice(0, 100);
   }, [tickets, comments]);
 
+  const handleDeleteData = (type) => {
+    if (deleteConfirm !== "DELETE") {
+      alert("Please type DELETE to confirm");
+      return;
+    }
+
+    if (type === 'resolved') {
+      deleteTicketsMutation.mutate('resolved');
+    } else if (type === 'closed') {
+      deleteTicketsMutation.mutate('closed');
+    } else if (type === 'all-tickets') {
+      deleteTicketsMutation.mutate('all');
+    } else if (type === 'comments') {
+      deleteCommentsMutation.mutate();
+    }
+  };
+
   if (!isStaff) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50/30 p-6 md:p-8">
@@ -179,18 +263,22 @@ export default function Settings() {
 
         {/* Tabs */}
         <Tabs defaultValue="users" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3 lg:w-auto bg-white shadow-md">
+          <TabsList className="grid w-full grid-cols-4 lg:w-auto bg-white shadow-md">
             <TabsTrigger value="users" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-cyan-500 data-[state=active]:to-blue-600 data-[state=active]:text-white">
               <Users className="w-4 h-4 mr-2" />
-              User Management
+              Users
+            </TabsTrigger>
+            <TabsTrigger value="storage" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-cyan-500 data-[state=active]:to-blue-600 data-[state=active]:text-white">
+              <HardDrive className="w-4 h-4 mr-2" />
+              Storage
             </TabsTrigger>
             <TabsTrigger value="data" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-cyan-500 data-[state=active]:to-blue-600 data-[state=active]:text-white">
               <Database className="w-4 h-4 mr-2" />
-              System Data
+              Data
             </TabsTrigger>
             <TabsTrigger value="logs" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-cyan-500 data-[state=active]:to-blue-600 data-[state=active]:text-white">
               <Activity className="w-4 h-4 mr-2" />
-              Activity Logs
+              Logs
             </TabsTrigger>
           </TabsList>
 
@@ -339,6 +427,348 @@ export default function Settings() {
                   </div>
                 </CardContent>
               </Card>
+            </motion.div>
+          </TabsContent>
+
+          {/* Storage Management Tab */}
+          <TabsContent value="storage" className="space-y-6">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.3 }}
+            >
+              {/* Storage Warning Alert */}
+              {storageStats.isNearLimit && (
+                <Alert variant={storageStats.isCritical ? "destructive" : "default"} className="mb-6">
+                  <AlertTriangle className="h-4 w-4" />
+                  <AlertDescription>
+                    {storageStats.isCritical 
+                      ? "Critical: Storage is almost full! Please delete old data to free up space."
+                      : "Warning: Storage usage is above 80%. Consider cleaning up old data."}
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              {/* Storage Overview Card */}
+              <Card className="border-none shadow-xl overflow-hidden">
+                <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-cyan-50 to-blue-50">
+                  <CardTitle className="flex items-center gap-2 text-slate-900">
+                    <HardDrive className="w-6 h-6 text-cyan-500" />
+                    Storage Overview
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-6">
+                  <div className="space-y-6">
+                    {/* Storage Bar */}
+                    <div>
+                      <div className="flex justify-between items-center mb-2">
+                        <span className="text-sm font-semibold text-slate-700">Storage Usage</span>
+                        <span className="text-2xl font-bold text-slate-900">
+                          {storageStats.totalUsedMB} MB / {storageStats.storageLimitMB} MB
+                        </span>
+                      </div>
+                      <div className="w-full bg-slate-200 rounded-full h-6 overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-500 ${
+                            storageStats.isCritical 
+                              ? 'bg-gradient-to-r from-red-500 to-red-600' 
+                              : storageStats.isNearLimit
+                              ? 'bg-gradient-to-r from-amber-500 to-orange-600'
+                              : 'bg-gradient-to-r from-cyan-500 to-blue-600'
+                          }`}
+                          style={{ width: `${Math.min(parseFloat(storageStats.percentageUsed), 100)}%` }}
+                        >
+                          <div className="h-full flex items-center justify-end pr-2">
+                            <span className="text-white text-xs font-bold">
+                              {storageStats.percentageUsed}%
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex justify-between text-sm text-slate-600 mt-2">
+                        <span>{storageStats.totalUsedMB} MB used</span>
+                        <span>{storageStats.availableMB} MB available</span>
+                      </div>
+                    </div>
+
+                    {/* Storage Details Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="p-4 bg-gradient-to-br from-blue-50 to-cyan-50 rounded-xl border-2 border-blue-200">
+                        <div className="flex items-center justify-between mb-2">
+                          <FileText className="w-8 h-8 text-blue-600" />
+                          <span className="text-2xl font-bold text-blue-900">
+                            {storageStats.ticketsSize} KB
+                          </span>
+                        </div>
+                        <p className="text-sm font-semibold text-slate-700">Tickets Storage</p>
+                        <p className="text-xs text-slate-600 mt-1">{tickets.length} records</p>
+                      </div>
+
+                      <div className="p-4 bg-gradient-to-br from-purple-50 to-pink-50 rounded-xl border-2 border-purple-200">
+                        <div className="flex items-center justify-between mb-2">
+                          <MessageSquare className="w-8 h-8 text-purple-600" />
+                          <span className="text-2xl font-bold text-purple-900">
+                            {storageStats.commentsSize} KB
+                          </span>
+                        </div>
+                        <p className="text-sm font-semibold text-slate-700">Comments Storage</p>
+                        <p className="text-xs text-slate-600 mt-1">{comments.length} records</p>
+                      </div>
+
+                      <div className="p-4 bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl border-2 border-green-200">
+                        <div className="flex items-center justify-between mb-2">
+                          <Users className="w-8 h-8 text-green-600" />
+                          <span className="text-2xl font-bold text-green-900">
+                            {storageStats.usersSize} KB
+                          </span>
+                        </div>
+                        <p className="text-sm font-semibold text-slate-700">Users Storage</p>
+                        <p className="text-xs text-slate-600 mt-1">{users.length} records</p>
+                      </div>
+                    </div>
+
+                    {/* Storage Limits Info */}
+                    <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                      <h3 className="font-semibold text-slate-900 mb-3">Storage Information</h3>
+                      <div className="grid grid-cols-2 gap-4 text-sm">
+                        <div>
+                          <p className="text-slate-600">Total Limit</p>
+                          <p className="font-bold text-slate-900">{storageStats.storageLimitMB} MB</p>
+                        </div>
+                        <div>
+                          <p className="text-slate-600">Available Space</p>
+                          <p className="font-bold text-green-600">{storageStats.availableMB} MB</p>
+                        </div>
+                        <div>
+                          <p className="text-slate-600">Used Space</p>
+                          <p className="font-bold text-cyan-600">{storageStats.totalUsedMB} MB</p>
+                        </div>
+                        <div>
+                          <p className="text-slate-600">Usage Percentage</p>
+                          <p className={`font-bold ${
+                            storageStats.isCritical ? 'text-red-600' : 
+                            storageStats.isNearLimit ? 'text-amber-600' : 
+                            'text-slate-900'
+                          }`}>
+                            {storageStats.percentageUsed}%
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Data Management Card */}
+              <Card className="border-none shadow-xl">
+                <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-red-50 to-orange-50">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="flex items-center gap-2 text-slate-900">
+                      <Trash2 className="w-6 h-6 text-red-500" />
+                      Data Management & Cleanup
+                    </CardTitle>
+                    <Badge className="bg-red-100 text-red-800 border-red-300">
+                      Danger Zone
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-6">
+                  <Alert className="mb-6 border-amber-300 bg-amber-50">
+                    <AlertTriangle className="h-4 w-4 text-amber-600" />
+                    <AlertDescription className="text-amber-900">
+                      <strong>Warning:</strong> Deleting data is permanent and cannot be undone. 
+                      Please be absolutely sure before proceeding.
+                    </AlertDescription>
+                  </Alert>
+
+                  <div className="space-y-4">
+                    {/* Delete Resolved Tickets */}
+                    <div className="p-4 border-2 border-slate-200 rounded-xl hover:border-blue-300 transition-colors">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-slate-900 mb-1 flex items-center gap-2">
+                            <FileText className="w-5 h-5 text-blue-600" />
+                            Delete Resolved Tickets
+                          </h3>
+                          <p className="text-sm text-slate-600 mb-2">
+                            Remove all tickets marked as "Resolved". This will free up approximately{' '}
+                            <strong>{(systemStats.resolvedTickets * 2.5 / 1024).toFixed(2)} MB</strong>
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            {systemStats.resolvedTickets} resolved tickets will be deleted
+                          </p>
+                        </div>
+                        <Button
+                          variant="outline"
+                          className="border-blue-300 text-blue-700 hover:bg-blue-50"
+                          onClick={() => setShowDeleteDialog('resolved')}
+                          disabled={systemStats.resolvedTickets === 0}
+                        >
+                          <Trash2 className="w-4 h-4 mr-2" />
+                          Delete
+                        </Button>
+                      </div>
+                    </div>
+
+                    {/* Delete Closed Tickets */}
+                    <div className="p-4 border-2 border-slate-200 rounded-xl hover:border-purple-300 transition-colors">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-slate-900 mb-1 flex items-center gap-2">
+                            <FileText className="w-5 h-5 text-purple-600" />
+                            Delete Closed Tickets
+                          </h3>
+                          <p className="text-sm text-slate-600 mb-2">
+                            Remove all tickets marked as "Closed". This will free up approximately{' '}
+                            <strong>{(tickets.filter(t => t.status === 'closed').length * 2.5 / 1024).toFixed(2)} MB</strong>
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            {tickets.filter(t => t.status === 'closed').length} closed tickets will be deleted
+                          </p>
+                        </div>
+                        <Button
+                          variant="outline"
+                          className="border-purple-300 text-purple-700 hover:bg-purple-50"
+                          onClick={() => setShowDeleteDialog('closed')}
+                          disabled={tickets.filter(t => t.status === 'closed').length === 0}
+                        >
+                          <Trash2 className="w-4 h-4 mr-2" />
+                          Delete
+                        </Button>
+                      </div>
+                    </div>
+
+                    {/* Delete All Comments */}
+                    <div className="p-4 border-2 border-slate-200 rounded-xl hover:border-orange-300 transition-colors">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-slate-900 mb-1 flex items-center gap-2">
+                            <MessageSquare className="w-5 h-5 text-orange-600" />
+                            Delete All Comments
+                          </h3>
+                          <p className="text-sm text-slate-600 mb-2">
+                            Remove all comments from the system. This will free up approximately{' '}
+                            <strong>{(comments.length * 1.2 / 1024).toFixed(2)} MB</strong>
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            {comments.length} comments will be deleted
+                          </p>
+                        </div>
+                        <Button
+                          variant="outline"
+                          className="border-orange-300 text-orange-700 hover:bg-orange-50"
+                          onClick={() => setShowDeleteDialog('comments')}
+                          disabled={comments.length === 0}
+                        >
+                          <Trash2 className="w-4 h-4 mr-2" />
+                          Delete
+                        </Button>
+                      </div>
+                    </div>
+
+                    {/* Delete ALL Tickets */}
+                    <div className="p-4 border-2 border-red-300 rounded-xl bg-red-50">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-red-900 mb-1 flex items-center gap-2">
+                            <AlertTriangle className="w-5 h-5 text-red-600" />
+                            Delete ALL Tickets (Nuclear Option)
+                          </h3>
+                          <p className="text-sm text-red-800 mb-2">
+                            <strong>DANGER:</strong> Remove ALL tickets regardless of status. This will free up approximately{' '}
+                            <strong>{(tickets.length * 2.5 / 1024).toFixed(2)} MB</strong>
+                          </p>
+                          <p className="text-xs text-red-700">
+                            All {tickets.length} tickets will be permanently deleted
+                          </p>
+                        </div>
+                        <Button
+                          variant="destructive"
+                          className="bg-red-600 hover:bg-red-700"
+                          onClick={() => setShowDeleteDialog('all-tickets')}
+                          disabled={tickets.length === 0}
+                        >
+                          <Trash2 className="w-4 h-4 mr-2" />
+                          Delete All
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Delete Confirmation Dialog */}
+              {showDeleteDialog && (
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6"
+                  >
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
+                        <AlertTriangle className="w-6 h-6 text-red-600" />
+                      </div>
+                      <div>
+                        <h3 className="text-xl font-bold text-slate-900">Confirm Deletion</h3>
+                        <p className="text-sm text-slate-600">This action cannot be undone</p>
+                      </div>
+                    </div>
+
+                    <Alert variant="destructive" className="mb-4">
+                      <AlertDescription>
+                        You are about to permanently delete{' '}
+                        {showDeleteDialog === 'resolved' && `${systemStats.resolvedTickets} resolved tickets`}
+                        {showDeleteDialog === 'closed' && `${tickets.filter(t => t.status === 'closed').length} closed tickets`}
+                        {showDeleteDialog === 'comments' && `${comments.length} comments`}
+                        {showDeleteDialog === 'all-tickets' && `ALL ${tickets.length} tickets`}
+                      </AlertDescription>
+                    </Alert>
+
+                    <div className="space-y-4">
+                      <div>
+                        <label className="block text-sm font-semibold text-slate-900 mb-2">
+                          Type <span className="text-red-600 font-mono">DELETE</span> to confirm:
+                        </label>
+                        <Input
+                          value={deleteConfirm}
+                          onChange={(e) => setDeleteConfirm(e.target.value)}
+                          placeholder="Type DELETE"
+                          className="border-red-300 focus:border-red-500 focus:ring-red-500"
+                        />
+                      </div>
+
+                      <div className="flex gap-3">
+                        <Button
+                          variant="outline"
+                          className="flex-1"
+                          onClick={() => {
+                            setShowDeleteDialog(null);
+                            setDeleteConfirm("");
+                          }}
+                        >
+                          Cancel
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          className="flex-1 bg-red-600 hover:bg-red-700"
+                          onClick={() => handleDeleteData(showDeleteDialog)}
+                          disabled={deleteConfirm !== "DELETE" || deleteTicketsMutation.isPending || deleteCommentsMutation.isPending}
+                        >
+                          {deleteTicketsMutation.isPending || deleteCommentsMutation.isPending ? (
+                            "Deleting..."
+                          ) : (
+                            <>
+                              <Trash2 className="w-4 h-4 mr-2" />
+                              Delete Permanently
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+                  </motion.div>
+                </div>
+              )}
             </motion.div>
           </TabsContent>
 
