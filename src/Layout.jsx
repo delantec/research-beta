@@ -11,7 +11,8 @@ import {
   X,
   LogOut,
   User,
-  BarChart // Added BarChart icon
+  BarChart,
+  Settings as SettingsIcon // Added SettingsIcon import
 } from "lucide-react";
 import {
   Sidebar,
@@ -95,6 +96,11 @@ export default function Layout({ children, currentPageName }) {
         title: "Analytics",
         url: createPageUrl("Analytics"),
         icon: BarChart,
+      },
+      {
+        title: "Settings", // Added Settings navigation item
+        url: createPageUrl("Settings"),
+        icon: SettingsIcon,
       }
     ] : [])
   ];

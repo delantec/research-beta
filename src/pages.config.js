@@ -4,6 +4,7 @@ import MyTickets from './pages/MyTickets';
 import AllTickets from './pages/AllTickets';
 import TicketDetails from './pages/TicketDetails';
 import Analytics from './pages/Analytics';
+import Settings from './pages/Settings';
 import Layout from './Layout.jsx';
 
 
@@ -14,6 +15,7 @@ export const PAGES = {
     "AllTickets": AllTickets,
     "TicketDetails": TicketDetails,
     "Analytics": Analytics,
+    "Settings": Settings,
 }
 
 export const pagesConfig = {
