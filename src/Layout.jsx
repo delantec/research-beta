@@ -12,7 +12,8 @@ import {
   LogOut,
   User,
   BarChart,
-  Settings as SettingsIcon // Added SettingsIcon import
+  Settings as SettingsIcon, // Added SettingsIcon import
+  Code
 } from "lucide-react";
 import {
   Sidebar,
@@ -101,6 +102,11 @@ export default function Layout({ children, currentPageName }) {
         title: "Settings", // Added Settings navigation item
         url: createPageUrl("Settings"),
         icon: SettingsIcon,
+      },
+      {
+        title: "Developer",
+        url: createPageUrl("Developer"),
+        icon: Code,
       }
     ] : [])
   ];
