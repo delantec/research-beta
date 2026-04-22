@@ -106,8 +106,8 @@ export default function Layout({ children, currentPageName }) {
                 className="w-12 h-12 rounded-xl object-cover"
               />
               <div>
-                <h2 className="font-bold text-slate-900 dark:text-slate-100 text-base leading-tight">CAS Platform</h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Certification Authority System</p>
+                <h2 className="font-bold text-slate-900 dark:text-slate-100 text-base leading-tight">Assessment & Certification</h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">System</p>
               </div>
             </div>
           </SidebarHeader>
@@ -206,7 +206,7 @@ export default function Layout({ children, currentPageName }) {
                   alt="CAS Logo"
                   className="w-7 h-7 rounded-lg object-cover"
                 />
-                <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100">CAS Platform</h1>
+                <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100">Assessment & Certification System</h1>
               </div>
             </div>
           </header>
