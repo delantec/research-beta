@@ -1,0 +1,122 @@
+{
+  "name": "Assessment",
+  "type": "object",
+  "properties": {
+    "organization_name": {
+      "type": "string",
+      "description": "Name of the organization being assessed"
+    },
+    "system_product_name": {
+      "type": "string",
+      "description": "Name of the system or product"
+    },
+    "system_type": {
+      "type": "string",
+      "enum": [
+        "Website",
+        "App",
+        "Platform",
+        "Portal",
+        "Other"
+      ],
+      "description": "Type of system being assessed"
+    },
+    "primary_url": {
+      "type": "string",
+      "description": "Primary URL of the system"
+    },
+    "assessment_type": {
+      "type": "string",
+      "enum": [
+        "Pilot",
+        "Certification",
+        "Reassessment"
+      ],
+      "description": "Type of assessment"
+    },
+    "scope_description": {
+      "type": "string",
+      "description": "Detailed description of the assessment scope"
+    },
+    "included_components": {
+      "type": "string",
+      "description": "Components included in the assessment"
+    },
+    "excluded_components": {
+      "type": "string",
+      "description": "Components excluded from the assessment"
+    },
+    "liaison_name": {
+      "type": "string",
+      "description": "Institutional liaison name"
+    },
+    "liaison_email": {
+      "type": "string",
+      "description": "Institutional liaison email"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "intake_complete",
+        "in_review",
+        "scoring",
+        "pending_approval",
+        "certified",
+        "denied",
+        "suspended"
+      ],
+      "default": "draft",
+      "description": "Current workflow status of the assessment"
+    },
+    "assessor_email": {
+      "type": "string",
+      "description": "Email of the assigned assessor"
+    },
+    "intake_completed_at": {
+      "type": "string",
+      "description": "Timestamp when intake was completed"
+    },
+    "authority_decision": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "denied"
+      ],
+      "default": "pending",
+      "description": "CAS Authority final decision"
+    },
+    "authority_notes": {
+      "type": "string",
+      "description": "Notes from CAS Authority on their decision"
+    },
+    "certification_issued_at": {
+      "type": "string",
+      "description": "Timestamp when certification was issued"
+    },
+    "license_status": {
+      "type": "string",
+      "enum": [
+        "inactive",
+        "active",
+        "suspended",
+        "revoked"
+      ],
+      "default": "inactive",
+      "description": "CAS license status"
+    }
+  },
+  "required": [
+    "organization_name",
+    "system_product_name",
+    "system_type",
+    "primary_url",
+    "assessment_type",
+    "scope_description",
+    "included_components",
+    "excluded_components",
+    "liaison_name",
+    "liaison_email"
+  ]
+}

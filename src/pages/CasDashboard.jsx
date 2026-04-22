@@ -1,0 +1,163 @@
+import React, { useState, useEffect } from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import {
+  ShieldCheck, Microscope, Building2, Eye,
+  ClipboardList, FileCheck2, Clock, AlertCircle,
+  ArrowRight, PlusCircle
+} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import RoleBadge from "../components/cas/RoleBadge";
+import AssessmentStatusBadge from "../components/cas/AssessmentStatusBadge";
+import { canCreateAssessments, canApprove, canViewAllAssessments, ROLE_LABELS } from "@/lib/roles";
+
+export default function CasDashboard() {
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    base44.auth.me().then(setUser).catch(console.error);
+  }, []);
+
+  const { data: assessments = [] } = useQuery({
+    queryKey: ["assessments", user?.email, user?.role],
+    queryFn: async () => {
+      if (!user) return [];
+      if (canViewAllAssessments(user.role)) {
+        return base44.entities.Assessment.list("-created_date");
+      }
+      return base44.entities.Assessment.filter({ created_by: user.email }, "-created_date");
+    },
+    enabled: !!user,
+  });
+
+  const stats = {
+    total: assessments.length,
+    pending: assessments.filter((a) => a.status === "pending_approval").length,
+    certified: assessments.filter((a) => a.status === "certified").length,
+    in_progress: assessments.filter((a) => ["in_review", "scoring"].includes(a.status)).length,
+  };
+
+  const recent = assessments.slice(0, 5);
+
+  if (!user) return (
+    <div className="flex items-center justify-center min-h-screen">
+      <div className="w-8 h-8 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin" />
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30 p-6 md:p-8">
+      <div className="max-w-7xl mx-auto space-y-8">
+
+        {/* Header */}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div>
+            <div className="flex items-center gap-3 mb-2">
+              <h1 className="text-3xl font-bold text-slate-900">CAS Platform</h1>
+              <RoleBadge role={user.role} />
+            </div>
+            <p className="text-slate-600">
+              Welcome, {user.full_name || user.email} — {ROLE_LABELS[user.role]}
+            </p>
+          </div>
+          {canCreateAssessments(user.role) && (
+            <Link to="/new-assessment">
+              <Button className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-lg">
+                <PlusCircle className="w-4 h-4 mr-2" />
+                New Assessment
+              </Button>
+            </Link>
+          )}
+        </div>
+
+        {/* Stats */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            { label: "Total Assessments", value: stats.total, icon: ClipboardList, gradient: "from-indigo-500 to-purple-600" },
+            { label: "Pending Approval", value: stats.pending, icon: Clock, gradient: "from-amber-500 to-orange-600" },
+            { label: "In Progress", value: stats.in_progress, icon: Microscope, gradient: "from-blue-500 to-cyan-600" },
+            { label: "Certified", value: stats.certified, icon: FileCheck2, gradient: "from-emerald-500 to-green-600" },
+          ].map((s) => (
+            <Card key={s.label} className="border-none shadow-lg overflow-hidden">
+              <CardContent className="p-0">
+                <div className={`bg-gradient-to-br ${s.gradient} p-5 text-white`}>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-xs font-medium opacity-80 mb-1">{s.label}</p>
+                      <p className="text-3xl font-bold">{s.value}</p>
+                    </div>
+                    <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+                      <s.icon className="w-6 h-6" />
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        {/* Role-specific callout */}
+        {canApprove(user.role) && stats.pending > 0 && (
+          <Card className="border-amber-200 bg-amber-50 shadow-md">
+            <CardContent className="flex items-center gap-4 p-5">
+              <AlertCircle className="w-6 h-6 text-amber-600 flex-shrink-0" />
+              <div className="flex-1">
+                <p className="font-semibold text-amber-800">
+                  {stats.pending} assessment{stats.pending > 1 ? "s" : ""} awaiting your approval
+                </p>
+                <p className="text-sm text-amber-600">Review and issue CAS certification decisions</p>
+              </div>
+              <Link to="/assessments">
+                <Button size="sm" className="bg-amber-600 hover:bg-amber-700 text-white">
+                  Review <ArrowRight className="w-4 h-4 ml-1" />
+                </Button>
+              </Link>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Recent Assessments */}
+        <Card className="border-none shadow-xl">
+          <CardHeader className="flex flex-row items-center justify-between pb-4">
+            <CardTitle className="text-slate-900">Recent Assessments</CardTitle>
+            <Link to="/assessments">
+              <Button variant="outline" size="sm" className="text-indigo-600 border-indigo-200 hover:bg-indigo-50">
+                View All <ArrowRight className="w-4 h-4 ml-1" />
+              </Button>
+            </Link>
+          </CardHeader>
+          <CardContent>
+            {recent.length === 0 ? (
+              <div className="text-center py-12 text-slate-500">
+                <ClipboardList className="w-12 h-12 mx-auto mb-3 text-slate-300" />
+                <p className="font-medium">No assessments yet</p>
+                {canCreateAssessments(user.role) && (
+                  <p className="text-sm mt-1">Create your first assessment to get started.</p>
+                )}
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {recent.map((a) => (
+                  <Link key={a.id} to={`/assessment/${a.id}`}>
+                    <div className="flex items-center justify-between py-4 hover:bg-slate-50 px-2 rounded-lg transition-colors">
+                      <div>
+                        <p className="font-semibold text-slate-900">{a.system_product_name}</p>
+                        <p className="text-sm text-slate-500">{a.organization_name} · {a.assessment_type}</p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <AssessmentStatusBadge status={a.status} />
+                        <ArrowRight className="w-4 h-4 text-slate-400" />
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

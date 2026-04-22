@@ -1,0 +1,213 @@
+import React, { useState, useEffect } from "react";
+import { base44 } from "@/api/base44Client";
+import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  ArrowLeft, ClipboardList, Upload, FileText,
+  ExternalLink, Shield, Lock
+} from "lucide-react";
+import { Link } from "react-router-dom";
+import AssessmentStatusBadge from "../components/cas/AssessmentStatusBadge";
+import EvidenceUploader from "../components/cas/EvidenceUploader";
+import RoleBadge from "../components/cas/RoleBadge";
+import AccessDenied from "../components/cas/AccessDenied";
+import { canUploadEvidence, canEnterScores, canApprove, isIntakeComplete } from "@/lib/roles";
+
+export default function AssessmentDetail() {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  const params = new URLSearchParams(window.location.search);
+  const id = window.location.pathname.split("/assessment/")[1];
+
+  useEffect(() => {
+    base44.auth.me().then(setUser).catch(console.error).finally(() => setLoading(false));
+  }, []);
+
+  const { data: assessment, refetch: refetchAssessment } = useQuery({
+    queryKey: ["assessment", id],
+    queryFn: () => base44.entities.Assessment.get(id),
+    enabled: !!id,
+  });
+
+  const { data: evidenceList = [], refetch: refetchEvidence } = useQuery({
+    queryKey: ["evidence", id],
+    queryFn: () => base44.entities.Evidence.filter({ assessment_id: id }, "-uploaded_at"),
+    enabled: !!id,
+  });
+
+  const navigate = useNavigate();
+
+  if (loading || !assessment) return (
+    <div className="flex items-center justify-center min-h-screen">
+      <div className="w-8 h-8 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin" />
+    </div>
+  );
+
+  const intakeOk = isIntakeComplete(assessment);
+  const userCanUpload = canUploadEvidence(user?.role);
+  const userCanScore = canEnterScores(user?.role) && intakeOk;
+  const userCanApprove = canApprove(user?.role);
+
+  const InfoRow = ({ label, value }) => (
+    <div className="flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-4">
+      <dt className="text-xs font-semibold text-slate-500 uppercase tracking-wider w-44 flex-shrink-0">{label}</dt>
+      <dd className="text-sm text-slate-900 font-medium break-words">{value || "—"}</dd>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30 p-6 md:p-8">
+      <div className="max-w-5xl mx-auto space-y-6">
+
+        {/* Header */}
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <Link to="/assessments">
+              <Button variant="ghost" size="icon" className="mt-1 hover:bg-slate-100">
+                <ArrowLeft className="w-5 h-5" />
+              </Button>
+            </Link>
+            <div>
+              <div className="flex items-center gap-3 flex-wrap">
+                <h1 className="text-2xl font-bold text-slate-900">{assessment.system_product_name}</h1>
+                <AssessmentStatusBadge status={assessment.status} />
+              </div>
+              <p className="text-slate-500 mt-1">{assessment.organization_name} · {assessment.assessment_type}</p>
+            </div>
+          </div>
+          {assessment.primary_url && (
+            <a href={assessment.primary_url} target="_blank" rel="noopener noreferrer">
+              <Button variant="outline" size="sm" className="flex-shrink-0">
+                <ExternalLink className="w-4 h-4 mr-1" /> Visit System
+              </Button>
+            </a>
+          )}
+        </div>
+
+        <Tabs defaultValue="intake">
+          <TabsList className="bg-slate-100 p-1 rounded-xl">
+            <TabsTrigger value="intake" className="rounded-lg font-semibold">
+              <ClipboardList className="w-4 h-4 mr-2" /> Intake
+            </TabsTrigger>
+            <TabsTrigger value="evidence" className="rounded-lg font-semibold">
+              <Upload className="w-4 h-4 mr-2" /> Evidence
+            </TabsTrigger>
+            <TabsTrigger value="scoring" className="rounded-lg font-semibold" disabled={!userCanScore}>
+              <Shield className="w-4 h-4 mr-2" /> Scoring
+              {!userCanScore && <Lock className="w-3 h-3 ml-1 text-slate-400" />}
+            </TabsTrigger>
+          </TabsList>
+
+          {/* INTAKE TAB */}
+          <TabsContent value="intake" className="mt-4">
+            <Card className="border-none shadow-xl">
+              <CardHeader className="border-b border-slate-100">
+                <CardTitle className="text-slate-800">Intake Form Details</CardTitle>
+              </CardHeader>
+              <CardContent className="pt-5">
+                <dl className="space-y-4">
+                  <InfoRow label="Organization" value={assessment.organization_name} />
+                  <InfoRow label="System / Product" value={assessment.system_product_name} />
+                  <InfoRow label="System Type" value={assessment.system_type} />
+                  <InfoRow label="Primary URL" value={assessment.primary_url} />
+                  <InfoRow label="Assessment Type" value={assessment.assessment_type} />
+                  <InfoRow label="Liaison Name" value={assessment.liaison_name} />
+                  <InfoRow label="Liaison Email" value={assessment.liaison_email} />
+                  <div className="border-t border-slate-100 pt-4 space-y-4">
+                    <InfoRow label="Scope Description" value={assessment.scope_description} />
+                    <InfoRow label="Included Components" value={assessment.included_components} />
+                    <InfoRow label="Excluded Components" value={assessment.excluded_components} />
+                  </div>
+                </dl>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* EVIDENCE TAB */}
+          <TabsContent value="evidence" className="mt-4 space-y-5">
+            {userCanUpload && (
+              <Card className="border-none shadow-xl">
+                <CardHeader className="border-b border-slate-100">
+                  <CardTitle className="text-slate-800">Upload Evidence</CardTitle>
+                </CardHeader>
+                <CardContent className="pt-5">
+                  <EvidenceUploader assessmentId={id} onUploaded={refetchEvidence} />
+                </CardContent>
+              </Card>
+            )}
+
+            <Card className="border-none shadow-xl">
+              <CardHeader className="border-b border-slate-100">
+                <CardTitle className="text-slate-800">Evidence Library ({evidenceList.length})</CardTitle>
+              </CardHeader>
+              <CardContent className="pt-4">
+                {evidenceList.length === 0 ? (
+                  <div className="text-center py-10 text-slate-500">
+                    <FileText className="w-10 h-10 mx-auto mb-2 text-slate-300" />
+                    <p>No evidence uploaded yet</p>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-slate-100">
+                    {evidenceList.map((ev) => (
+                      <div key={ev.id} className="py-4 flex items-start justify-between gap-4">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap mb-1">
+                            <span className="text-sm font-semibold text-slate-900 truncate">{ev.file_name}</span>
+                            <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-700">{ev.evidence_type}</span>
+                            <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-700">{ev.cas_domain}</span>
+                          </div>
+                          {ev.assessor_notes && (
+                            <p className="text-xs text-slate-500 line-clamp-2">{ev.assessor_notes}</p>
+                          )}
+                          <p className="text-xs text-slate-400 mt-1">Uploaded {new Date(ev.uploaded_at).toLocaleDateString()}</p>
+                        </div>
+                        <a href={ev.file_url} target="_blank" rel="noopener noreferrer">
+                          <Button variant="outline" size="sm" className="flex-shrink-0">
+                            <ExternalLink className="w-3 h-3 mr-1" /> View
+                          </Button>
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* SCORING TAB */}
+          <TabsContent value="scoring" className="mt-4">
+            {!intakeOk ? (
+              <Card className="border-none shadow-xl">
+                <CardContent className="pt-10 pb-10 flex flex-col items-center text-center gap-3">
+                  <Lock className="w-12 h-12 text-slate-300" />
+                  <h3 className="font-bold text-slate-700">Scoring Locked</h3>
+                  <p className="text-slate-500 text-sm max-w-md">
+                    All intake form fields must be completed before scoring functionality is available.
+                  </p>
+                </CardContent>
+              </Card>
+            ) : !canEnterScores(user?.role) ? (
+              <AccessDenied message="Only CAS Accredited Assessors can enter AEA/AIS/SPI scores." />
+            ) : (
+              <Card className="border-none shadow-xl">
+                <CardHeader className="border-b border-slate-100">
+                  <CardTitle className="text-slate-800">AEA / AIS / SPI Scoring</CardTitle>
+                </CardHeader>
+                <CardContent className="pt-5">
+                  <p className="text-slate-600 text-sm">
+                    Scoring modules (AEA, AIS, SPI) will be available in the next build phase.
+                    This section is gated behind completed intake and assessor role access.
+                  </p>
+                </CardContent>
+              </Card>
+            )}
+          </TabsContent>
+        </Tabs>
+      </div>
+    </div>
+  );
+}

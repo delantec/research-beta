@@ -1,0 +1,35 @@
+{
+  "name": "User",
+  "type": "object",
+  "properties": {
+    "role": {
+      "type": "string",
+      "enum": [
+        "admin",
+        "assessor",
+        "participant",
+        "observer"
+      ],
+      "default": "participant",
+      "description": "CAS platform role: admin=CAS Authority, assessor=CAS Accredited Assessor, participant=Institutional Participant, observer=Observer"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "suspended",
+        "revoked"
+      ],
+      "default": "active",
+      "description": "Account status managed by CAS Authority"
+    },
+    "organization": {
+      "type": "string",
+      "description": "Organization the user belongs to"
+    },
+    "accreditation_id": {
+      "type": "string",
+      "description": "CAS Accreditation ID for assessors"
+    }
+  }
+}

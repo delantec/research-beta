@@ -1,0 +1,54 @@
+/**
+ * CAS Platform Role Definitions
+ * admin      = CAS Authority
+ * assessor   = CAS Accredited Assessor
+ * participant= Institutional Participant
+ * observer   = Observer
+ */
+
+export const ROLES = {
+  AUTHORITY: 'admin',
+  ASSESSOR: 'assessor',
+  PARTICIPANT: 'participant',
+  OBSERVER: 'observer',
+};
+
+export const ROLE_LABELS = {
+  admin: 'CAS Authority',
+  assessor: 'CAS Accredited Assessor',
+  participant: 'Institutional Participant',
+  observer: 'Observer',
+};
+
+export const ROLE_COLORS = {
+  admin: 'bg-purple-100 text-purple-800 border-purple-200',
+  assessor: 'bg-blue-100 text-blue-800 border-blue-200',
+  participant: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+  observer: 'bg-slate-100 text-slate-600 border-slate-200',
+};
+
+export const canCreateAssessments = (role) => role === 'assessor';
+export const canEnterScores = (role) => role === 'assessor';
+export const canApprove = (role) => role === 'admin';
+export const canManageUsers = (role) => role === 'admin';
+export const canUploadEvidence = (role) => ['assessor', 'participant'].includes(role);
+export const canViewAllAssessments = (role) => role === 'admin';
+export const canViewReports = (role) => ['admin', 'assessor', 'participant'].includes(role);
+
+export const isIntakeComplete = (assessment) => {
+  const requiredFields = [
+    'organization_name',
+    'system_product_name',
+    'system_type',
+    'primary_url',
+    'assessment_type',
+    'scope_description',
+    'included_components',
+    'excluded_components',
+    'liaison_name',
+    'liaison_email',
+  ];
+  return requiredFields.every(
+    (f) => assessment?.[f] && String(assessment[f]).trim().length > 0
+  );
+};
