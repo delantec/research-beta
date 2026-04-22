@@ -312,19 +312,38 @@ export default function AssessmentDetail() {
                 <CardTitle className="text-slate-800 dark:text-slate-100">Export Assessment</CardTitle>
               </CardHeader>
               <CardContent className="pt-5">
-                <div className="space-y-4">
-                  <p className="text-slate-600 dark:text-slate-300 text-sm">
-                    Export this complete assessment as a PDF document to share with your organization.
-                  </p>
-                  <Button
-                    onClick={handleExportPDF}
-                    disabled={exporting}
-                    className="flex items-center gap-2"
-                  >
-                    <Download className="w-4 h-4" />
-                    {exporting ? 'Exporting...' : 'Export to PDF'}
-                  </Button>
-                </div>
+                {assessment.status === 'certified' || assessment.license_status === 'active' ? (
+                  <div className="space-y-4">
+                    <div className="p-4 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800">
+                      <p className="text-emerald-900 dark:text-emerald-200 text-sm font-medium">
+                        ✓ Assessment Completed
+                      </p>
+                      <p className="text-emerald-800 dark:text-emerald-300 text-xs mt-1">
+                        Completed on {assessment.certification_issued_at ? new Date(assessment.certification_issued_at).toLocaleDateString() : 'N/A'}
+                      </p>
+                    </div>
+                    <p className="text-slate-600 dark:text-slate-300 text-sm">
+                      Export this complete assessment as a PDF document to share with your organization.
+                    </p>
+                    <Button
+                      onClick={handleExportPDF}
+                      disabled={exporting}
+                      className="flex items-center gap-2"
+                    >
+                      <Download className="w-4 h-4" />
+                      {exporting ? 'Exporting...' : 'Export to PDF'}
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="p-4 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <p className="text-slate-700 dark:text-slate-300 text-sm font-medium">
+                      Assessment Not Yet Completed
+                    </p>
+                    <p className="text-slate-600 dark:text-slate-400 text-xs mt-2">
+                      This assessment must be certified before it can be exported. Current status: <span className="font-semibold">{assessment.status.replace('_', ' ').toUpperCase()}</span>
+                    </p>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
