@@ -10,6 +10,8 @@ import {
   User,
   ShieldCheck,
   ChevronRight,
+  Sun,
+  Moon,
 } from "lucide-react";
 import {
   Sidebar,
@@ -33,6 +35,16 @@ import { canCreateAssessments, canManageUsers, canViewAllAssessments } from "@/l
 export default function Layout({ children, currentPageName }) {
   const location = useLocation();
   const [user, setUser] = useState(null);
+  const [dark, setDark] = useState(() => {
+    const saved = localStorage.getItem("cas-theme");
+    if (saved) return saved === "dark";
+    return window.matchMedia("(prefers-color-scheme: dark)").matches;
+  });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", dark);
+    localStorage.setItem("cas-theme", dark ? "dark" : "light");
+  }, [dark]);
 
   useEffect(() => {
     base44.auth.me().then(setUser).catch(console.error);
@@ -83,24 +95,24 @@ export default function Layout({ children, currentPageName }) {
 
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-50 via-white to-slate-100">
-        <Sidebar className="border-r border-slate-200/60 bg-white/90 backdrop-blur-xl">
+      <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-50 via-white to-slate-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
+        <Sidebar className="border-r border-slate-200/60 bg-white/90 backdrop-blur-xl dark:border-slate-700/60 dark:bg-slate-900/90">
           {/* Brand */}
-          <SidebarHeader className="border-b border-slate-100 p-5">
+          <SidebarHeader className="border-b border-slate-100 dark:border-slate-700 p-5">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 bg-gradient-to-br from-indigo-600 to-purple-700 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/20">
                 <ShieldCheck className="w-5 h-5 text-white" />
               </div>
               <div>
-                <h2 className="font-bold text-slate-900 text-base leading-tight">CAS Platform</h2>
-                <p className="text-xs text-slate-500 font-medium">Certification Authority System</p>
+                <h2 className="font-bold text-slate-900 dark:text-slate-100 text-base leading-tight">CAS Platform</h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Certification Authority System</p>
               </div>
             </div>
           </SidebarHeader>
 
           <SidebarContent className="p-3">
             <SidebarGroup>
-              <SidebarGroupLabel className="text-xs font-semibold text-slate-400 uppercase tracking-wider px-3 py-2">
+              <SidebarGroupLabel className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider px-3 py-2">
                 Navigation
               </SidebarGroupLabel>
               <SidebarGroupContent>
@@ -113,7 +125,7 @@ export default function Layout({ children, currentPageName }) {
                           transition-all duration-200 rounded-xl mb-0.5
                           ${isActive(item.url)
                             ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg shadow-indigo-500/25"
-                            : "text-slate-600 hover:bg-indigo-50 hover:text-indigo-700"
+                            : "text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/40 hover:text-indigo-700 dark:hover:text-indigo-300"
                           }
                         `}
                       >
@@ -132,7 +144,7 @@ export default function Layout({ children, currentPageName }) {
             {/* Role Panel */}
             {user && (
               <SidebarGroup className="mt-4">
-                <SidebarGroupLabel className="text-xs font-semibold text-slate-400 uppercase tracking-wider px-3 py-2">
+                <SidebarGroupLabel className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider px-3 py-2">
                   Your Role
                 </SidebarGroupLabel>
                 <SidebarGroupContent>
@@ -149,20 +161,30 @@ export default function Layout({ children, currentPageName }) {
             )}
           </SidebarContent>
 
-          <SidebarFooter className="border-t border-slate-100 p-4">
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50">
+          <SidebarFooter className="border-t border-slate-100 dark:border-slate-700 p-4 space-y-2">
+            {/* Dark mode toggle */}
+            <button
+              onClick={() => setDark((d) => !d)}
+              className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            >
+              {dark ? <Sun className="w-4 h-4 text-yellow-400" /> : <Moon className="w-4 h-4 text-indigo-500" />}
+              {dark ? "Light Mode" : "Dark Mode"}
+            </button>
+
+            {/* User card */}
+            <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800">
               <div className="w-9 h-9 bg-gradient-to-br from-indigo-400 to-purple-500 rounded-full flex items-center justify-center flex-shrink-0">
                 <User className="w-4 h-4 text-white" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="font-semibold text-slate-900 text-sm truncate">{user?.full_name || "User"}</p>
-                <p className="text-xs text-slate-500 truncate">{user?.email}</p>
+                <p className="font-semibold text-slate-900 dark:text-slate-100 text-sm truncate">{user?.full_name || "User"}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{user?.email}</p>
               </div>
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => base44.auth.logout()}
-                className="hover:bg-red-50 hover:text-red-600 transition-colors flex-shrink-0"
+                className="hover:bg-red-50 dark:hover:bg-red-900/30 hover:text-red-600 transition-colors flex-shrink-0"
                 title="Sign out"
               >
                 <LogOut className="w-4 h-4" />
@@ -173,12 +195,12 @@ export default function Layout({ children, currentPageName }) {
 
         <main className="flex-1 flex flex-col overflow-hidden">
           {/* Mobile header */}
-          <header className="bg-white/80 backdrop-blur-xl border-b border-slate-200/60 px-5 py-4 md:hidden shadow-sm">
+          <header className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-b border-slate-200/60 dark:border-slate-700/60 px-5 py-4 md:hidden shadow-sm">
             <div className="flex items-center gap-3">
-              <SidebarTrigger className="hover:bg-slate-100 p-2 rounded-lg transition-colors" />
+              <SidebarTrigger className="hover:bg-slate-100 dark:hover:bg-slate-800 p-2 rounded-lg transition-colors" />
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-indigo-600" />
-                <h1 className="text-lg font-bold text-slate-900">CAS Platform</h1>
+                <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100">CAS Platform</h1>
               </div>
             </div>
           </header>
