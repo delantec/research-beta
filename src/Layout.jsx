@@ -106,8 +106,7 @@ export default function Layout({ children, currentPageName }) {
                 className="w-12 h-12 rounded-xl object-cover"
               />
               <div>
-                <h2 className="font-bold text-slate-900 dark:text-slate-100 text-base leading-tight">Assessment & Certification</h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">System</p>
+                <h2 className="font-bold text-slate-900 dark:text-slate-100 text-base leading-tight">Assessment & Certification System</h2>
               </div>
             </div>
           </SidebarHeader>
