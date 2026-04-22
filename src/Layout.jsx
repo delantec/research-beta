@@ -38,7 +38,7 @@ export default function Layout({ children, currentPageName }) {
   const [dark, setDark] = useState(() => {
     const saved = localStorage.getItem("cas-theme");
     if (saved) return saved === "dark";
-    return window.matchMedia("(prefers-color-scheme: dark)").matches;
+    return true; // default to dark mode
   });
 
   useEffect(() => {
