@@ -14,7 +14,7 @@ export const ROLES = {
 };
 
 export const ROLE_LABELS = {
-  admin: 'CAS Authority',
+  admin: 'Authority',
   assessor: 'CAS Accredited Assessor',
   participant: 'Institutional Participant',
   observer: 'Observer',

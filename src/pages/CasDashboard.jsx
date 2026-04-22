@@ -54,13 +54,11 @@ export default function CasDashboard() {
         {/* Header */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <div className="flex items-center gap-2 mb-2">
-              <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">Cognitive Attentional Standard</h1>
+            <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100 mb-2">Cognitive Attentional Standard</h1>
+            <div className="flex items-center gap-2">
+              <p className="text-slate-600 dark:text-slate-400">Welcome, {user.full_name || user.email}</p>
               <RoleBadge role={user.role} />
             </div>
-            <p className="text-slate-600 dark:text-slate-400">
-              Welcome, {user.full_name || user.email} — {ROLE_LABELS[user.role]}
-            </p>
           </div>
           {canCreateAssessments(user.role) && (
             <Link to="/new-assessment">
@@ -73,7 +71,7 @@ export default function CasDashboard() {
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {[
             { label: "Total Assessments", value: stats.total, icon: ClipboardList, gradient: "from-indigo-500 to-purple-600" },
             { label: "Pending Approval", value: stats.pending, icon: Clock, gradient: "from-amber-500 to-orange-600" },
