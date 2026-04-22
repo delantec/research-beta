@@ -19,7 +19,10 @@ export default function AssessmentList() {
   const { toast } = useToast();
 
   useEffect(() => {
-    base44.auth.me().then(setUser).catch(console.error);
+    base44.auth.me().then((u) => {
+      setUser(u);
+      console.log('User loaded:', u.role, 'Authority?', u.role === 'authority');
+    }).catch(console.error);
   }, []);
 
   const { data: assessments = [], isLoading, refetch } = useQuery({
@@ -65,11 +68,11 @@ export default function AssessmentList() {
       <div className="max-w-6xl mx-auto space-y-6">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Assessments</h1>
-            <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
-              {canViewAllAssessments(user?.role) ? "All platform assessments" : "Your submitted assessments"}
-            </p>
-          </div>
+             <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Assessments</h1>
+             <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
+               {canViewAllAssessments(user?.role) ? "All platform assessments" : "Your submitted assessments"}
+             </p>
+           </div>
           {canCreateAssessments(user?.role) && (
             <Link to="/new-assessment">
               <Button className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-lg">
@@ -124,33 +127,31 @@ export default function AssessmentList() {
             ) : (
               <div className="divide-y divide-slate-100 dark:divide-slate-700">
                 {filtered.map((a) => (
-                   <Link key={a.id} to={`/assessment/${a.id}`}>
-                     <div className="flex items-center justify-between px-6 py-5 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                       <div className="flex-1 min-w-0">
-                         <div className="flex items-center gap-3 flex-wrap mb-1">
-                           <p className="font-semibold text-slate-900 dark:text-slate-100">{a.system_product_name}</p>
-                           <AssessmentStatusBadge status={a.status} />
-                           <span className="text-xs text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-slate-600 px-2 py-0.5 rounded-full">{a.assessment_type}</span>
-                         </div>
-                         <p className="text-sm text-slate-500 dark:text-slate-400">{a.organization_name} · {a.system_type}</p>
-                         <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">Created {new Date(a.created_date).toLocaleDateString()}</p>
+                   <div key={a.id} className="flex items-center justify-between px-6 py-5 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                     <Link to={`/assessment/${a.id}`} className="flex-1 min-w-0">
+                       <div className="flex items-center gap-3 flex-wrap mb-1">
+                         <p className="font-semibold text-slate-900 dark:text-slate-100">{a.system_product_name}</p>
+                         <AssessmentStatusBadge status={a.status} />
+                         <span className="text-xs text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-slate-600 px-2 py-0.5 rounded-full">{a.assessment_type}</span>
                        </div>
-                       <div className="flex items-center gap-3">
-                         {user?.role === "authority" && a.status !== "draft" && (
-                           <Button
-                             variant="ghost"
-                             size="icon"
-                             disabled={deleting === a.id}
-                             onClick={(e) => handleDelete(e, a)}
-                             className="hover:bg-red-50 dark:hover:bg-red-900/30 hover:text-red-600 text-slate-400"
-                           >
-                             <Trash2 className="w-4 h-4" />
-                           </Button>
-                         )}
-                         <ArrowRight className="w-5 h-5 text-slate-400 dark:text-slate-500 flex-shrink-0" />
-                       </div>
+                       <p className="text-sm text-slate-500 dark:text-slate-400">{a.organization_name} · {a.system_type}</p>
+                       <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">Created {new Date(a.created_date).toLocaleDateString()}</p>
+                     </Link>
+                     <div className="flex items-center gap-2 ml-4">
+                       {user?.role === "admin" && a.status !== "draft" ? (
+                         <Button
+                           variant="ghost"
+                           size="sm"
+                           disabled={deleting === a.id}
+                           onClick={(e) => handleDelete(e, a)}
+                           className="text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/30"
+                         >
+                           <Trash2 className="w-4 h-4" />
+                         </Button>
+                       ) : null}
+                       <ArrowRight className="w-5 h-5 text-slate-400 dark:text-slate-500" />
                      </div>
-                   </Link>
+                   </div>
                  ))}
               </div>
             )}
