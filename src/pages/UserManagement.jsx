@@ -92,8 +92,7 @@ export default function UserManagement() {
                     <p className="text-sm text-slate-500">{u.email}</p>
                     {u.organization && <p className="text-xs text-slate-400">{u.organization}</p>}
                   </div>
-                  {u.id !== user?.id && (
-                    <div className="flex items-center gap-2 flex-wrap">
+                  <div className="flex items-center gap-2 flex-wrap">
                       <Select
                         value={u.role}
                         onValueChange={(role) => updateUser(u.id, { role }, `changed_role_to_${role}`)}
@@ -144,8 +143,7 @@ export default function UserManagement() {
                           Revoke
                         </Button>
                       )}
-                    </div>
-                  )}
+                  </div>
                 </div>
               ))}
             </div>
