@@ -10,7 +10,7 @@ import { useToast } from "@/components/ui/use-toast";
 
 const Field = ({ label, required, children }) => (
   <div className="space-y-1.5">
-    <Label className="text-sm font-semibold text-slate-700">
+    <Label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
       {label} {required && <span className="text-red-500">*</span>}
     </Label>
     {children}
@@ -127,7 +127,7 @@ export default function IntakeForm({ onSuccess }) {
       </div>
 
       {!isComplete && (
-        <div className="flex items-center gap-2 p-3 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-500">
+        <div className="flex items-center gap-2 p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-500 dark:text-slate-400">
           <ClipboardList className="w-4 h-4 flex-shrink-0" />
           All fields are required before the assessment can proceed to scoring.
         </div>

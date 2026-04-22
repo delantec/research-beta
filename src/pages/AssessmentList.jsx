@@ -41,12 +41,12 @@ export default function AssessmentList() {
   });
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30 p-6 md:p-8">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 p-6 md:p-8">
       <div className="max-w-6xl mx-auto space-y-6">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">Assessments</h1>
-            <p className="text-slate-500 text-sm mt-1">
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Assessments</h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
               {canViewAllAssessments(user?.role) ? "All platform assessments" : "Your submitted assessments"}
             </p>
           </div>
@@ -94,28 +94,28 @@ export default function AssessmentList() {
                 <div className="w-8 h-8 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin" />
               </div>
             ) : filtered.length === 0 ? (
-              <div className="text-center py-16 text-slate-500">
-                <ClipboardList className="w-12 h-12 mx-auto mb-3 text-slate-300" />
+              <div className="text-center py-16 text-slate-500 dark:text-slate-400">
+                <ClipboardList className="w-12 h-12 mx-auto mb-3 text-slate-300 dark:text-slate-600" />
                 <p className="font-medium">No assessments found</p>
                 {canCreateAssessments(user?.role) && (
                   <p className="text-sm mt-1">Start a new assessment to begin the CAS certification process.</p>
                 )}
               </div>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-slate-100 dark:divide-slate-700">
                 {filtered.map((a) => (
                   <Link key={a.id} to={`/assessment/${a.id}`}>
-                    <div className="flex items-center justify-between px-6 py-5 hover:bg-slate-50 transition-colors">
+                    <div className="flex items-center justify-between px-6 py-5 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-3 flex-wrap mb-1">
-                          <p className="font-semibold text-slate-900">{a.system_product_name}</p>
+                          <p className="font-semibold text-slate-900 dark:text-slate-100">{a.system_product_name}</p>
                           <AssessmentStatusBadge status={a.status} />
-                          <span className="text-xs text-slate-400 border border-slate-200 px-2 py-0.5 rounded-full">{a.assessment_type}</span>
+                          <span className="text-xs text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-slate-600 px-2 py-0.5 rounded-full">{a.assessment_type}</span>
                         </div>
-                        <p className="text-sm text-slate-500">{a.organization_name} · {a.system_type}</p>
-                        <p className="text-xs text-slate-400 mt-0.5">Created {new Date(a.created_date).toLocaleDateString()}</p>
+                        <p className="text-sm text-slate-500 dark:text-slate-400">{a.organization_name} · {a.system_type}</p>
+                        <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">Created {new Date(a.created_date).toLocaleDateString()}</p>
                       </div>
-                      <ArrowRight className="w-5 h-5 text-slate-400 flex-shrink-0 ml-4" />
+                      <ArrowRight className="w-5 h-5 text-slate-400 dark:text-slate-500 flex-shrink-0 ml-4" />
                     </div>
                   </Link>
                 ))}

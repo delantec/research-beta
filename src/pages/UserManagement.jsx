@@ -86,28 +86,28 @@ export default function UserManagement() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30 p-6 md:p-8">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 p-6 md:p-8">
       <div className="max-w-5xl mx-auto space-y-6">
         <div className="flex items-center gap-3">
           <div className="w-11 h-11 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
             <Users className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">User Management</h1>
-            <p className="text-slate-500 text-sm">{users.length} platform {users.length === 1 ? "user" : "users"}</p>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">User Management</h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm">{users.length} platform {users.length === 1 ? "user" : "users"}</p>
           </div>
         </div>
 
         <Card className="border-none shadow-xl">
           <CardContent className="p-0">
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-slate-100 dark:divide-slate-700">
               {users.map((u) => {
                 const isSelf = u.id === currentUser?.id;
                 return (
                   <div key={u.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-6 py-5">
                     <div>
                       <div className="flex items-center gap-2 flex-wrap mb-1">
-                        <p className="font-semibold text-slate-900">
+                        <p className="font-semibold text-slate-900 dark:text-slate-100">
                           {u.full_name || u.email}
                           {isSelf && <span className="ml-1 text-xs font-normal text-indigo-500">(you)</span>}
                         </p>
@@ -116,7 +116,7 @@ export default function UserManagement() {
                           {u.status || "active"}
                         </span>
                       </div>
-                      <p className="text-sm text-slate-500">{u.email}</p>
+                      <p className="text-sm text-slate-500 dark:text-slate-400">{u.email}</p>
                     </div>
                     <div className="flex items-center gap-2">
                       <Button

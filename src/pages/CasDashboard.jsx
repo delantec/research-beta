@@ -48,17 +48,17 @@ export default function CasDashboard() {
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30 p-6 md:p-8">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 p-6 md:p-8">
       <div className="max-w-7xl mx-auto space-y-8">
 
         {/* Header */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
             <div className="flex items-center gap-3 mb-2">
-              <h1 className="text-3xl font-bold text-slate-900">CAS Platform</h1>
+              <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">CAS Platform</h1>
               <RoleBadge role={user.role} />
             </div>
-            <p className="text-slate-600">
+            <p className="text-slate-600 dark:text-slate-400">
               Welcome, {user.full_name || user.email} — {ROLE_LABELS[user.role]}
             </p>
           </div>
@@ -121,34 +121,34 @@ export default function CasDashboard() {
         {/* Recent Assessments */}
         <Card className="border-none shadow-xl">
           <CardHeader className="flex flex-row items-center justify-between pb-4">
-            <CardTitle className="text-slate-900">Recent Assessments</CardTitle>
+            <CardTitle className="text-slate-900 dark:text-slate-100">Recent Assessments</CardTitle>
             <Link to="/assessments">
-              <Button variant="outline" size="sm" className="text-indigo-600 border-indigo-200 hover:bg-indigo-50">
+              <Button variant="outline" size="sm" className="text-indigo-600 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-50 dark:hover:bg-indigo-900/30">
                 View All <ArrowRight className="w-4 h-4 ml-1" />
               </Button>
             </Link>
           </CardHeader>
           <CardContent>
             {recent.length === 0 ? (
-              <div className="text-center py-12 text-slate-500">
-                <ClipboardList className="w-12 h-12 mx-auto mb-3 text-slate-300" />
+              <div className="text-center py-12 text-slate-500 dark:text-slate-400">
+                <ClipboardList className="w-12 h-12 mx-auto mb-3 text-slate-300 dark:text-slate-600" />
                 <p className="font-medium">No assessments yet</p>
                 {canCreateAssessments(user.role) && (
                   <p className="text-sm mt-1">Create your first assessment to get started.</p>
                 )}
               </div>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-slate-100 dark:divide-slate-700">
                 {recent.map((a) => (
                   <Link key={a.id} to={`/assessment/${a.id}`}>
-                    <div className="flex items-center justify-between py-4 hover:bg-slate-50 px-2 rounded-lg transition-colors">
+                    <div className="flex items-center justify-between py-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 px-2 rounded-lg transition-colors">
                       <div>
-                        <p className="font-semibold text-slate-900">{a.system_product_name}</p>
-                        <p className="text-sm text-slate-500">{a.organization_name} · {a.assessment_type}</p>
+                        <p className="font-semibold text-slate-900 dark:text-slate-100">{a.system_product_name}</p>
+                        <p className="text-sm text-slate-500 dark:text-slate-400">{a.organization_name} · {a.assessment_type}</p>
                       </div>
                       <div className="flex items-center gap-3">
                         <AssessmentStatusBadge status={a.status} />
-                        <ArrowRight className="w-4 h-4 text-slate-400" />
+                        <ArrowRight className="w-4 h-4 text-slate-400 dark:text-slate-500" />
                       </div>
                     </div>
                   </Link>
