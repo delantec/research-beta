@@ -71,7 +71,7 @@ export default function CasDashboard() {
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[
             { label: "Total Assessments", value: stats.total, icon: ClipboardList, gradient: "from-indigo-500 to-purple-600" },
             { label: "Pending Approval", value: stats.pending, icon: Clock, gradient: "from-amber-500 to-orange-600" },
