@@ -35,7 +35,12 @@ export default function Layout({ children, currentPageName }) {
   const [user, setUser] = useState(null);
 
   useEffect(() => {
-    base44.auth.me().then(setUser).catch(console.error);
+    base44.auth.me().then(async (me) => {
+      if (!me) return;
+      // Fetch from User entity to get the latest saved full_name
+      const users = await base44.entities.User.filter({ id: me.id });
+      setUser(users[0] || me);
+    }).catch(console.error);
   }, []);
 
   const role = user?.role;
