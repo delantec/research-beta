@@ -15,6 +15,9 @@ import EvidenceUploader from "../components/cas/EvidenceUploader";
 import RoleBadge from "../components/cas/RoleBadge";
 import AccessDenied from "../components/cas/AccessDenied";
 import { canUploadEvidence, canEnterScores, canApprove, isIntakeComplete } from "@/lib/roles";
+import AEAForm from "../components/scoring/AEAForm";
+import AISForm from "../components/scoring/AISForm";
+import SPIForm from "../components/scoring/SPIForm";
 
 export default function AssessmentDetail() {
   const [user, setUser] = useState(null);
@@ -38,6 +41,16 @@ export default function AssessmentDetail() {
     queryFn: () => base44.entities.Evidence.filter({ assessment_id: id }, "-uploaded_at"),
     enabled: !!id,
   });
+
+  const { data: allScores = [] } = useQuery({
+    queryKey: ["scores", id],
+    queryFn: () => base44.entities.Score.filter({ assessment_id: id }),
+    enabled: !!id,
+  });
+
+  const aeaScore = allScores.find((s) => s.form_type === "AEA");
+  const aisScore = allScores.find((s) => s.form_type === "AIS");
+  const spiScore = allScores.find((s) => s.form_type === "SPI");
 
   const navigate = useNavigate();
 
@@ -192,18 +205,31 @@ export default function AssessmentDetail() {
               </Card>
             ) : !canEnterScores(user?.role) ? (
               <AccessDenied message="Only CAS Accredited Assessors can enter AEA/AIS/SPI scores." />
+            ) : assessment.assessor_email && assessment.assessor_email !== user?.email ? (
+              <AccessDenied message="Only the assigned assessor for this assessment may enter scores." />
             ) : (
-              <Card className="border-none shadow-xl">
-                <CardHeader className="border-b border-slate-100">
-                  <CardTitle className="text-slate-800">AEA / AIS / SPI Scoring</CardTitle>
-                </CardHeader>
-                <CardContent className="pt-5">
-                  <p className="text-slate-600 text-sm">
-                    Scoring modules (AEA, AIS, SPI) will be available in the next build phase.
-                    This section is gated behind completed intake and assessor role access.
-                  </p>
-                </CardContent>
-              </Card>
+              <Tabs defaultValue="aea">
+                <TabsList className="bg-slate-100 p-1 rounded-xl mb-4">
+                  <TabsTrigger value="aea" className="rounded-lg font-semibold text-sm px-4">
+                    AEA {aeaScore && <span className="ml-1.5 text-xs bg-indigo-200 text-indigo-800 px-1.5 py-0.5 rounded-full">{aeaScore.total}</span>}
+                  </TabsTrigger>
+                  <TabsTrigger value="ais" className="rounded-lg font-semibold text-sm px-4">
+                    AIS {aisScore && <span className="ml-1.5 text-xs bg-violet-200 text-violet-800 px-1.5 py-0.5 rounded-full">{aisScore.total}</span>}
+                  </TabsTrigger>
+                  <TabsTrigger value="spi" className="rounded-lg font-semibold text-sm px-4">
+                    SPI {spiScore && <span className="ml-1.5 text-xs bg-emerald-200 text-emerald-800 px-1.5 py-0.5 rounded-full">{spiScore.total}</span>}
+                  </TabsTrigger>
+                </TabsList>
+                <TabsContent value="aea">
+                  <AEAForm assessmentId={id} assessorEmail={user?.email} existingScore={aeaScore} />
+                </TabsContent>
+                <TabsContent value="ais">
+                  <AISForm assessmentId={id} assessorEmail={user?.email} existingScore={aisScore} />
+                </TabsContent>
+                <TabsContent value="spi">
+                  <SPIForm assessmentId={id} assessorEmail={user?.email} existingScore={spiScore} />
+                </TabsContent>
+              </Tabs>
             )}
           </TabsContent>
         </Tabs>
