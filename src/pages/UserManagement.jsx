@@ -53,11 +53,17 @@ export default function UserManagement() {
 
   const openEdit = (u) => {
     setEditTarget(u);
-    setEditForm({ role: u.role, status: u.status || "active" });
+    setEditForm({ role: u.role, status: u.status || "active", full_name: u.full_name || "" });
   };
 
   const handleEditSave = async () => {
-    await updateUser(editTarget.id, editForm, "edited_user");
+    const isSelf = editTarget.id === currentUser?.id;
+    if (isSelf && editForm.full_name !== currentUser.full_name) {
+      await base44.auth.updateMe({ full_name: editForm.full_name });
+    }
+    const updates = { role: editForm.role };
+    if (!isSelf) updates.status = editForm.status;
+    await updateUser(editTarget.id, updates, "edited_user");
     setEditTarget(null);
   };
 
@@ -169,8 +175,15 @@ export default function UserManagement() {
           {editTarget && (
             <div className="space-y-4 py-2">
               <div>
-                <p className="font-semibold text-slate-900">{editTarget.full_name || editTarget.email}</p>
                 <p className="text-sm text-slate-500">{editTarget.email}</p>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Full Name</Label>
+                <Input
+                  value={editForm.full_name}
+                  onChange={(e) => setEditForm((f) => ({ ...f, full_name: e.target.value }))}
+                  placeholder="Enter full name"
+                />
               </div>
               <div className="space-y-1.5">
                 <Label>Role</Label>
