@@ -59,6 +59,7 @@ export default function UserManagement() {
   const handleEditSave = async () => {
     setUpdatingId(editTarget.id);
     try {
+      console.log("Starting save with:", editTarget, editForm);
       const isSelf = editTarget.id === currentUser?.id;
       const updates = { role: editForm.role };
       if (!isSelf) updates.status = editForm.status;
@@ -67,13 +68,16 @@ export default function UserManagement() {
       if (editForm.full_name && editForm.full_name !== editTarget.full_name) {
         updates.full_name = editForm.full_name;
         if (isSelf) {
+          console.log("Updating self with:", { full_name: editForm.full_name });
           await base44.auth.updateMe({ full_name: editForm.full_name });
           setCurrentUser((u) => ({ ...u, full_name: editForm.full_name }));
           window.dispatchEvent(new CustomEvent("userProfileUpdated", { detail: { full_name: editForm.full_name } }));
         }
       }
       
+      console.log("About to update entity with:", updates);
       await base44.entities.User.update(editTarget.id, updates);
+      console.log("Entity updated successfully");
       await base44.functions.invoke("logAction", {
         action: "edited_user",
         entity_type: "User",
@@ -84,6 +88,7 @@ export default function UserManagement() {
       toast({ title: "User updated" });
       setEditTarget(null);
     } catch (err) {
+      console.error("Save error:", err);
       toast({ title: "Error", description: err.message, variant: "destructive" });
     } finally {
       setUpdatingId(null);
