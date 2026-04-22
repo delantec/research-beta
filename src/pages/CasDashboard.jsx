@@ -20,7 +20,10 @@ export default function CasDashboard() {
     base44.auth.me().then(setUser).catch(console.error);
 
     const handler = (e) => {
+      console.log("Dashboard got event:", e.detail);
       setUser((u) => ({ ...u, full_name: e.detail.full_name }));
+      // Also refetch fresh user data
+      base44.auth.me().then(setUser).catch(console.error);
     };
     window.addEventListener("userProfileUpdated", handler);
     return () => window.removeEventListener("userProfileUpdated", handler);
