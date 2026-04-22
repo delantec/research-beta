@@ -36,6 +36,12 @@ export default function Layout({ children, currentPageName }) {
 
   useEffect(() => {
     base44.auth.me().then(setUser).catch(console.error);
+
+    const handler = (e) => {
+      setUser((u) => ({ ...u, full_name: e.detail.full_name }));
+    };
+    window.addEventListener("userProfileUpdated", handler);
+    return () => window.removeEventListener("userProfileUpdated", handler);
   }, []);
 
   const role = user?.role;
