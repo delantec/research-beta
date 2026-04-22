@@ -1,0 +1,239 @@
+import React, { useState } from "react";
+import { base44 } from "@/api/base44Client";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { CheckCircle2, XCircle, Send, Loader2, ShieldCheck, AlertTriangle, Lock } from "lucide-react";
+import { useToast } from "@/components/ui/use-toast";
+import { getEligibleTier, getBlockedTiers } from "@/lib/casRules";
+import EthicsGate from "./EthicsGate";
+
+export default function CertificationWorkflow({
+  assessment,
+  user,
+  aeaScore,
+  aisScore,
+  spiScore,
+  onRefresh,
+}) {
+  const [ethicsChecked, setEthicsChecked] = useState({
+    non_punitive: false,
+    conflict_of_interest: false,
+    ethics_code: false,
+  });
+  const [authorityNotes, setAuthorityNotes] = useState(assessment.authority_notes || "");
+  const [saving, setSaving] = useState(false);
+  const { toast } = useToast();
+
+  const isAssessor = user?.role === "assessor";
+  const isAuthority = user?.role === "admin";
+  const isOwnAssessment = assessment.assessor_email === user?.email;
+
+  const aeaTotal = aeaScore?.total ?? null;
+  const aisTotal = aisScore?.total ?? null;
+  const spiTotal = spiScore?.total ?? null;
+  const allScored = aeaTotal !== null && aisTotal !== null && spiTotal !== null;
+  const blocked = getBlockedTiers(aeaTotal, aisTotal, spiTotal);
+  const eligibleTier = getEligibleTier(aeaTotal, aisTotal, spiTotal);
+
+  const allEthicsChecked = Object.values(ethicsChecked).every(Boolean);
+  const canSubmit = isAssessor && isOwnAssessment && allScored && allEthicsChecked && eligibleTier && assessment.status === "scoring";
+
+  const logAction = async (action, details) => {
+    await base44.functions.invoke("logAction", {
+      action,
+      entity_type: "Assessment",
+      entity_id: assessment.id,
+      details,
+    });
+  };
+
+  const handleSubmitForApproval = async () => {
+    if (!canSubmit) return;
+    setSaving(true);
+    try {
+      await base44.entities.Assessment.update(assessment.id, {
+        status: "pending_approval",
+        authority_decision: "pending",
+      });
+      await logAction("submitted_for_approval", {
+        organization: assessment.organization_name,
+        eligible_tier: eligibleTier,
+        aea_total: aeaTotal,
+        ais_total: aisTotal,
+        spi_total: spiTotal,
+      });
+      toast({ title: "Submitted for approval", description: "CAS Authority has been notified." });
+      onRefresh?.();
+    } catch (err) {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDecision = async (decision) => {
+    if (!isAuthority) return;
+    // Assessors cannot approve their own certifications
+    if (assessment.assessor_email === user?.email) {
+      toast({ title: "Not allowed", description: "You cannot approve your own assessment.", variant: "destructive" });
+      return;
+    }
+    setSaving(true);
+    try {
+      const updates = {
+        authority_decision: decision,
+        authority_notes: authorityNotes,
+      };
+      if (decision === "approved") {
+        updates.status = "certified";
+        updates.license_status = "active";
+        updates.certification_issued_at = new Date().toISOString();
+      } else {
+        updates.status = "denied";
+        updates.license_status = "inactive";
+      }
+      await base44.entities.Assessment.update(assessment.id, updates);
+      await logAction(decision === "approved" ? "approved_certification" : "denied_certification", {
+        decision,
+        notes: authorityNotes,
+        admin_email: user.email,
+        timestamp: new Date().toISOString(),
+      });
+      toast({
+        title: decision === "approved" ? "Certification Approved" : "Certification Denied",
+        description: `Assessment has been ${decision}.`,
+      });
+      onRefresh?.();
+    } catch (err) {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // ─── Status: Already certified or denied ───────────────────────────────────
+  if (assessment.status === "certified") {
+    return (
+      <div className="p-5 bg-emerald-50 border border-emerald-200 rounded-xl space-y-2">
+        <div className="flex items-center gap-2 text-emerald-700 font-bold">
+          <ShieldCheck className="w-5 h-5" /> Certification Issued
+        </div>
+        <p className="text-sm text-emerald-600">
+          This assessment was certified on {new Date(assessment.certification_issued_at).toLocaleDateString()}.
+          License status: <span className="font-semibold capitalize">{assessment.license_status}</span>
+        </p>
+        {assessment.authority_notes && (
+          <p className="text-xs text-emerald-700 border-t border-emerald-200 pt-2 mt-2">{assessment.authority_notes}</p>
+        )}
+      </div>
+    );
+  }
+
+  if (assessment.status === "denied") {
+    return (
+      <div className="p-5 bg-red-50 border border-red-200 rounded-xl space-y-2">
+        <div className="flex items-center gap-2 text-red-700 font-bold">
+          <XCircle className="w-5 h-5" /> Certification Denied
+        </div>
+        {assessment.authority_notes && (
+          <p className="text-sm text-red-600">{assessment.authority_notes}</p>
+        )}
+      </div>
+    );
+  }
+
+  // ─── Status: Pending approval — Authority review panel ─────────────────────
+  if (assessment.status === "pending_approval" && isAuthority) {
+    const selfApproval = assessment.assessor_email === user?.email;
+    return (
+      <div className="space-y-5">
+        <div className="flex items-center gap-2 p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 font-semibold text-sm">
+          <AlertTriangle className="w-4 h-4" /> Pending your review and decision.
+        </div>
+
+        {selfApproval && (
+          <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">
+            <Lock className="w-4 h-4" />
+            You are the assessor on this record. Self-approval is prohibited by CAS rules.
+          </div>
+        )}
+
+        <div className="space-y-2">
+          <Label className="text-sm font-semibold text-slate-700">Authority Notes (optional)</Label>
+          <Textarea
+            rows={3}
+            value={authorityNotes}
+            onChange={(e) => setAuthorityNotes(e.target.value)}
+            placeholder="Add notes about the decision..."
+          />
+        </div>
+
+        <div className="flex gap-3">
+          <Button
+            onClick={() => handleDecision("approved")}
+            disabled={saving || selfApproval}
+            className="bg-emerald-600 hover:bg-emerald-700 text-white flex-1"
+          >
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+            Approve Certification
+          </Button>
+          <Button
+            onClick={() => handleDecision("denied")}
+            disabled={saving || selfApproval}
+            variant="destructive"
+            className="flex-1"
+          >
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <XCircle className="w-4 h-4 mr-2" />}
+            Deny Certification
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (assessment.status === "pending_approval" && !isAuthority) {
+    return (
+      <div className="flex items-center gap-2 p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 font-semibold text-sm">
+        <AlertTriangle className="w-4 h-4" /> This assessment is awaiting CAS Authority review.
+      </div>
+    );
+  }
+
+  // ─── Assessor submission flow ───────────────────────────────────────────────
+  if (!isAssessor || !isOwnAssessment) return null;
+
+  return (
+    <div className="space-y-6">
+      {/* Rule check */}
+      {!allScored && (
+        <div className="flex items-center gap-2 p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-500">
+          <Lock className="w-4 h-4 flex-shrink-0" />
+          All three scoring forms (AEA, AIS, SPI) must be completed before submission.
+        </div>
+      )}
+
+      {allScored && !eligibleTier && (
+        <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">
+          <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+          Rule violations prevent certification. Review the Rule Enforcement panel above and correct the scores.
+        </div>
+      )}
+
+      {/* Ethics Gate — always shown to assessor */}
+      <EthicsGate checked={ethicsChecked} onChange={setEthicsChecked} />
+
+      {/* Submit Button */}
+      <div className="flex justify-end">
+        <Button
+          onClick={handleSubmitForApproval}
+          disabled={!canSubmit || saving}
+          className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white px-8 shadow-lg disabled:opacity-50"
+        >
+          {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Send className="w-4 h-4 mr-2" />}
+          Submit for CAS Authority Approval
+        </Button>
+      </div>
+    </div>
+  );
+}

@@ -24,7 +24,7 @@ const ITEMS = [
   "Attentional equity is embedded in the product roadmap.",
 ];
 
-export default function SPIForm({ assessmentId, assessorEmail, existingScore }) {
+export default function SPIForm({ assessmentId, assessorEmail, existingScore, onSaved }) {
   const [scores, setScores] = useState(() => {
     if (existingScore?.scores) return JSON.parse(existingScore.scores);
     return Object.fromEntries(ITEMS.map((_, i) => [i, null]));
@@ -52,6 +52,10 @@ export default function SPIForm({ assessmentId, assessorEmail, existingScore }) 
         await base44.entities.Score.update(existingScore.id, payload);
       } else {
         await base44.entities.Score.create(payload);
+        const current = await base44.entities.Assessment.get(assessmentId);
+        if (current.status === "intake_complete") {
+          await base44.entities.Assessment.update(assessmentId, { status: "scoring" });
+        }
       }
       await base44.functions.invoke("logAction", {
         action: "saved_spi_scores",
@@ -59,6 +63,7 @@ export default function SPIForm({ assessmentId, assessorEmail, existingScore }) 
         entity_id: assessmentId,
       });
       toast({ title: "SPI scores saved" });
+      onSaved?.();
     } catch (err) {
       toast({ title: "Save failed", description: err.message, variant: "destructive" });
     } finally {

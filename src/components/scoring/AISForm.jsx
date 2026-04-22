@@ -23,7 +23,7 @@ const QUESTIONS = [
   "There is an active plan to reduce attentional inequity within the next cycle.",
 ];
 
-export default function AISForm({ assessmentId, assessorEmail, existingScore }) {
+export default function AISForm({ assessmentId, assessorEmail, existingScore, onSaved }) {
   const [scores, setScores] = useState(() => {
     if (existingScore?.scores) return JSON.parse(existingScore.scores);
     return Object.fromEntries(QUESTIONS.map((_, i) => [i, null]));
@@ -53,6 +53,10 @@ export default function AISForm({ assessmentId, assessorEmail, existingScore }) 
         await base44.entities.Score.update(existingScore.id, payload);
       } else {
         await base44.entities.Score.create(payload);
+        const current = await base44.entities.Assessment.get(assessmentId);
+        if (current.status === "intake_complete") {
+          await base44.entities.Assessment.update(assessmentId, { status: "scoring" });
+        }
       }
       await base44.functions.invoke("logAction", {
         action: "saved_ais_scores",
@@ -60,6 +64,7 @@ export default function AISForm({ assessmentId, assessorEmail, existingScore }) 
         entity_id: assessmentId,
       });
       toast({ title: "AIS scores saved" });
+      onSaved?.();
     } catch (err) {
       toast({ title: "Save failed", description: err.message, variant: "destructive" });
     } finally {

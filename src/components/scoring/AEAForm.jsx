@@ -51,7 +51,7 @@ const ALL_QUESTIONS = DIMENSIONS.flatMap((dim, di) =>
   dim.questions.map((q, qi) => ({ dim: di, dimName: dim.name, qi, text: q, idx: di * 4 + qi }))
 );
 
-export default function AEAForm({ assessmentId, assessorEmail, existingScore }) {
+export default function AEAForm({ assessmentId, assessorEmail, existingScore, onSaved }) {
   const [scores, setScores] = useState(() => {
     if (existingScore?.scores) {
       return JSON.parse(existingScore.scores);
@@ -91,6 +91,11 @@ export default function AEAForm({ assessmentId, assessorEmail, existingScore }) 
         await base44.entities.Score.update(existingScore.id, payload);
       } else {
         await base44.entities.Score.create(payload);
+        // Transition assessment to "scoring" status on first score entry
+        const current = await base44.entities.Assessment.get(assessmentId);
+        if (current.status === "intake_complete") {
+          await base44.entities.Assessment.update(assessmentId, { status: "scoring" });
+        }
       }
       await base44.functions.invoke("logAction", {
         action: "saved_aea_scores",
@@ -98,6 +103,7 @@ export default function AEAForm({ assessmentId, assessorEmail, existingScore }) 
         entity_id: assessmentId,
       });
       toast({ title: "AEA scores saved" });
+      onSaved?.();
     } catch (err) {
       toast({ title: "Save failed", description: err.message, variant: "destructive" });
     } finally {

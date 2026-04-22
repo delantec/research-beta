@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   ArrowLeft, ClipboardList, Upload, FileText,
-  ExternalLink, Shield, Lock
+  ExternalLink, Shield, Lock, Award
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import AssessmentStatusBadge from "../components/cas/AssessmentStatusBadge";
@@ -18,6 +18,8 @@ import { canUploadEvidence, canEnterScores, canApprove, isIntakeComplete } from 
 import AEAForm from "../components/scoring/AEAForm";
 import AISForm from "../components/scoring/AISForm";
 import SPIForm from "../components/scoring/SPIForm";
+import RuleEnforcementPanel from "../components/cas/RuleEnforcementPanel";
+import CertificationWorkflow from "../components/cas/CertificationWorkflow";
 
 export default function AssessmentDetail() {
   const [user, setUser] = useState(null);
@@ -42,7 +44,7 @@ export default function AssessmentDetail() {
     enabled: !!id,
   });
 
-  const { data: allScores = [] } = useQuery({
+  const { data: allScores = [], refetch: refetchScores } = useQuery({
     queryKey: ["scores", id],
     queryFn: () => base44.entities.Score.filter({ assessment_id: id }),
     enabled: !!id,
@@ -112,6 +114,9 @@ export default function AssessmentDetail() {
             <TabsTrigger value="scoring" className="rounded-lg font-semibold" disabled={!userCanScore}>
               <Shield className="w-4 h-4 mr-2" /> Scoring
               {!userCanScore && <Lock className="w-3 h-3 ml-1 text-slate-400" />}
+            </TabsTrigger>
+            <TabsTrigger value="certification" className="rounded-lg font-semibold">
+              <Award className="w-4 h-4 mr-2" /> Certification
             </TabsTrigger>
           </TabsList>
 
@@ -221,17 +226,45 @@ export default function AssessmentDetail() {
                   </TabsTrigger>
                 </TabsList>
                 <TabsContent value="aea">
-                  <AEAForm assessmentId={id} assessorEmail={user?.email} existingScore={aeaScore} />
+                  <AEAForm assessmentId={id} assessorEmail={user?.email} existingScore={aeaScore} onSaved={() => { refetchScores(); refetchAssessment(); }} />
                 </TabsContent>
                 <TabsContent value="ais">
-                  <AISForm assessmentId={id} assessorEmail={user?.email} existingScore={aisScore} />
+                  <AISForm assessmentId={id} assessorEmail={user?.email} existingScore={aisScore} onSaved={() => { refetchScores(); refetchAssessment(); }} />
                 </TabsContent>
                 <TabsContent value="spi">
-                  <SPIForm assessmentId={id} assessorEmail={user?.email} existingScore={spiScore} />
+                  <SPIForm assessmentId={id} assessorEmail={user?.email} existingScore={spiScore} onSaved={() => { refetchScores(); refetchAssessment(); }} />
                 </TabsContent>
               </Tabs>
             )}
           </TabsContent>
+          {/* CERTIFICATION TAB */}
+          <TabsContent value="certification" className="mt-4 space-y-5">
+            <Card className="border-none shadow-xl">
+              <CardHeader className="border-b border-slate-100">
+                <CardTitle className="text-slate-800">Rule Enforcement</CardTitle>
+              </CardHeader>
+              <CardContent className="pt-5">
+                <RuleEnforcementPanel aeaScore={aeaScore} aisScore={aisScore} spiScore={spiScore} />
+              </CardContent>
+            </Card>
+
+            <Card className="border-none shadow-xl">
+              <CardHeader className="border-b border-slate-100">
+                <CardTitle className="text-slate-800">Certification Workflow</CardTitle>
+              </CardHeader>
+              <CardContent className="pt-5">
+                <CertificationWorkflow
+                  assessment={assessment}
+                  user={user}
+                  aeaScore={aeaScore}
+                  aisScore={aisScore}
+                  spiScore={spiScore}
+                  onRefresh={refetchAssessment}
+                />
+              </CardContent>
+            </Card>
+          </TabsContent>
+
         </Tabs>
       </div>
     </div>

@@ -2,6 +2,11 @@
 module.exports = {
     darkMode: ["class"],
     content: ["./index.html", "./src/**/*.{ts,tsx,js,jsx}"],
+  safelist: [
+    "bg-indigo-50", "border-indigo-100", "text-indigo-600", "text-indigo-700",
+    "bg-violet-50", "border-violet-100", "text-violet-600", "text-violet-700",
+    "bg-emerald-50", "border-emerald-100", "text-emerald-600", "text-emerald-700",
+  ],
   theme: {
   	extend: {
   		borderRadius: {
