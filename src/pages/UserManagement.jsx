@@ -63,24 +63,16 @@ export default function UserManagement() {
       const updates = { role: editForm.role };
       if (!isSelf) updates.status = editForm.status;
       
-      // Update full_name
       if (editForm.full_name && editForm.full_name !== editTarget.full_name) {
         updates.full_name = editForm.full_name;
         if (isSelf) {
           await base44.auth.updateMe({ full_name: editForm.full_name });
           setCurrentUser((u) => ({ ...u, full_name: editForm.full_name }));
-          window.dispatchEvent(new CustomEvent("userProfileUpdated", { detail: { full_name: editForm.full_name } }));
         }
       }
       
       await base44.entities.User.update(editTarget.id, updates);
-      await base44.functions.invoke("logAction", {
-        action: "edited_user",
-        entity_type: "User",
-        entity_id: editTarget.id,
-        details: updates,
-      });
-      await queryClient.invalidateQueries({ queryKey: ["all-users"] });
+      queryClient.setQueryData(["all-users"], (prev) => prev.map((u) => u.id === editTarget.id ? { ...u, ...updates } : u));
       toast({ title: "User updated" });
       setEditTarget(null);
     } catch (err) {
