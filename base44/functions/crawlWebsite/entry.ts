@@ -5,15 +5,18 @@ const MAX_PAGES = 40;
 const ALLOWED_CONTENT_TYPES = ['text/html', 'text/css', 'application/javascript', 'text/javascript', 'image/'];
 
 // Safely fetch a URL with no auth, no cookies, no sessions
-async function safeFetch(url, timeoutMs = 8000) {
+async function safeFetch(url, timeoutMs = 10000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(url, {
       signal: controller.signal,
       headers: {
-        'User-Agent': 'CAS-Crawler/1.0 (read-only; no auth; no cookies)',
-        'Accept': 'text/html,text/plain,application/xml,text/xml',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.5',
+        'Accept-Encoding': 'gzip, deflate, br',
+        'Cache-Control': 'no-cache',
       },
       redirect: 'follow',
     });
@@ -26,16 +29,16 @@ async function safeFetch(url, timeoutMs = 8000) {
 }
 
 // Extract internal links from HTML
-function extractLinks(html, base) {
+function extractLinks(html, base, allowedHostnames) {
   const links = [];
-  const baseUrl = new URL(base);
   const hrefRegex = /href=["']([^"'#?]+)/gi;
   let m;
   while ((m = hrefRegex.exec(html)) !== null) {
     try {
       const abs = new URL(m[1], base);
-      if (abs.hostname === baseUrl.hostname && abs.pathname !== baseUrl.pathname) {
-        links.push(abs.href.split('?')[0].split('#')[0]);
+      if (allowedHostnames.has(abs.hostname)) {
+        const clean = abs.href.split('?')[0].split('#')[0];
+        links.push(clean);
       }
     } catch { /* skip malformed */ }
   }
@@ -67,10 +70,20 @@ Deno.serve(async (req) => {
     try { baseUrl = new URL(url); } catch {
       return Response.json({ error: 'Invalid URL' }, { status: 400 });
     }
-    const origin = baseUrl.origin;
+
+    // Normalize: follow any top-level redirect to get the real origin/hostname
+    const probeRes = await safeFetch(baseUrl.origin + '/', 8000);
+    const resolvedOrigin = probeRes ? new URL(probeRes.url).origin : baseUrl.origin;
+    const resolvedHost = new URL(resolvedOrigin).hostname;
+
+    // Allow both bare and www variants
+    const bareHost = resolvedHost.replace(/^www\./, '');
+    const allowedHostnames = new Set([bareHost, `www.${bareHost}`]);
+
+    const origin = resolvedOrigin;
 
     const visited = new Set();
-    const queue = [{ url: origin + baseUrl.pathname, depth: 0 }];
+    const queue = [{ url: origin + '/', depth: 0 }];
     const pages = [];
     let robotsTxt = null;
     let sitemapXml = null;
@@ -96,14 +109,16 @@ Deno.serve(async (req) => {
       const res = await safeFetch(currentUrl);
       if (!res) continue;
 
-      const contentType = res.headers.get('content-type') || '';
+      const contentType = res.headers.get('content-type') || 'text/html';
       const isAllowed = ALLOWED_CONTENT_TYPES.some((t) => contentType.includes(t));
       if (!isAllowed) continue;
 
       let html = '';
       try { html = await res.text(); } catch { continue; }
 
+      // Skip Cloudflare challenge pages and auth walls
       if (requiresAuth(html, res.status)) continue;
+      if (html.includes('challenges.cloudflare.com') || (res.status === 403 && html.includes('Just a moment'))) continue;
 
       pages.push({
         url: currentUrl,
@@ -114,7 +129,7 @@ Deno.serve(async (req) => {
       });
 
       if (depth < MAX_DEPTH) {
-        const links = extractLinks(html, currentUrl);
+        const links = extractLinks(html, currentUrl, allowedHostnames);
         for (const link of links) {
           if (!visited.has(link)) queue.push({ url: link, depth: depth + 1 });
         }
