@@ -8,6 +8,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CheckCircle2, Loader2, ClipboardList } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 
+const Field = ({ label, required, children }) => (
+  <div className="space-y-1.5">
+    <Label className="text-sm font-semibold text-slate-700">
+      {label} {required && <span className="text-red-500">*</span>}
+    </Label>
+    {children}
+  </div>
+);
+
 const INITIAL = {
   organization_name: "",
   system_product_name: "",
@@ -58,15 +67,6 @@ export default function IntakeForm({ onSuccess }) {
       setSaving(false);
     }
   };
-
-  const Field = ({ label, required, children }) => (
-    <div className="space-y-1.5">
-      <Label className="text-sm font-semibold text-slate-700">
-        {label} {required && <span className="text-red-500">*</span>}
-      </Label>
-      {children}
-    </div>
-  );
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
