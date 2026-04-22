@@ -78,17 +78,15 @@ export default function CasDashboard() {
             { label: "In Progress", value: stats.in_progress, icon: Microscope, gradient: "from-blue-500 to-cyan-600" },
             { label: "Certified", value: stats.certified, icon: FileCheck2, gradient: "from-emerald-500 to-green-600" },
           ].map((s) => (
-            <Card key={s.label} className="border-none shadow-lg overflow-hidden">
-              <CardContent className="p-0">
-                <div className={`bg-gradient-to-br ${s.gradient} p-5 text-white`}>
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-xs font-medium opacity-80 mb-1">{s.label}</p>
-                      <p className="text-3xl font-bold">{s.value}</p>
-                    </div>
-                    <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
-                      <s.icon className="w-6 h-6" />
-                    </div>
+            <Card key={s.label} className="border-none shadow-lg overflow-hidden h-full">
+              <CardContent className="p-0 h-full">
+                <div className={`bg-gradient-to-br ${s.gradient} p-5 text-white h-full flex items-center justify-between`}>
+                  <div>
+                    <p className="text-xs font-medium opacity-80 mb-1">{s.label}</p>
+                    <p className="text-3xl font-bold">{s.value}</p>
+                  </div>
+                  <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <s.icon className="w-6 h-6" />
                   </div>
                 </div>
               </CardContent>
