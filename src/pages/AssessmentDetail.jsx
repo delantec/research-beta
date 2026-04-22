@@ -72,13 +72,13 @@ export default function AssessmentDetail() {
 
   const InfoRow = ({ label, value }) => (
     <div className="flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-4">
-      <dt className="text-xs font-semibold text-slate-500 uppercase tracking-wider w-44 flex-shrink-0">{label}</dt>
-      <dd className="text-sm text-slate-900 font-medium break-words">{value || "—"}</dd>
+      <dt className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider w-44 flex-shrink-0">{label}</dt>
+      <dd className="text-sm text-slate-900 dark:text-slate-100 font-medium break-words">{value || "—"}</dd>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30 p-6 md:p-8">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 p-6 md:p-8">
       <div className="max-w-5xl mx-auto space-y-6">
 
         {/* Header */}
@@ -91,10 +91,10 @@ export default function AssessmentDetail() {
             </Link>
             <div>
               <div className="flex items-center gap-3 flex-wrap">
-                <h1 className="text-2xl font-bold text-slate-900">{assessment.system_product_name}</h1>
+                <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{assessment.system_product_name}</h1>
                 <AssessmentStatusBadge status={assessment.status} />
               </div>
-              <p className="text-slate-500 mt-1">{assessment.organization_name} · {assessment.assessment_type}</p>
+              <p className="text-slate-500 dark:text-slate-400 mt-1">{assessment.organization_name} · {assessment.assessment_type}</p>
             </div>
           </div>
           {assessment.primary_url && (
@@ -107,7 +107,7 @@ export default function AssessmentDetail() {
         </div>
 
         <Tabs defaultValue="intake">
-          <TabsList className="bg-slate-100 p-1 rounded-xl flex-wrap h-auto gap-1">
+          <TabsList className="bg-slate-100 dark:bg-slate-800 p-1 rounded-xl flex-wrap h-auto gap-1">
             <TabsTrigger value="intake" className="rounded-lg font-semibold">
               <ClipboardList className="w-4 h-4 mr-2" /> Intake
             </TabsTrigger>
@@ -135,8 +135,8 @@ export default function AssessmentDetail() {
           {/* INTAKE TAB */}
           <TabsContent value="intake" className="mt-4">
             <Card className="border-none shadow-xl">
-              <CardHeader className="border-b border-slate-100">
-                <CardTitle className="text-slate-800">Intake Form Details</CardTitle>
+              <CardHeader className="border-b border-slate-100 dark:border-slate-700">
+                <CardTitle className="text-slate-800 dark:text-slate-100">Intake Form Details</CardTitle>
               </CardHeader>
               <CardContent className="pt-5">
                 <dl className="space-y-4">
@@ -147,7 +147,7 @@ export default function AssessmentDetail() {
                   <InfoRow label="Assessment Type" value={assessment.assessment_type} />
                   <InfoRow label="Liaison Name" value={assessment.liaison_name} />
                   <InfoRow label="Liaison Email" value={assessment.liaison_email} />
-                  <div className="border-t border-slate-100 pt-4 space-y-4">
+                  <div className="border-t border-slate-100 dark:border-slate-700 pt-4 space-y-4">
                     <InfoRow label="Scope Description" value={assessment.scope_description} />
                     <InfoRow label="Included Components" value={assessment.included_components} />
                     <InfoRow label="Excluded Components" value={assessment.excluded_components} />
@@ -160,8 +160,8 @@ export default function AssessmentDetail() {
           {/* CRAWLER TAB */}
           <TabsContent value="crawler" className="mt-4">
             <Card className="border-none shadow-xl">
-              <CardHeader className="border-b border-slate-100">
-                <CardTitle className="text-slate-800">Website Crawler & Signal Detection</CardTitle>
+              <CardHeader className="border-b border-slate-100 dark:border-slate-700">
+                <CardTitle className="text-slate-800 dark:text-slate-100">Website Crawler & Signal Detection</CardTitle>
               </CardHeader>
               <CardContent className="pt-5">
                 <CrawlerPanel assessment={assessment} onRefresh={refetchAssessment} />
@@ -172,8 +172,8 @@ export default function AssessmentDetail() {
           {/* PRELIMINARY REPORT TAB */}
           <TabsContent value="preliminary" className="mt-4">
             <Card className="border-none shadow-xl">
-              <CardHeader className="border-b border-slate-100">
-                <CardTitle className="text-slate-800">CAS Preliminary Assessment Report</CardTitle>
+              <CardHeader className="border-b border-slate-100 dark:border-slate-700">
+                <CardTitle className="text-slate-800 dark:text-slate-100">CAS Preliminary Assessment Report</CardTitle>
               </CardHeader>
               <CardContent className="pt-5">
                 <PreliminaryReportPanel assessment={assessment} onRefresh={refetchAssessment} />
@@ -185,8 +185,8 @@ export default function AssessmentDetail() {
           <TabsContent value="evidence" className="mt-4 space-y-5">
             {userCanUpload && (
               <Card className="border-none shadow-xl">
-                <CardHeader className="border-b border-slate-100">
-                  <CardTitle className="text-slate-800">Upload Evidence</CardTitle>
+                <CardHeader className="border-b border-slate-100 dark:border-slate-700">
+                  <CardTitle className="text-slate-800 dark:text-slate-100">Upload Evidence</CardTitle>
                 </CardHeader>
                 <CardContent className="pt-5">
                   <EvidenceUploader assessmentId={id} onUploaded={refetchEvidence} />
@@ -195,29 +195,29 @@ export default function AssessmentDetail() {
             )}
 
             <Card className="border-none shadow-xl">
-              <CardHeader className="border-b border-slate-100">
-                <CardTitle className="text-slate-800">Evidence Library ({evidenceList.length})</CardTitle>
+              <CardHeader className="border-b border-slate-100 dark:border-slate-700">
+                <CardTitle className="text-slate-800 dark:text-slate-100">Evidence Library ({evidenceList.length})</CardTitle>
               </CardHeader>
               <CardContent className="pt-4">
                 {evidenceList.length === 0 ? (
-                  <div className="text-center py-10 text-slate-500">
-                    <FileText className="w-10 h-10 mx-auto mb-2 text-slate-300" />
+                  <div className="text-center py-10 text-slate-500 dark:text-slate-400">
+                    <FileText className="w-10 h-10 mx-auto mb-2 text-slate-300 dark:text-slate-600" />
                     <p>No evidence uploaded yet</p>
                   </div>
                 ) : (
-                  <div className="divide-y divide-slate-100">
+                  <div className="divide-y divide-slate-100 dark:divide-slate-700">
                     {evidenceList.map((ev) => (
                       <div key={ev.id} className="py-4 flex items-start justify-between gap-4">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap mb-1">
-                            <span className="text-sm font-semibold text-slate-900 truncate">{ev.file_name}</span>
-                            <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-700">{ev.evidence_type}</span>
-                            <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-700">{ev.cas_domain}</span>
+                            <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">{ev.file_name}</span>
+                            <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300">{ev.evidence_type}</span>
+                            <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300">{ev.cas_domain}</span>
                           </div>
                           {ev.assessor_notes && (
-                            <p className="text-xs text-slate-500 line-clamp-2">{ev.assessor_notes}</p>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">{ev.assessor_notes}</p>
                           )}
-                          <p className="text-xs text-slate-400 mt-1">Uploaded {new Date(ev.uploaded_at).toLocaleDateString()}</p>
+                          <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Uploaded {new Date(ev.uploaded_at).toLocaleDateString()}</p>
                         </div>
                         <a href={ev.file_url} target="_blank" rel="noopener noreferrer">
                           <Button variant="outline" size="sm" className="flex-shrink-0">
@@ -237,9 +237,9 @@ export default function AssessmentDetail() {
             {!intakeOk ? (
               <Card className="border-none shadow-xl">
                 <CardContent className="pt-10 pb-10 flex flex-col items-center text-center gap-3">
-                  <Lock className="w-12 h-12 text-slate-300" />
-                  <h3 className="font-bold text-slate-700">Scoring Locked</h3>
-                  <p className="text-slate-500 text-sm max-w-md">
+                  <Lock className="w-12 h-12 text-slate-300 dark:text-slate-600" />
+                  <h3 className="font-bold text-slate-700 dark:text-slate-300">Scoring Locked</h3>
+                  <p className="text-slate-500 dark:text-slate-400 text-sm max-w-md">
                     All intake form fields must be completed before scoring functionality is available.
                   </p>
                 </CardContent>
@@ -250,7 +250,7 @@ export default function AssessmentDetail() {
               <AccessDenied message="Only the assigned assessor for this assessment may enter scores." />
             ) : (
               <Tabs defaultValue="aea">
-                <TabsList className="bg-slate-100 p-1 rounded-xl mb-4">
+                <TabsList className="bg-slate-100 dark:bg-slate-800 p-1 rounded-xl mb-4">
                   <TabsTrigger value="aea" className="rounded-lg font-semibold text-sm px-4">
                     AEA {aeaScore && <span className="ml-1.5 text-xs bg-indigo-200 text-indigo-800 px-1.5 py-0.5 rounded-full">{aeaScore.total}</span>}
                   </TabsTrigger>
@@ -276,8 +276,8 @@ export default function AssessmentDetail() {
           {/* DOCUMENTS TAB */}
           <TabsContent value="documents" className="mt-4">
             <Card className="border-none shadow-xl">
-              <CardHeader className="border-b border-slate-100">
-                <CardTitle className="text-slate-800">Output Documents</CardTitle>
+              <CardHeader className="border-b border-slate-100 dark:border-slate-700">
+                <CardTitle className="text-slate-800 dark:text-slate-100">Output Documents</CardTitle>
               </CardHeader>
               <CardContent className="pt-5">
                 <OutputDocumentsPanel assessment={assessment} onRefresh={refetchAssessment} />
@@ -288,8 +288,8 @@ export default function AssessmentDetail() {
           {/* CERTIFICATION TAB */}
           <TabsContent value="certification" className="mt-4 space-y-5">
             <Card className="border-none shadow-xl">
-              <CardHeader className="border-b border-slate-100">
-                <CardTitle className="text-slate-800">Rule Enforcement</CardTitle>
+              <CardHeader className="border-b border-slate-100 dark:border-slate-700">
+                <CardTitle className="text-slate-800 dark:text-slate-100">Rule Enforcement</CardTitle>
               </CardHeader>
               <CardContent className="pt-5">
                 <RuleEnforcementPanel aeaScore={aeaScore} aisScore={aisScore} spiScore={spiScore} />
@@ -297,8 +297,8 @@ export default function AssessmentDetail() {
             </Card>
 
             <Card className="border-none shadow-xl">
-              <CardHeader className="border-b border-slate-100">
-                <CardTitle className="text-slate-800">Certification Workflow</CardTitle>
+              <CardHeader className="border-b border-slate-100 dark:border-slate-700">
+                <CardTitle className="text-slate-800 dark:text-slate-100">Certification Workflow</CardTitle>
               </CardHeader>
               <CardContent className="pt-5">
                 <CertificationWorkflow

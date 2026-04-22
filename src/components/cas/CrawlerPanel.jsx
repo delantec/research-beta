@@ -6,7 +6,7 @@ import { Globe, Loader2, CheckCircle2, FileText, Link2, AlertTriangle, RefreshCw
 import { runSignalDetection } from "@/lib/signalDetection";
 import { useToast } from "@/components/ui/use-toast";
 
-const SIGNAL_COLORS = { AEA: "bg-amber-100 text-amber-800", AIS: "bg-violet-100 text-violet-800", SPI: "bg-emerald-100 text-emerald-800" };
+const SIGNAL_COLORS = { AEA: "bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300", AIS: "bg-violet-100 dark:bg-violet-900/40 text-violet-800 dark:text-violet-300", SPI: "bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300" };
 
 export default function CrawlerPanel({ assessment, onRefresh }) {
   const [crawling, setCrawling] = useState(false);
@@ -46,26 +46,26 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
   };
 
   const SignalRow = ({ item }) => (
-    <div className="p-3 bg-white border border-slate-200 rounded-xl space-y-1">
+    <div className="p-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl space-y-1">
       <div className="flex items-center gap-2 flex-wrap">
-        <span className="text-sm font-semibold text-slate-800">{item.signal}</span>
+        <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">{item.signal}</span>
         <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${SIGNAL_COLORS[item.cas_domain]}`}>{item.cas_domain}</span>
-        <span className="text-xs text-slate-500">{item.asm_domain}</span>
+        <span className="text-xs text-slate-500 dark:text-slate-400">{item.asm_domain}</span>
       </div>
-      <p className="text-sm text-slate-600">{item.description}</p>
-      <p className="text-xs text-amber-700 font-semibold italic">{item.label}</p>
+      <p className="text-sm text-slate-600 dark:text-slate-300">{item.description}</p>
+      <p className="text-xs text-amber-700 dark:text-amber-400 font-semibold italic">{item.label}</p>
     </div>
   );
 
   return (
     <div className="space-y-5">
       {/* Crawl trigger */}
-      <div className="flex items-center justify-between gap-4 p-4 bg-slate-50 border border-slate-200 rounded-xl">
+      <div className="flex items-center justify-between gap-4 p-4 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
         <div className="flex items-center gap-3">
           <Globe className="w-5 h-5 text-indigo-600" />
           <div>
-            <p className="font-semibold text-slate-800 text-sm">Website Crawler</p>
-            <p className="text-xs text-slate-500">
+            <p className="font-semibold text-slate-800 dark:text-slate-100 text-sm">Website Crawler</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               {crawlerData
                 ? `Last crawl: ${crawlerData.pages_crawled} pages scanned`
                 : "No crawl performed yet"}
@@ -97,10 +97,10 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
             { label: "sitemap.xml", value: crawlerData.has_sitemap ? "Found" : "Not found", icon: <FileText className="w-4 h-4" /> },
             { label: "Signals Detected", value: signals?.total ?? 0, icon: <AlertTriangle className="w-4 h-4" /> },
           ].map(({ label, value, icon }) => (
-            <div key={label} className="p-3 bg-white border border-slate-200 rounded-xl text-center">
-              <div className="flex items-center justify-center text-slate-400 mb-1">{icon}</div>
-              <p className="text-xs text-slate-500 font-medium">{label}</p>
-              <p className="text-sm font-bold text-slate-800 mt-0.5">{value}</p>
+            <div key={label} className="p-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-center">
+              <div className="flex items-center justify-center text-slate-400 dark:text-slate-500 mb-1">{icon}</div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">{label}</p>
+              <p className="text-sm font-bold text-slate-800 dark:text-slate-100 mt-0.5">{value}</p>
             </div>
           ))}
         </div>
@@ -111,7 +111,7 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
         <div className="space-y-4">
           {signals.aea?.length > 0 && (
             <div className="space-y-2">
-              <h4 className="text-sm font-bold text-amber-700 flex items-center gap-2">
+              <h4 className="text-sm font-bold text-amber-700 dark:text-amber-400 flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4" /> Attention Exposure Signals (AEA)
               </h4>
               {signals.aea.map((s, i) => <SignalRow key={i} item={s} />)}
@@ -119,7 +119,7 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
           )}
           {signals.ais?.length > 0 && (
             <div className="space-y-2">
-              <h4 className="text-sm font-bold text-violet-700 flex items-center gap-2">
+              <h4 className="text-sm font-bold text-violet-700 dark:text-violet-400 flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4" /> Attention Equity Signals (AIS)
               </h4>
               {signals.ais.map((s, i) => <SignalRow key={i} item={s} />)}
@@ -127,7 +127,7 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
           )}
           {signals.spi?.length > 0 && (
             <div className="space-y-2">
-              <h4 className="text-sm font-bold text-emerald-700 flex items-center gap-2">
+              <h4 className="text-sm font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4" /> Safeguard Signals (SPI)
               </h4>
               {signals.spi.map((s, i) => <SignalRow key={i} item={s} />)}
