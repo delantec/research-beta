@@ -27,11 +27,11 @@ export const ROLE_COLORS = {
   observer: 'bg-slate-100 text-slate-600 border-slate-200',
 };
 
-export const canCreateAssessments = (role) => role === 'assessor';
-export const canEnterScores = (role) => role === 'assessor';
+export const canCreateAssessments = (role) => ['admin', 'assessor'].includes(role);
+export const canEnterScores = (role) => ['admin', 'assessor'].includes(role);
 export const canApprove = (role) => role === 'admin';
 export const canManageUsers = (role) => role === 'admin';
-export const canUploadEvidence = (role) => ['assessor', 'participant'].includes(role);
+export const canUploadEvidence = (role) => ['admin', 'assessor', 'participant'].includes(role);
 export const canViewAllAssessments = (role) => role === 'admin';
 export const canViewReports = (role) => ['admin', 'assessor', 'participant'].includes(role);
 
