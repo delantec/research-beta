@@ -18,6 +18,12 @@ export default function CasDashboard() {
 
   useEffect(() => {
     base44.auth.me().then(setUser).catch(console.error);
+
+    const handler = (e) => {
+      setUser((u) => ({ ...u, full_name: e.detail.full_name }));
+    };
+    window.addEventListener("userProfileUpdated", handler);
+    return () => window.removeEventListener("userProfileUpdated", handler);
   }, []);
 
   const { data: assessments = [] } = useQuery({
