@@ -57,16 +57,31 @@ export default function UserManagement() {
   };
 
   const handleEditSave = async () => {
-    const isSelf = editTarget.id === currentUser?.id;
-    // full_name can only be updated via updateMe for the current user
-    if (editForm.full_name && editForm.full_name !== editTarget.full_name) {
-      await base44.auth.updateMe({ full_name: editForm.full_name });
-      setCurrentUser((u) => ({ ...u, full_name: editForm.full_name }));
+    setUpdatingId(editTarget.id);
+    try {
+      const isSelf = editTarget.id === currentUser?.id;
+      // full_name can only be updated via updateMe for the current user
+      if (editForm.full_name && editForm.full_name !== editTarget.full_name) {
+        await base44.auth.updateMe({ full_name: editForm.full_name });
+        setCurrentUser((u) => ({ ...u, full_name: editForm.full_name }));
+      }
+      const updates = { role: editForm.role };
+      if (!isSelf) updates.status = editForm.status;
+      await base44.entities.User.update(editTarget.id, updates);
+      await base44.functions.invoke("logAction", {
+        action: "edited_user",
+        entity_type: "User",
+        entity_id: editTarget.id,
+        details: updates,
+      });
+      queryClient.invalidateQueries(["all-users"]);
+      toast({ title: "User updated" });
+      setEditTarget(null);
+    } catch (err) {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    } finally {
+      setUpdatingId(null);
     }
-    const updates = { role: editForm.role };
-    if (!isSelf) updates.status = editForm.status;
-    await updateUser(editTarget.id, updates, "edited_user");
-    setEditTarget(null);
   };
 
   if (loading) return (
