@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
 const MAX_DEPTH = 3;
 const MAX_PAGES = 40;
+const MAX_CRAWL_MS = 50000; // 50s total budget (Deno limit ~60s)
 const ALLOWED_CONTENT_TYPES = ['text/html', 'text/css', 'application/javascript', 'text/javascript', 'image/'];
 
 // Safely fetch a URL with no auth, no cookies, no sessions
@@ -66,8 +67,12 @@ Deno.serve(async (req) => {
     const { url } = await req.json();
     if (!url) return Response.json({ error: 'url is required' }, { status: 400 });
 
+    // Normalize URL — add https:// if missing
+    let normalizedUrl = url.trim();
+    if (!/^https?:\/\//i.test(normalizedUrl)) normalizedUrl = 'https://' + normalizedUrl;
+
     let baseUrl;
-    try { baseUrl = new URL(url); } catch {
+    try { baseUrl = new URL(normalizedUrl); } catch {
       return Response.json({ error: 'Invalid URL' }, { status: 400 });
     }
 
@@ -87,6 +92,7 @@ Deno.serve(async (req) => {
     const pages = [];
     let robotsTxt = null;
     let sitemapXml = null;
+    const crawlStart = Date.now();
 
     // Fetch robots.txt
     const robotsRes = await safeFetch(`${origin}/robots.txt`);
@@ -101,7 +107,7 @@ Deno.serve(async (req) => {
     }
 
     // BFS crawl
-    while (queue.length > 0 && pages.length < MAX_PAGES) {
+    while (queue.length > 0 && pages.length < MAX_PAGES && (Date.now() - crawlStart) < MAX_CRAWL_MS) {
       const { url: currentUrl, depth } = queue.shift();
       if (visited.has(currentUrl)) continue;
       visited.add(currentUrl);
