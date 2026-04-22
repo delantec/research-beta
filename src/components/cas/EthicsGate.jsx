@@ -15,9 +15,9 @@ export default function EthicsGate({ checked, onChange }) {
     <div className="space-y-4">
       <div className="flex items-center gap-2">
         <ShieldCheck className="w-5 h-5 text-indigo-600" />
-        <h3 className="font-bold text-slate-800">Ethics Enforcement Gate</h3>
+        <h3 className="font-bold text-slate-800 dark:text-slate-100">Ethics Enforcement Gate</h3>
       </div>
-      <p className="text-sm text-slate-500">
+      <p className="text-sm text-slate-500 dark:text-slate-400">
         All three attestations are mandatory before this assessment can be submitted for approval. These cannot be bypassed.
       </p>
 
@@ -27,8 +27,8 @@ export default function EthicsGate({ checked, onChange }) {
             key={check.key}
             className={`p-4 rounded-xl border transition-colors ${
               checked[check.key]
-                ? "bg-emerald-50 border-emerald-200"
-                : "bg-slate-50 border-slate-200"
+                ? "bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800"
+                : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
             }`}
           >
             <div className="flex items-start gap-3">
@@ -42,12 +42,12 @@ export default function EthicsGate({ checked, onChange }) {
                 <Label
                   htmlFor={check.key}
                   className={`font-semibold text-sm cursor-pointer ${
-                    checked[check.key] ? "text-emerald-800" : "text-slate-700"
+                    checked[check.key] ? "text-emerald-800 dark:text-emerald-300" : "text-slate-700 dark:text-slate-200"
                   }`}
                 >
                   {check.label}
                 </Label>
-                <p className="text-xs text-slate-500 mt-1">{check.description}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{check.description}</p>
               </div>
             </div>
           </div>
@@ -55,7 +55,7 @@ export default function EthicsGate({ checked, onChange }) {
       </div>
 
       {!allChecked && (
-        <div className="flex items-center gap-2 p-3 bg-amber-50 border border-amber-200 rounded-xl text-sm text-amber-700">
+        <div className="flex items-center gap-2 p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl text-sm text-amber-700 dark:text-amber-300">
           <AlertTriangle className="w-4 h-4 flex-shrink-0" />
           All three ethics attestations must be completed before submission is allowed.
         </div>

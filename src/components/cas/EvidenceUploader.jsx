@@ -70,12 +70,12 @@ export default function EvidenceUploader({ assessmentId, onUploaded }) {
       <PIIWarning />
 
       <div className="space-y-1.5">
-        <Label className="text-sm font-semibold text-slate-700">
+        <Label className="text-sm font-semibold text-slate-700 dark:text-slate-200">
           Select File <span className="text-red-500">*</span>
-          <span className="ml-2 text-xs text-slate-400 font-normal">(PDF, image, or text)</span>
+          <span className="ml-2 text-xs text-slate-400 dark:text-slate-500 font-normal">(PDF, image, or text)</span>
         </Label>
         <div
-          className="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center hover:border-indigo-400 hover:bg-indigo-50/30 transition-colors cursor-pointer"
+          className="border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-xl p-6 text-center hover:border-indigo-400 hover:bg-indigo-50/30 dark:hover:bg-indigo-900/10 transition-colors cursor-pointer"
           onClick={() => document.getElementById("evidence-file-input").click()}
         >
           <input
@@ -92,10 +92,10 @@ export default function EvidenceUploader({ assessmentId, onUploaded }) {
               <span className="text-xs text-slate-400">({(file.size / 1024).toFixed(1)} KB)</span>
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-2 text-slate-500">
-              <Upload className="w-8 h-8 text-slate-400" />
+            <div className="flex flex-col items-center gap-2 text-slate-500 dark:text-slate-400">
+              <Upload className="w-8 h-8 text-slate-400 dark:text-slate-500" />
               <p className="text-sm font-medium">Click to browse or drop file here</p>
-              <p className="text-xs text-slate-400">PDF, PNG, JPG, TXT, MD accepted</p>
+              <p className="text-xs text-slate-400 dark:text-slate-500">PDF, PNG, JPG, TXT, MD accepted</p>
             </div>
           )}
         </div>
@@ -103,7 +103,7 @@ export default function EvidenceUploader({ assessmentId, onUploaded }) {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <Label className="text-sm font-semibold text-slate-700">
+          <Label className="text-sm font-semibold text-slate-700 dark:text-slate-200">
             Evidence Type <span className="text-red-500">*</span>
           </Label>
           <Select value={evidenceType} onValueChange={setEvidenceType}>
@@ -117,7 +117,7 @@ export default function EvidenceUploader({ assessmentId, onUploaded }) {
         </div>
 
         <div className="space-y-1.5">
-          <Label className="text-sm font-semibold text-slate-700">
+          <Label className="text-sm font-semibold text-slate-700 dark:text-slate-200">
             Linked CAS Domain <span className="text-red-500">*</span>
           </Label>
           <Select value={casDomain} onValueChange={setCasDomain}>
@@ -132,7 +132,7 @@ export default function EvidenceUploader({ assessmentId, onUploaded }) {
       </div>
 
       <div className="space-y-1.5">
-        <Label className="text-sm font-semibold text-slate-700">Assessor Notes</Label>
+        <Label className="text-sm font-semibold text-slate-700 dark:text-slate-200">Assessor Notes</Label>
         <Textarea
           rows={3}
           placeholder="Describe what this evidence demonstrates and how it supports the CAS domain..."

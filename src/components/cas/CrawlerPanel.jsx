@@ -134,7 +134,7 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
             </div>
           )}
           {signals.aea?.length === 0 && signals.ais?.length === 0 && signals.spi?.length === 0 && (
-            <div className="flex items-center gap-2 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-sm text-emerald-700">
+            <div className="flex items-center gap-2 p-3 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-xl text-sm text-emerald-700 dark:text-emerald-300">
               <CheckCircle2 className="w-4 h-4" /> No automated signals detected. Human review still required.
             </div>
           )}
@@ -142,7 +142,7 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
       )}
 
       {/* Ethics notice */}
-      <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 font-medium">
+      <div className="p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl text-xs text-amber-800 dark:text-amber-300 font-medium">
         ⚠ All outputs above are automated signals only. They do not constitute CAS scores or certification. Final determination requires accredited human review.
       </div>
     </div>

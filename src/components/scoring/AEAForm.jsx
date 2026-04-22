@@ -114,17 +114,17 @@ export default function AEAForm({ assessmentId, assessorEmail, existingScore, on
   return (
     <div className="space-y-6">
       {/* Notice */}
-      <div className="flex items-start gap-2 p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-700">
+      <div className="flex items-start gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg text-sm text-blue-700 dark:text-blue-300">
         <Info className="w-4 h-4 mt-0.5 flex-shrink-0" />
         Score each question 1–5. Totals are calculated automatically. The platform does not interpret scores.
       </div>
 
       {DIMENSIONS.map((dim, di) => (
-        <Card key={dim.name} className="border border-slate-200 shadow-sm">
-          <CardHeader className="pb-3 border-b border-slate-100">
+        <Card key={dim.name} className="border border-slate-200 dark:border-slate-700 shadow-sm">
+          <CardHeader className="pb-3 border-b border-slate-100 dark:border-slate-700">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-base text-slate-800">{dim.name}</CardTitle>
-              <span className="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2 py-1 rounded-full">
+              <CardTitle className="text-base text-slate-800 dark:text-slate-100">{dim.name}</CardTitle>
+              <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-900/40 px-2 py-1 rounded-full">
                 Avg: {dimAverages[di] !== null ? dimAverages[di] : "—"}
               </span>
             </div>
@@ -136,23 +136,23 @@ export default function AEAForm({ assessmentId, assessorEmail, existingScore, on
               return (
                 <div key={idx} className="space-y-2">
                   <div className="flex items-start justify-between gap-4">
-                    <Label className="text-sm text-slate-700 leading-snug flex-1">
-                      <span className="font-semibold text-slate-400 mr-2">{idx + 1}.</span>
+                    <Label className="text-sm text-slate-700 dark:text-slate-200 leading-snug flex-1">
+                      <span className="font-semibold text-slate-400 dark:text-slate-500 mr-2">{idx + 1}.</span>
                       {q}
                     </Label>
-                    <span className="text-lg font-bold text-indigo-600 w-8 text-center flex-shrink-0">
+                    <span className="text-lg font-bold text-indigo-600 dark:text-indigo-400 w-8 text-center flex-shrink-0">
                       {val ?? "—"}
                     </span>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="text-xs text-slate-400 w-4">1</span>
+                    <span className="text-xs text-slate-400 dark:text-slate-500 w-4">1</span>
                     <Slider
                       min={1} max={5} step={1}
                       value={val !== null && val !== undefined ? [val] : [1]}
                       onValueChange={([v]) => setScore(idx, v)}
                       className="flex-1"
                     />
-                    <span className="text-xs text-slate-400 w-4">5</span>
+                    <span className="text-xs text-slate-400 dark:text-slate-500 w-4">5</span>
                   </div>
                   {(val === null || val === undefined) && (
                     <p className="text-xs text-amber-500">Not yet scored</p>
@@ -165,13 +165,13 @@ export default function AEAForm({ assessmentId, assessorEmail, existingScore, on
       ))}
 
       {/* Totals Summary */}
-      <Card className="border-indigo-200 bg-indigo-50">
+      <Card className="border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-900/20">
         <CardContent className="pt-5 pb-5">
           <div className="flex items-center justify-between flex-wrap gap-4">
             <div>
-              <p className="text-sm font-semibold text-indigo-700 mb-1">AEA Total Score</p>
-              <p className="text-3xl font-bold text-indigo-900">{total ?? "—"} <span className="text-base font-medium text-indigo-400">/ 80</span></p>
-              <p className="text-xs text-indigo-500 mt-1">{allAnswered ? "All questions answered" : `${ALL_QUESTIONS.filter(q => scores[q.idx] !== null && scores[q.idx] !== undefined).length} / ${ALL_QUESTIONS.length} answered`}</p>
+              <p className="text-sm font-semibold text-indigo-700 dark:text-indigo-300 mb-1">AEA Total Score</p>
+              <p className="text-3xl font-bold text-indigo-900 dark:text-indigo-100">{total ?? "—"} <span className="text-base font-medium text-indigo-400 dark:text-indigo-500">/ 80</span></p>
+              <p className="text-xs text-indigo-500 dark:text-indigo-400 mt-1">{allAnswered ? "All questions answered" : `${ALL_QUESTIONS.filter(q => scores[q.idx] !== null && scores[q.idx] !== undefined).length} / ${ALL_QUESTIONS.length} answered`}</p>
             </div>
             <Button onClick={handleSave} disabled={saving || !allAnswered}
               className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-md">

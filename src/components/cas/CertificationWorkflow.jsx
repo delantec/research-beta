@@ -115,16 +115,16 @@ export default function CertificationWorkflow({
   // ─── Status: Already certified or denied ───────────────────────────────────
   if (assessment.status === "certified") {
     return (
-      <div className="p-5 bg-emerald-50 border border-emerald-200 rounded-xl space-y-2">
-        <div className="flex items-center gap-2 text-emerald-700 font-bold">
+      <div className="p-5 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-xl space-y-2">
+        <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 font-bold">
           <ShieldCheck className="w-5 h-5" /> Certification Issued
         </div>
-        <p className="text-sm text-emerald-600">
+        <p className="text-sm text-emerald-600 dark:text-emerald-400">
           This assessment was certified on {new Date(assessment.certification_issued_at).toLocaleDateString()}.
           License status: <span className="font-semibold capitalize">{assessment.license_status}</span>
         </p>
         {assessment.authority_notes && (
-          <p className="text-xs text-emerald-700 border-t border-emerald-200 pt-2 mt-2">{assessment.authority_notes}</p>
+          <p className="text-xs text-emerald-700 dark:text-emerald-400 border-t border-emerald-200 dark:border-emerald-800 pt-2 mt-2">{assessment.authority_notes}</p>
         )}
       </div>
     );
@@ -132,12 +132,12 @@ export default function CertificationWorkflow({
 
   if (assessment.status === "denied") {
     return (
-      <div className="p-5 bg-red-50 border border-red-200 rounded-xl space-y-2">
-        <div className="flex items-center gap-2 text-red-700 font-bold">
+      <div className="p-5 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl space-y-2">
+        <div className="flex items-center gap-2 text-red-700 dark:text-red-400 font-bold">
           <XCircle className="w-5 h-5" /> Certification Denied
         </div>
         {assessment.authority_notes && (
-          <p className="text-sm text-red-600">{assessment.authority_notes}</p>
+          <p className="text-sm text-red-600 dark:text-red-400">{assessment.authority_notes}</p>
         )}
       </div>
     );
@@ -148,19 +148,19 @@ export default function CertificationWorkflow({
     const selfApproval = assessment.assessor_email === user?.email;
     return (
       <div className="space-y-5">
-        <div className="flex items-center gap-2 p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 font-semibold text-sm">
+        <div className="flex items-center gap-2 p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl text-amber-800 dark:text-amber-300 font-semibold text-sm">
           <AlertTriangle className="w-4 h-4" /> Pending your review and decision.
         </div>
 
         {selfApproval && (
-          <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">
+          <div className="flex items-center gap-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl text-sm text-red-700 dark:text-red-400">
             <Lock className="w-4 h-4" />
             You are the assessor on this record. Self-approval is prohibited by CAS rules.
           </div>
         )}
 
         <div className="space-y-2">
-          <Label className="text-sm font-semibold text-slate-700">Authority Notes (optional)</Label>
+          <Label className="text-sm font-semibold text-slate-700 dark:text-slate-200">Authority Notes (optional)</Label>
           <Textarea
             rows={3}
             value={authorityNotes}
@@ -194,7 +194,7 @@ export default function CertificationWorkflow({
 
   if (assessment.status === "pending_approval" && !isAuthority) {
     return (
-      <div className="flex items-center gap-2 p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 font-semibold text-sm">
+      <div className="flex items-center gap-2 p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl text-amber-800 dark:text-amber-300 font-semibold text-sm">
         <AlertTriangle className="w-4 h-4" /> This assessment is awaiting CAS Authority review.
       </div>
     );
@@ -207,14 +207,14 @@ export default function CertificationWorkflow({
     <div className="space-y-6">
       {/* Rule check */}
       {!allScored && (
-        <div className="flex items-center gap-2 p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-500">
+        <div className="flex items-center gap-2 p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-500 dark:text-slate-400">
           <Lock className="w-4 h-4 flex-shrink-0" />
           All three scoring forms (AEA, AIS, SPI) must be completed before submission.
         </div>
       )}
 
       {allScored && !eligibleTier && (
-        <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">
+        <div className="flex items-center gap-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl text-sm text-red-700 dark:text-red-400">
           <AlertTriangle className="w-4 h-4 flex-shrink-0" />
           Rule violations prevent certification. Review the Rule Enforcement panel above and correct the scores.
         </div>

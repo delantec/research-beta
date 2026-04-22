@@ -74,18 +74,18 @@ export default function AISForm({ assessmentId, assessorEmail, existingScore, on
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start gap-2 p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-700">
+      <div className="flex items-start gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg text-sm text-blue-700 dark:text-blue-300">
         <Info className="w-4 h-4 mt-0.5 flex-shrink-0" />
         Score each question 0–5. Totals are calculated automatically. The platform does not interpret scores.
       </div>
 
       {/* Highest Burden Group */}
-      <Card className="border border-slate-200 shadow-sm">
-        <CardHeader className="pb-3 border-b border-slate-100">
-          <CardTitle className="text-base text-slate-800">Highest-Burden Group</CardTitle>
+      <Card className="border border-slate-200 dark:border-slate-700 shadow-sm">
+        <CardHeader className="pb-3 border-b border-slate-100 dark:border-slate-700">
+          <CardTitle className="text-base text-slate-800 dark:text-slate-100">Highest-Burden Group</CardTitle>
         </CardHeader>
         <CardContent className="pt-4">
-          <Label className="text-sm text-slate-700 mb-1.5 block">
+          <Label className="text-sm text-slate-700 dark:text-slate-200 mb-1.5 block">
             Identify the user group experiencing the highest attentional burden <span className="text-red-500">*</span>
           </Label>
           <Input
@@ -97,9 +97,9 @@ export default function AISForm({ assessmentId, assessorEmail, existingScore, on
       </Card>
 
       {/* Questions */}
-      <Card className="border border-slate-200 shadow-sm">
-        <CardHeader className="pb-3 border-b border-slate-100">
-          <CardTitle className="text-base text-slate-800">AIS Questions</CardTitle>
+      <Card className="border border-slate-200 dark:border-slate-700 shadow-sm">
+        <CardHeader className="pb-3 border-b border-slate-100 dark:border-slate-700">
+          <CardTitle className="text-base text-slate-800 dark:text-slate-100">AIS Questions</CardTitle>
         </CardHeader>
         <CardContent className="pt-4 space-y-6">
           {QUESTIONS.map((q, i) => {
@@ -107,22 +107,22 @@ export default function AISForm({ assessmentId, assessorEmail, existingScore, on
             return (
               <div key={i} className="space-y-2">
                 <div className="flex items-start justify-between gap-4">
-                  <Label className="text-sm text-slate-700 leading-snug flex-1">
-                    <span className="font-semibold text-slate-400 mr-2">{i + 1}.</span>{q}
+                  <Label className="text-sm text-slate-700 dark:text-slate-200 leading-snug flex-1">
+                    <span className="font-semibold text-slate-400 dark:text-slate-500 mr-2">{i + 1}.</span>{q}
                   </Label>
-                  <span className="text-lg font-bold text-violet-600 w-8 text-center flex-shrink-0">
+                  <span className="text-lg font-bold text-violet-600 dark:text-violet-400 w-8 text-center flex-shrink-0">
                     {val ?? "—"}
                   </span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="text-xs text-slate-400 w-4">0</span>
+                  <span className="text-xs text-slate-400 dark:text-slate-500 w-4">0</span>
                   <Slider
                     min={0} max={5} step={1}
                     value={val !== null && val !== undefined ? [val] : [0]}
                     onValueChange={([v]) => setScore(i, v)}
                     className="flex-1"
                   />
-                  <span className="text-xs text-slate-400 w-4">5</span>
+                  <span className="text-xs text-slate-400 dark:text-slate-500 w-4">5</span>
                 </div>
                 {(val === null || val === undefined) && (
                   <p className="text-xs text-amber-500">Not yet scored</p>
@@ -134,13 +134,13 @@ export default function AISForm({ assessmentId, assessorEmail, existingScore, on
       </Card>
 
       {/* Totals */}
-      <Card className="border-violet-200 bg-violet-50">
+      <Card className="border-violet-200 dark:border-violet-800 bg-violet-50 dark:bg-violet-900/20">
         <CardContent className="pt-5 pb-5">
           <div className="flex items-center justify-between flex-wrap gap-4">
             <div>
-              <p className="text-sm font-semibold text-violet-700 mb-1">AIS Total Score</p>
-              <p className="text-3xl font-bold text-violet-900">{total ?? "—"} <span className="text-base font-medium text-violet-400">/ 60</span></p>
-              <p className="text-xs text-violet-500 mt-1">{allAnswered ? "All questions answered" : `${QUESTIONS.filter((_, i) => scores[i] !== null && scores[i] !== undefined).length} / ${QUESTIONS.length} answered`}</p>
+              <p className="text-sm font-semibold text-violet-700 dark:text-violet-300 mb-1">AIS Total Score</p>
+              <p className="text-3xl font-bold text-violet-900 dark:text-violet-100">{total ?? "—"} <span className="text-base font-medium text-violet-400 dark:text-violet-500">/ 60</span></p>
+              <p className="text-xs text-violet-500 dark:text-violet-400 mt-1">{allAnswered ? "All questions answered" : `${QUESTIONS.filter((_, i) => scores[i] !== null && scores[i] !== undefined).length} / ${QUESTIONS.length} answered`}</p>
             </div>
             <Button onClick={handleSave} disabled={saving || !allAnswered || !burdenGroup.trim()}
               className="bg-violet-600 hover:bg-violet-700 text-white shadow-md">
