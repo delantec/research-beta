@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   ArrowLeft, ClipboardList, Upload, FileText,
-  ExternalLink, Shield, Lock, Award, Globe, FileSearch
+  ExternalLink, Shield, Lock, Award, Globe, FileSearch, Download
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import AssessmentStatusBadge from "../components/cas/AssessmentStatusBadge";
@@ -27,6 +27,7 @@ import OutputDocumentsPanel from "../components/cas/OutputDocumentsPanel";
 export default function AssessmentDetail() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState(false);
 
   const params = new URLSearchParams(window.location.search);
   const id = window.location.pathname.split("/assessment/")[1];
@@ -76,6 +77,22 @@ export default function AssessmentDetail() {
       <dd className="text-sm text-slate-900 dark:text-slate-100 font-medium break-words">{value || "—"}</dd>
     </div>
   );
+
+  const handleExportPDF = async () => {
+    setExporting(true);
+    try {
+      const response = await base44.functions.invoke('exportAssessmentPDF', { assessmentId: id });
+      const link = document.createElement('a');
+      link.href = response.data.fileUrl;
+      link.download = `${assessment.system_product_name}-CAS-Assessment.pdf`;
+      link.click();
+    } catch (error) {
+      console.error('Export failed:', error);
+      alert('Failed to export PDF');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 p-6 md:p-8">
@@ -130,7 +147,10 @@ export default function AssessmentDetail() {
             <TabsTrigger value="documents" className="rounded-lg font-semibold">
               <FileText className="w-4 h-4 mr-2" /> Documents
             </TabsTrigger>
-          </TabsList>
+            <TabsTrigger value="export" className="rounded-lg font-semibold">
+              <Download className="w-4 h-4 mr-2" /> Export
+            </TabsTrigger>
+            </TabsList>
 
           {/* INTAKE TAB */}
           <TabsContent value="intake" className="mt-4">
@@ -281,6 +301,30 @@ export default function AssessmentDetail() {
               </CardHeader>
               <CardContent className="pt-5">
                 <OutputDocumentsPanel assessment={assessment} onRefresh={refetchAssessment} />
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* EXPORT TAB */}
+          <TabsContent value="export" className="mt-4">
+            <Card className="border-none shadow-xl">
+              <CardHeader className="border-b border-slate-100 dark:border-slate-700">
+                <CardTitle className="text-slate-800 dark:text-slate-100">Export Assessment</CardTitle>
+              </CardHeader>
+              <CardContent className="pt-5">
+                <div className="space-y-4">
+                  <p className="text-slate-600 dark:text-slate-300 text-sm">
+                    Export this complete assessment as a PDF document to share with your organization.
+                  </p>
+                  <Button
+                    onClick={handleExportPDF}
+                    disabled={exporting}
+                    className="flex items-center gap-2"
+                  >
+                    <Download className="w-4 h-4" />
+                    {exporting ? 'Exporting...' : 'Export to PDF'}
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
