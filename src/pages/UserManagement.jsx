@@ -58,11 +58,13 @@ export default function UserManagement() {
 
   const handleEditSave = async () => {
     const isSelf = editTarget.id === currentUser?.id;
-    const updates = { role: editForm.role, full_name: editForm.full_name };
-    if (!isSelf) updates.status = editForm.status;
-    if (isSelf && editForm.full_name !== currentUser.full_name) {
+    // full_name can only be updated via updateMe for the current user
+    if (editForm.full_name && editForm.full_name !== editTarget.full_name) {
       await base44.auth.updateMe({ full_name: editForm.full_name });
+      setCurrentUser((u) => ({ ...u, full_name: editForm.full_name }));
     }
+    const updates = { role: editForm.role };
+    if (!isSelf) updates.status = editForm.status;
     await updateUser(editTarget.id, updates, "edited_user");
     setEditTarget(null);
   };
