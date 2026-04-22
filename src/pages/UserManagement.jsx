@@ -68,6 +68,7 @@ export default function UserManagement() {
         if (isSelf) {
           await base44.auth.updateMe({ full_name: editForm.full_name });
           setCurrentUser((u) => ({ ...u, full_name: editForm.full_name }));
+          window.dispatchEvent(new CustomEvent("userProfileUpdated", { detail: { full_name: editForm.full_name } }));
         }
       }
       
