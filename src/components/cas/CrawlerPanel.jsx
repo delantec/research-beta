@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -12,8 +12,27 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
   const [crawling, setCrawling] = useState(false);
   const { toast } = useToast();
 
-  const crawlerData = assessment.crawler_data ? JSON.parse(assessment.crawler_data) : null;
+  const [crawlerData, setCrawlerData] = useState(null);
   const signals = assessment.detected_signals ? JSON.parse(assessment.detected_signals) : null;
+
+  React.useEffect(() => {
+    if (assessment.crawler_data) {
+      // If it's a URL, fetch the JSON file
+      if (assessment.crawler_data.startsWith('http')) {
+        fetch(assessment.crawler_data)
+          .then((res) => res.json())
+          .then(setCrawlerData)
+          .catch(console.error);
+      } else {
+        // Legacy: if it's stored as JSON string directly
+        try {
+          setCrawlerData(JSON.parse(assessment.crawler_data));
+        } catch {
+          console.error('Failed to parse crawler_data');
+        }
+      }
+    }
+  }, [assessment.crawler_data]);
 
   const handleCrawl = async () => {
     setCrawling(true);
@@ -24,15 +43,23 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
       // Run signal detection on crawled pages
       const detectedSignals = runSignalDetection(crawlResult.pages || []);
 
-      // Save both to the assessment
+      // Upload large crawler data as file
+      const crawlerDataJson = JSON.stringify({
+        origin: crawlResult.origin,
+        pages_crawled: crawlResult.pages_crawled,
+        has_robots_txt: !!crawlResult.robots_txt,
+        has_sitemap: !!crawlResult.sitemap_xml,
+        pages: crawlResult.pages,
+      });
+      
+      const crawlerDataBlob = new Blob([crawlerDataJson], { type: 'application/json' });
+      const crawlerDataFile = new File([crawlerDataBlob], 'crawler_data.json');
+      
+      const uploadRes = await base44.integrations.Core.UploadFile({ file: crawlerDataFile });
+
+      // Save URL reference and signals to the assessment
       await base44.entities.Assessment.update(assessment.id, {
-        crawler_data: JSON.stringify({
-          origin: crawlResult.origin,
-          pages_crawled: crawlResult.pages_crawled,
-          has_robots_txt: !!crawlResult.robots_txt,
-          has_sitemap: !!crawlResult.sitemap_xml,
-          pages: crawlResult.pages,
-        }),
+        crawler_data: uploadRes.file_url,
         detected_signals: JSON.stringify(detectedSignals),
       });
 
