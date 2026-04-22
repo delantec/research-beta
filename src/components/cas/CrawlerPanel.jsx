@@ -13,18 +13,16 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
   const { toast } = useToast();
 
   const [crawlerData, setCrawlerData] = useState(null);
-  const signals = assessment.detected_signals ? JSON.parse(assessment.detected_signals) : null;
+  const [signals, setSignals] = useState(null);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (assessment.crawler_data) {
-      // If it's a URL, fetch the JSON file
       if (assessment.crawler_data.startsWith('http')) {
         fetch(assessment.crawler_data)
           .then((res) => res.json())
           .then(setCrawlerData)
           .catch(console.error);
       } else {
-        // Legacy: if it's stored as JSON string directly
         try {
           setCrawlerData(JSON.parse(assessment.crawler_data));
         } catch {
@@ -33,6 +31,23 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
       }
     }
   }, [assessment.crawler_data]);
+
+  useEffect(() => {
+    if (assessment.detected_signals) {
+      if (assessment.detected_signals.startsWith('http')) {
+        fetch(assessment.detected_signals)
+          .then((res) => res.json())
+          .then(setSignals)
+          .catch(console.error);
+      } else {
+        try {
+          setSignals(JSON.parse(assessment.detected_signals));
+        } catch {
+          console.error('Failed to parse detected_signals');
+        }
+      }
+    }
+  }, [assessment.detected_signals]);
 
   const handleCrawl = async () => {
     setCrawling(true);
@@ -55,12 +70,20 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
       const crawlerDataBlob = new Blob([crawlerDataJson], { type: 'application/json' });
       const crawlerDataFile = new File([crawlerDataBlob], 'crawler_data.json');
       
-      const uploadRes = await base44.integrations.Core.UploadFile({ file: crawlerDataFile });
+      // Upload signals as file
+      const signalsJson = JSON.stringify(detectedSignals);
+      const signalsBlob = new Blob([signalsJson], { type: 'application/json' });
+      const signalsFile = new File([signalsBlob], 'detected_signals.json');
 
-      // Save URL reference and signals to the assessment
+      const [crawlerRes, signalsRes] = await Promise.all([
+        base44.integrations.Core.UploadFile({ file: crawlerDataFile }),
+        base44.integrations.Core.UploadFile({ file: signalsFile }),
+      ]);
+
+      // Save URL references to the assessment
       await base44.entities.Assessment.update(assessment.id, {
-        crawler_data: uploadRes.file_url,
-        detected_signals: JSON.stringify(detectedSignals),
+        crawler_data: crawlerRes.file_url,
+        detected_signals: signalsRes.file_url,
       });
 
       toast({ title: "Crawl complete", description: `Scanned ${crawlResult.pages_crawled} pages. ${detectedSignals.total} signals detected.` });
