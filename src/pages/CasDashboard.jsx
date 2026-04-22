@@ -55,7 +55,7 @@ export default function CasDashboard() {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
             <div className="flex items-center gap-3 mb-2">
-              <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">CAS Platform</h1>
+              <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">Cognitive Attentional Standard</h1>
               <RoleBadge role={user.role} />
             </div>
             <p className="text-slate-600 dark:text-slate-400">
