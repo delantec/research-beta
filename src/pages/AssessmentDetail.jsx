@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   ArrowLeft, ClipboardList, Upload, FileText,
-  ExternalLink, Shield, Lock, Award
+  ExternalLink, Shield, Lock, Award, Globe, FileSearch
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import AssessmentStatusBadge from "../components/cas/AssessmentStatusBadge";
@@ -20,6 +20,9 @@ import AISForm from "../components/scoring/AISForm";
 import SPIForm from "../components/scoring/SPIForm";
 import RuleEnforcementPanel from "../components/cas/RuleEnforcementPanel";
 import CertificationWorkflow from "../components/cas/CertificationWorkflow";
+import CrawlerPanel from "../components/cas/CrawlerPanel";
+import PreliminaryReportPanel from "../components/cas/PreliminaryReportPanel";
+import OutputDocumentsPanel from "../components/cas/OutputDocumentsPanel";
 
 export default function AssessmentDetail() {
   const [user, setUser] = useState(null);
@@ -104,12 +107,18 @@ export default function AssessmentDetail() {
         </div>
 
         <Tabs defaultValue="intake">
-          <TabsList className="bg-slate-100 p-1 rounded-xl">
+          <TabsList className="bg-slate-100 p-1 rounded-xl flex-wrap h-auto gap-1">
             <TabsTrigger value="intake" className="rounded-lg font-semibold">
               <ClipboardList className="w-4 h-4 mr-2" /> Intake
             </TabsTrigger>
             <TabsTrigger value="evidence" className="rounded-lg font-semibold">
               <Upload className="w-4 h-4 mr-2" /> Evidence
+            </TabsTrigger>
+            <TabsTrigger value="crawler" className="rounded-lg font-semibold">
+              <Globe className="w-4 h-4 mr-2" /> Crawler
+            </TabsTrigger>
+            <TabsTrigger value="preliminary" className="rounded-lg font-semibold">
+              <FileSearch className="w-4 h-4 mr-2" /> Preliminary
             </TabsTrigger>
             <TabsTrigger value="scoring" className="rounded-lg font-semibold" disabled={!userCanScore}>
               <Shield className="w-4 h-4 mr-2" /> Scoring
@@ -117,6 +126,9 @@ export default function AssessmentDetail() {
             </TabsTrigger>
             <TabsTrigger value="certification" className="rounded-lg font-semibold">
               <Award className="w-4 h-4 mr-2" /> Certification
+            </TabsTrigger>
+            <TabsTrigger value="documents" className="rounded-lg font-semibold">
+              <FileText className="w-4 h-4 mr-2" /> Documents
             </TabsTrigger>
           </TabsList>
 
@@ -141,6 +153,30 @@ export default function AssessmentDetail() {
                     <InfoRow label="Excluded Components" value={assessment.excluded_components} />
                   </div>
                 </dl>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* CRAWLER TAB */}
+          <TabsContent value="crawler" className="mt-4">
+            <Card className="border-none shadow-xl">
+              <CardHeader className="border-b border-slate-100">
+                <CardTitle className="text-slate-800">Website Crawler & Signal Detection</CardTitle>
+              </CardHeader>
+              <CardContent className="pt-5">
+                <CrawlerPanel assessment={assessment} onRefresh={refetchAssessment} />
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* PRELIMINARY REPORT TAB */}
+          <TabsContent value="preliminary" className="mt-4">
+            <Card className="border-none shadow-xl">
+              <CardHeader className="border-b border-slate-100">
+                <CardTitle className="text-slate-800">CAS Preliminary Assessment Report</CardTitle>
+              </CardHeader>
+              <CardContent className="pt-5">
+                <PreliminaryReportPanel assessment={assessment} onRefresh={refetchAssessment} />
               </CardContent>
             </Card>
           </TabsContent>
@@ -237,6 +273,18 @@ export default function AssessmentDetail() {
               </Tabs>
             )}
           </TabsContent>
+          {/* DOCUMENTS TAB */}
+          <TabsContent value="documents" className="mt-4">
+            <Card className="border-none shadow-xl">
+              <CardHeader className="border-b border-slate-100">
+                <CardTitle className="text-slate-800">Output Documents</CardTitle>
+              </CardHeader>
+              <CardContent className="pt-5">
+                <OutputDocumentsPanel assessment={assessment} onRefresh={refetchAssessment} />
+              </CardContent>
+            </Card>
+          </TabsContent>
+
           {/* CERTIFICATION TAB */}
           <TabsContent value="certification" className="mt-4 space-y-5">
             <Card className="border-none shadow-xl">

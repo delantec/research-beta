@@ -105,6 +105,22 @@
       ],
       "default": "inactive",
       "description": "CAS license status"
+    },
+    "crawler_data": {
+      "type": "string",
+      "description": "JSON string of raw crawler results (pages, robots.txt, sitemap)"
+    },
+    "detected_signals": {
+      "type": "string",
+      "description": "JSON string of automated AEA/AIS/SPI signal detection results"
+    },
+    "preliminary_report": {
+      "type": "string",
+      "description": "JSON string of the auto-generated CAS Preliminary Assessment document"
+    },
+    "output_documents": {
+      "type": "string",
+      "description": "JSON string of auto-generated output documents (compliance report, certification statement, improvement roadmap)"
     }
   },
   "required": [
