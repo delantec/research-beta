@@ -136,9 +136,19 @@ export default function UserManagement() {
           )}
         </div>
 
-        <Card className="border-none shadow-xl">
+        {!canManage && (
+          <div className="flex flex-col items-center justify-center py-20 text-center">
+            <Lock className="w-10 h-10 text-slate-300 mb-3" />
+            <p className="text-slate-500 dark:text-slate-400 font-medium">Admin access required to manage users.</p>
+          </div>
+        )}
+
+        {canManage && <Card className="border-none shadow-xl">
           <CardContent className="p-0">
             <div className="divide-y divide-slate-100 dark:divide-slate-700">
+              {users.length === 0 && (
+                <div className="py-12 text-center text-slate-400">Loading users...</div>
+              )}
               {users.map((u) => {
                 const isSelf = u.id === currentUser?.id;
                 return (
@@ -205,7 +215,7 @@ export default function UserManagement() {
               })}
             </div>
           </CardContent>
-        </Card>
+        </Card>}
       </div>
 
       {/* Invite User Modal */}
