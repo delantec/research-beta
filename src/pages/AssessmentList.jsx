@@ -23,7 +23,7 @@ export default function AssessmentList() {
     queryKey: ["assessments-list", user?.email, user?.role],
     queryFn: async () => {
       if (!user) return [];
-      if (canViewAllAssessments(user.role)) {
+      if (canViewAllAssessments(user.role, user)) {
         return base44.entities.Assessment.list("-created_date");
       }
       return base44.entities.Assessment.filter({ created_by: user.email }, "-created_date");
@@ -64,10 +64,10 @@ export default function AssessmentList() {
           <div>
              <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Assessments</h1>
              <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
-               {canViewAllAssessments(user?.role) ? "All platform assessments" : "Your submitted assessments"}
+               {canViewAllAssessments(user?.role, user) ? "All platform assessments" : "Your submitted assessments"}
              </p>
            </div>
-          {canCreateAssessments(user?.role) && !isObserver && (
+          {canCreateAssessments(user?.role, user) && !isObserver && (
             <Link to="/new-assessment">
               <Button className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-lg">
                 <PlusCircle className="w-4 h-4 mr-2" /> New Assessment
@@ -114,7 +114,7 @@ export default function AssessmentList() {
               <div className="text-center py-16 text-slate-500 dark:text-slate-400">
                 <ClipboardList className="w-12 h-12 mx-auto mb-3 text-slate-300 dark:text-slate-600" />
                 <p className="font-medium">No assessments found</p>
-                {canCreateAssessments(user?.role) && (
+                {canCreateAssessments(user?.role, user) && (
                   <p className="text-sm mt-1">Start a new assessment to begin the CAS certification process.</p>
                 )}
               </div>
@@ -132,7 +132,7 @@ export default function AssessmentList() {
                        <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">Created {new Date(a.created_date).toLocaleDateString()}</p>
                      </Link>
                      <div className="flex items-center gap-2 ml-4">
-                       {user?.role === "admin" && !isObserver && a.status !== "draft" ? (
+                       {(user?.role === "admin" || canViewAllAssessments(user?.role, user)) && !isObserver && a.status !== "draft" ? (
                            <Button
                              variant="ghost"
                              size="sm"

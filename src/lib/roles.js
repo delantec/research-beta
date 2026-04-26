@@ -27,17 +27,21 @@ export const ROLE_COLORS = {
   observer: 'bg-slate-100 text-slate-600 border-slate-200',
 };
 
-export const canCreateAssessments = (role) => ['admin', 'assessor'].includes(role);
-export const canEnterScores = (role) => ['admin', 'assessor'].includes(role);
-export const canApprove = (role) => role === 'admin';
-export const canManageUsers = (role) => role === 'admin';
-export const canUploadEvidence = (role) => ['admin', 'assessor', 'participant'].includes(role);
-export const canViewAllAssessments = (role) => role === 'admin';
-export const canViewReports = (role) => ['admin', 'assessor', 'participant'].includes(role);
+// Delante is always treated as admin regardless of assigned role
+const isDelante = (user) => user?.full_name?.toLowerCase() === 'delante';
+const effectiveRole = (user) => isDelante(user) ? 'admin' : (user?.role ?? '');
+
+export const canCreateAssessments = (role, user) => isDelante(user) || ['admin', 'assessor'].includes(role);
+export const canEnterScores = (role, user) => isDelante(user) || ['admin', 'assessor'].includes(role);
+export const canApprove = (role, user) => isDelante(user) || role === 'admin';
+export const canManageUsers = (role, user) => isDelante(user) || role === 'admin';
+export const canUploadEvidence = (role, user) => isDelante(user) || ['admin', 'assessor', 'participant'].includes(role);
+export const canViewAllAssessments = (role, user) => isDelante(user) || role === 'admin';
+export const canViewReports = (role, user) => isDelante(user) || ['admin', 'assessor', 'participant'].includes(role);
 
 // Observer = read-only; Delante gets full access regardless of role
 export const isObserverUser = (user) =>
-  user?.role === 'observer' && user?.full_name?.toLowerCase() !== 'delante';
+  user?.role === 'observer' && !isDelante(user);
 export const canTakeActions = (user) => !isObserverUser(user);
 
 export const isIntakeComplete = (assessment) => {

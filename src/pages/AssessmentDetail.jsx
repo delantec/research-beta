@@ -67,9 +67,9 @@ export default function AssessmentDetail() {
   );
 
   const intakeOk = isIntakeComplete(assessment);
-  const userCanUpload = canUploadEvidence(user?.role);
-  const userCanScore = canEnterScores(user?.role) && intakeOk;
-  const userCanApprove = canApprove(user?.role);
+  const userCanUpload = canUploadEvidence(user?.role, user);
+  const userCanScore = canEnterScores(user?.role, user) && intakeOk;
+  const userCanApprove = canApprove(user?.role, user);
 
   const InfoRow = ({ label, value }) => (
     <div className="flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-4">
@@ -264,7 +264,7 @@ export default function AssessmentDetail() {
                   </p>
                 </CardContent>
               </Card>
-            ) : !canEnterScores(user?.role) ? (
+            ) : !canEnterScores(user?.role, user) ? (
               <AccessDenied message="Only CAS Accredited Assessors can enter AEA/AIS/SPI scores." />
             ) : assessment.assessor_email && assessment.assessor_email !== user?.email ? (
               <AccessDenied message="Only the assigned assessor for this assessment may enter scores." />

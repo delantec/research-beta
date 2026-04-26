@@ -22,7 +22,7 @@ export default function UserManagement() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const canManage = canManageUsers(currentUser?.role);
+  const canManage = canManageUsers(currentUser?.role, currentUser);
 
   const { data: users = [] } = useQuery({
     queryKey: ["all-users"],
