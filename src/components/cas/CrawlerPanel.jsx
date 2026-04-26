@@ -101,24 +101,27 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
       const api = calculateAPI(casParams);
 
       // Upsert: check if a record for this assessment already exists
-      const existing = await base44.entities.SocialPressureInput.filter({ assessment_id: assessment.id, platform: "Website" });
-      if (existing && existing.length > 0) {
-        await base44.entities.SocialPressureInput.update(existing[0].id, {
-          ...casParams,
-          attention_pressure_index: api,
-          website_url: assessment.primary_url,
-          website_label: assessment.system_product_name || assessment.organization_name,
-          platform: "Website",
-        });
+      const spiPayload = {
+        ...casParams,
+        attention_pressure_index: api,
+        website_url: assessment.primary_url,
+        website_label: assessment.system_product_name || assessment.organization_name,
+        assessment_id: assessment.id,
+        platform: "Website",
+      };
+
+      let existing = [];
+      try {
+        existing = await base44.entities.SocialPressureInput.filter({ assessment_id: assessment.id });
+      } catch {
+        existing = [];
+      }
+
+      const websiteRecord = existing.find(r => r.platform === "Website");
+      if (websiteRecord) {
+        await base44.entities.SocialPressureInput.update(websiteRecord.id, spiPayload);
       } else {
-        await base44.entities.SocialPressureInput.create({
-          ...casParams,
-          attention_pressure_index: api,
-          website_url: assessment.primary_url,
-          website_label: assessment.system_product_name || assessment.organization_name,
-          assessment_id: assessment.id,
-          platform: "Website",
-        });
+        await base44.entities.SocialPressureInput.create(spiPayload);
       }
 
       toast({ title: "Crawl complete", description: `Scanned ${crawlResult.pages_crawled} pages. ${detectedSignals.total} signals detected. Social Pressure card updated.` });
