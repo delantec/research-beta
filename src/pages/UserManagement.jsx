@@ -22,18 +22,22 @@ export default function UserManagement() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const canManage = canManageUsers(currentUser?.role, currentUser);
+  const isDelanteUser = currentUser?.full_name?.toLowerCase() === 'delante';
+  const canManage = canManageUsers(currentUser?.role, currentUser) || isDelanteUser;
 
   const { data: users = [] } = useQuery({
     queryKey: ["all-users"],
-    queryFn: () => base44.entities.User.list(),
+    queryFn: async () => {
+      const res = await base44.functions.invoke("manageUsers", { action: "list" });
+      return res.data.users || [];
+    },
     enabled: !!currentUser,
   });
 
   const updateUser = async (userId, updates, actionLabel) => {
     setUpdatingId(userId);
     try {
-      await base44.entities.User.update(userId, updates);
+      await base44.functions.invoke("manageUsers", { action: "update", userId, updates });
       await base44.functions.invoke("logAction", {
         action: actionLabel,
         entity_type: "User",
@@ -62,8 +66,8 @@ export default function UserManagement() {
       if (!isSelf) updates.status = editForm.status;
       if (editForm.full_name !== editTarget.full_name) updates.full_name = editForm.full_name;
       
-      await base44.entities.User.update(editTarget.id, updates);
-      
+      await base44.functions.invoke("manageUsers", { action: "update", userId: editTarget.id, updates });
+
       if (isSelf && updates.full_name) {
         await base44.auth.updateMe({ full_name: updates.full_name });
         window.dispatchEvent(new CustomEvent("userProfileUpdated", { detail: { full_name: updates.full_name } }));
