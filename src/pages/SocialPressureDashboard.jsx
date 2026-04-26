@@ -1,12 +1,13 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/use-toast";
-import { Play, Save, RotateCcw, Info } from "lucide-react";
+import { Play, Save, RotateCcw, Info, Globe } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import PlatformPressureCard from "@/components/asm/PlatformPressureCard";
 import ASMDiagnosticPanel from "@/components/asm/ASMDiagnosticPanel";
+import WebsitePressureCard from "@/components/asm/WebsitePressureCard";
 import { generateRandomPlatformValues, getZeroPlatformValues, calculateAPI, runCASSimulation } from "@/lib/casASM";
 
 const ACTIVE_PLATFORMS = ["X", "Instagram", "TikTok", "Reddit", "YouTube", "Facebook", "Threads", "Bluesky"];
@@ -21,6 +22,20 @@ export default function SocialPressureDashboard() {
   const [simulationResults, setSimulationResults] = useState(null);
   const [saving, setSaving] = useState(false);
   const [snapshotLabel, setSnapshotLabel] = useState("");
+  const [websiteRecords, setWebsiteRecords] = useState([]);
+
+  const loadWebsiteRecords = async () => {
+    try {
+      const records = await base44.entities.SocialPressureInput.filter({ platform: "Website" });
+      setWebsiteRecords(records || []);
+    } catch (e) {
+      console.error("Failed to load website records", e);
+    }
+  };
+
+  useEffect(() => {
+    loadWebsiteRecords();
+  }, []);
 
   const handlePlatformChange = (platform, values) => {
     setPlatformValues((prev) => ({ ...prev, [platform]: { ...values, platform } }));
@@ -125,8 +140,37 @@ export default function SocialPressureDashboard() {
       <Tabs defaultValue="inputs">
         <TabsList>
           <TabsTrigger value="inputs">Platform Pressure Inputs</TabsTrigger>
+          <TabsTrigger value="websites">
+            <Globe className="w-3 h-3 mr-1" />
+            Websites
+            {websiteRecords.length > 0 && (
+              <span className="ml-1 bg-indigo-600 text-white text-xs rounded-full px-1.5 py-0.5 leading-none">
+                {websiteRecords.length}
+              </span>
+            )}
+          </TabsTrigger>
           <TabsTrigger value="diagnostics">ASM Diagnostics</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="websites" className="mt-4">
+          {websiteRecords.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-16 text-center text-slate-400 dark:text-slate-500">
+              <Globe className="w-10 h-10 mb-3 opacity-30" />
+              <p className="text-sm font-medium">No website data yet.</p>
+              <p className="text-xs mt-1">Go to an Assessment, run the Website Crawler, and the site will appear here automatically.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {websiteRecords.map((record) => (
+                <WebsitePressureCard
+                  key={record.id}
+                  record={record}
+                  onSimulationComplete={loadWebsiteRecords}
+                />
+              ))}
+            </div>
+          )}
+        </TabsContent>
 
         <TabsContent value="inputs" className="mt-4">
           {/* Cycles selector */}

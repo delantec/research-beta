@@ -5,6 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Globe, Loader2, CheckCircle2, FileText, Link2, AlertTriangle, RefreshCw } from "lucide-react";
 import { runSignalDetection } from "@/lib/signalDetection";
 import { useToast } from "@/components/ui/use-toast";
+import { mapCrawlerDataToCAS } from "@/lib/crawlerToCAS";
+import { calculateAPI } from "@/lib/casASM";
 
 const SIGNAL_COLORS = { AEA: "bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300", AIS: "bg-violet-100 dark:bg-violet-900/40 text-violet-800 dark:text-violet-300", SPI: "bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300" };
 
@@ -86,7 +88,40 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
         detected_signals: signalsRes.file_url,
       });
 
-      toast({ title: "Crawl complete", description: `Scanned ${crawlResult.pages_crawled} pages. ${detectedSignals.total} signals detected.` });
+      // Map crawler data → CAS parameters and push to SocialPressureInput
+      const casParams = mapCrawlerDataToCAS(
+        {
+          pages_crawled: crawlResult.pages_crawled,
+          has_robots_txt: !!crawlResult.robots_txt,
+          has_sitemap: !!crawlResult.sitemap_xml,
+          pages: crawlResult.pages,
+        },
+        detectedSignals
+      );
+      const api = calculateAPI(casParams);
+
+      // Upsert: check if a record for this assessment already exists
+      const existing = await base44.entities.SocialPressureInput.filter({ assessment_id: assessment.id, platform: "Website" });
+      if (existing && existing.length > 0) {
+        await base44.entities.SocialPressureInput.update(existing[0].id, {
+          ...casParams,
+          attention_pressure_index: api,
+          website_url: assessment.primary_url,
+          website_label: assessment.system_product_name || assessment.organization_name,
+          platform: "Website",
+        });
+      } else {
+        await base44.entities.SocialPressureInput.create({
+          ...casParams,
+          attention_pressure_index: api,
+          website_url: assessment.primary_url,
+          website_label: assessment.system_product_name || assessment.organization_name,
+          assessment_id: assessment.id,
+          platform: "Website",
+        });
+      }
+
+      toast({ title: "Crawl complete", description: `Scanned ${crawlResult.pages_crawled} pages. ${detectedSignals.total} signals detected. Social Pressure card updated.` });
       onRefresh?.();
     } catch (err) {
       toast({ title: "Crawl failed", description: err.message, variant: "destructive" });

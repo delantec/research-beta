@@ -29,7 +29,7 @@ export default function ASMDiagnosticPanel({ simulationResults }) {
   const PLATFORM_COLORS = {
     X: "#1d9bf0", Instagram: "#e1306c", TikTok: "#69c9d0",
     Reddit: "#ff4500", YouTube: "#ff0000", Facebook: "#1877f2",
-    Threads: "#000000", Bluesky: "#0085ff",
+    Threads: "#000000", Bluesky: "#0085ff", Website: "#6366f1",
   };
 
   return (

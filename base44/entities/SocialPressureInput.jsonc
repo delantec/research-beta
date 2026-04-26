@@ -12,9 +12,10 @@
         "YouTube",
         "Facebook",
         "Threads",
-        "Bluesky"
+        "Bluesky",
+        "Website"
       ],
-      "description": "Social media platform acting as external CAS subsystem"
+      "description": "Social media platform or website acting as external CAS subsystem"
     },
     "content_frequency": {
       "type": "number",
@@ -43,6 +44,18 @@
     "assessment_id": {
       "type": "string",
       "description": "Linked assessment ID (optional)"
+    },
+    "website_url": {
+      "type": "string",
+      "description": "URL of the website (for Website platform type)"
+    },
+    "website_label": {
+      "type": "string",
+      "description": "Display label for the website (organization/system name)"
+    },
+    "crawler_metrics": {
+      "type": "string",
+      "description": "JSON string of raw crawler-derived metrics used to compute CAS parameters"
     },
     "snapshot_label": {
       "type": "string",
