@@ -189,3 +189,74 @@ export const BEHAVIOR_LABELS = {
   disengagement: "Disengagement",
   withdrawal: "Withdrawal",
 };
+
+/**
+ * CAS Certification Standard — Silver / Gold / Platinum
+ * Based on final ASM score and API risk level.
+ */
+export function getCASStandard(asmScore, api) {
+  // Platinum: excellent regulation + low pressure
+  if (asmScore >= 75 && api < 40) {
+    return {
+      standard: "Platinum",
+      color: "text-cyan-600 dark:text-cyan-400",
+      bg: "bg-cyan-50 dark:bg-cyan-900/20 border-cyan-300 dark:border-cyan-700",
+      badge: "bg-cyan-100 dark:bg-cyan-900/40 text-cyan-700 dark:text-cyan-300",
+      icon: "🏆",
+      description: "Highest CAS attentional standard. Demonstrates exemplary attention regulation with minimal pressure exposure.",
+      recommendations: [
+        "Maintain current attentional safeguard architecture.",
+        "Document and share design patterns as institutional best practice.",
+        "Schedule reassessment within 12 months to confirm standard retention.",
+      ],
+    };
+  }
+  // Gold: good regulation with moderate pressure
+  if (asmScore >= 55 && api < 65) {
+    return {
+      standard: "Gold",
+      color: "text-yellow-600 dark:text-yellow-400",
+      bg: "bg-yellow-50 dark:bg-yellow-900/20 border-yellow-300 dark:border-yellow-700",
+      badge: "bg-yellow-100 dark:bg-yellow-900/40 text-yellow-700 dark:text-yellow-300",
+      icon: "🥇",
+      description: "Strong CAS attentional standard. Effective regulation present with manageable pressure levels.",
+      recommendations: [
+        "Reduce algorithmic amplification pathways to lower API.",
+        "Strengthen feedback loop safeguards to improve recovery scores.",
+        "Reassess within 6 months targeting Platinum threshold.",
+      ],
+    };
+  }
+  // Silver: basic regulation or high pressure managed
+  if (asmScore >= 35) {
+    return {
+      standard: "Silver",
+      color: "text-slate-500 dark:text-slate-400",
+      bg: "bg-slate-50 dark:bg-slate-800/60 border-slate-300 dark:border-slate-600",
+      badge: "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300",
+      icon: "🥈",
+      description: "Meets minimum CAS attentional standard. Some regulation detected but improvement required.",
+      recommendations: [
+        "Audit high-pressure content delivery mechanisms.",
+        "Implement attention safeguard controls (opt-out, pacing, cooldowns).",
+        "Reduce emotional salience drivers in interface design.",
+        "Reassess within 3 months with targeted improvements.",
+      ],
+    };
+  }
+  // Does not meet standard
+  return {
+    standard: "Does Not Meet Standard",
+    color: "text-red-600 dark:text-red-400",
+    bg: "bg-red-50 dark:bg-red-900/20 border-red-300 dark:border-red-700",
+    badge: "bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300",
+    icon: "⚠️",
+    description: "Does not meet CAS attentional standards. Significant attention regulation deficits identified.",
+    recommendations: [
+      "Immediately review and redesign high-pressure interface patterns.",
+      "Implement mandatory attention safeguard architecture.",
+      "Engage a CAS-accredited assessor for guided remediation.",
+      "Do not proceed to certification until Silver threshold is achieved.",
+    ],
+  };
+}

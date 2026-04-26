@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import PlatformPressureCard from "@/components/asm/PlatformPressureCard";
 import ASMDiagnosticPanel from "@/components/asm/ASMDiagnosticPanel";
 import WebsitePressureCard from "@/components/asm/WebsitePressureCard";
+import WebsiteASMReport from "@/components/asm/WebsiteASMReport";
 import { generateRandomPlatformValues, getZeroPlatformValues, calculateAPI, runCASSimulation } from "@/lib/casASM";
 
 const ACTIVE_PLATFORMS = ["X", "Instagram", "TikTok", "Reddit", "YouTube", "Facebook", "Threads", "Bluesky"];
@@ -23,6 +24,7 @@ export default function SocialPressureDashboard() {
   const [saving, setSaving] = useState(false);
   const [snapshotLabel, setSnapshotLabel] = useState("");
   const [websiteRecords, setWebsiteRecords] = useState([]);
+  const [websiteSimResults, setWebsiteSimResults] = useState({}); // keyed by record.id
 
   const loadWebsiteRecords = async () => {
     try {
@@ -166,6 +168,7 @@ export default function SocialPressureDashboard() {
                   key={record.id}
                   record={record}
                   onSimulationComplete={loadWebsiteRecords}
+                  onSimulationResults={(results) => setWebsiteSimResults(prev => ({ ...prev, [record.id]: results }))}
                 />
               ))}
             </div>
@@ -204,7 +207,19 @@ export default function SocialPressureDashboard() {
         </TabsContent>
 
         <TabsContent value="diagnostics" className="mt-4">
-          <ASMDiagnosticPanel simulationResults={simulationResults} />
+          {/* Show website ASM reports if any simulations have been run on websites */}
+          {Object.keys(websiteSimResults).length > 0 ? (
+            <div className="space-y-8">
+              {Object.entries(websiteSimResults).map(([recordId, results]) => {
+                const record = websiteRecords.find(r => r.id === recordId);
+                return (
+                  <WebsiteASMReport key={recordId} simulationResults={results} record={record} />
+                );
+              })}
+            </div>
+          ) : (
+            <ASMDiagnosticPanel simulationResults={simulationResults} />
+          )}
         </TabsContent>
       </Tabs>
 

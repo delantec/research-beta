@@ -7,7 +7,7 @@ import { Play, Globe, Loader2 } from "lucide-react";
 import { calculateAPI, API_RISK_LEVEL, ASM_REGULATION_LEVEL, BEHAVIOR_LABELS, runCASSimulation } from "@/lib/casASM";
 import { useToast } from "@/components/ui/use-toast";
 
-export default function WebsitePressureCard({ record, onSimulationComplete }) {
+export default function WebsitePressureCard({ record, onSimulationComplete, onSimulationResults }) {
   const { toast } = useToast();
   const [values, setValues] = useState({
     content_frequency: record.content_frequency,
@@ -37,6 +37,7 @@ export default function WebsitePressureCard({ record, onSimulationComplete }) {
     setRunning(true);
     const results = runCASSimulation([values], cycles);
     setSimulationResults(results);
+    onSimulationResults?.(results);
 
     // Save ASM score
     try {
