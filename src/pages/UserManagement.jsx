@@ -7,12 +7,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { UserX, UserCheck, Users, Loader2, Pencil } from "lucide-react";
+import { UserX, UserCheck, Users, Loader2, Pencil, UserPlus, Lock } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import RoleBadge from "../components/cas/RoleBadge";
 import { canManageUsers, ROLE_LABELS } from "@/lib/roles";
 import { useAuth } from "@/lib/AuthContext";
-import { Lock } from "lucide-react";
 
 export default function UserManagement() {
   const { user: currentUser, isLoadingAuth: loading, isObserver } = useAuth();
@@ -24,6 +23,11 @@ export default function UserManagement() {
 
   const isDelanteUser = currentUser?.full_name?.toLowerCase() === 'delante';
   const canManage = canManageUsers(currentUser?.role, currentUser) || isDelanteUser;
+
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState("observer");
+  const [inviting, setInviting] = useState(false);
 
   const { data: users = [] } = useQuery({
     queryKey: ["all-users"],
@@ -82,6 +86,23 @@ export default function UserManagement() {
     }
   };
 
+  const handleInvite = async () => {
+    if (!inviteEmail) return;
+    setInviting(true);
+    try {
+      await base44.users.inviteUser(inviteEmail, inviteRole);
+      toast({ title: "Invitation sent", description: `${inviteEmail} has been invited as ${ROLE_LABELS[inviteRole] || inviteRole}.` });
+      setInviteOpen(false);
+      setInviteEmail("");
+      setInviteRole("observer");
+      queryClient.invalidateQueries(["all-users"]);
+    } catch (err) {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    } finally {
+      setInviting(false);
+    }
+  };
+
   if (loading) return (
     <div className="flex items-center justify-center min-h-screen">
       <div className="w-8 h-8 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin" />
@@ -97,14 +118,22 @@ export default function UserManagement() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 p-6 md:p-8">
       <div className="max-w-5xl mx-auto space-y-6">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
-            <Users className="w-6 h-6 text-white" />
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
+              <Users className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">User Management</h1>
+              <p className="text-slate-500 dark:text-slate-400 text-sm">{users.length} platform {users.length === 1 ? "user" : "users"}</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">User Management</h1>
-            <p className="text-slate-500 dark:text-slate-400 text-sm">{users.length} platform {users.length === 1 ? "user" : "users"}</p>
-          </div>
+          {canManage && (
+            <Button onClick={() => setInviteOpen(true)} className="gap-2 bg-indigo-600 hover:bg-indigo-700">
+              <UserPlus className="w-4 h-4" />
+              Invite User
+            </Button>
+          )}
         </div>
 
         <Card className="border-none shadow-xl">
@@ -178,6 +207,46 @@ export default function UserManagement() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Invite User Modal */}
+      <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Invite User</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <Label>Email Address</Label>
+              <Input
+                type="email"
+                placeholder="user@example.com"
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Role</Label>
+              <Select value={inviteRole} onValueChange={setInviteRole}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(ROLE_LABELS).map(([val, lbl]) => (
+                    <SelectItem key={val} value={val}>{lbl}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setInviteOpen(false)}>Cancel</Button>
+            <Button onClick={handleInvite} disabled={inviting || !inviteEmail}>
+              {inviting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+              Send Invitation
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Edit User Modal */}
       <Dialog open={!!editTarget} onOpenChange={() => setEditTarget(null)}>
