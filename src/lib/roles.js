@@ -35,6 +35,11 @@ export const canUploadEvidence = (role) => ['admin', 'assessor', 'participant'].
 export const canViewAllAssessments = (role) => role === 'admin';
 export const canViewReports = (role) => ['admin', 'assessor', 'participant'].includes(role);
 
+// Observer = read-only; Delante gets full access regardless of role
+export const isObserverUser = (user) =>
+  user?.role === 'observer' && user?.full_name?.toLowerCase() !== 'delante';
+export const canTakeActions = (user) => !isObserverUser(user);
+
 export const isIntakeComplete = (assessment) => {
   const requiredFields = [
     'organization_name',

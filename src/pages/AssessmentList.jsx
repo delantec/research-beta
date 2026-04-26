@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -10,20 +10,14 @@ import { Search, PlusCircle, ArrowRight, ClipboardList, Trash2 } from "lucide-re
 import AssessmentStatusBadge from "../components/cas/AssessmentStatusBadge";
 import { canCreateAssessments, canViewAllAssessments } from "@/lib/roles";
 import { useToast } from "@/components/ui/use-toast";
+import { useAuth } from "@/lib/AuthContext";
 
 export default function AssessmentList() {
-  const [user, setUser] = useState(null);
+  const { user, isObserver } = useAuth();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [deleting, setDeleting] = useState(null);
   const { toast } = useToast();
-
-  useEffect(() => {
-    base44.auth.me().then((u) => {
-      setUser(u);
-      console.log('User loaded:', u.role, 'Authority?', u.role === 'authority');
-    }).catch(console.error);
-  }, []);
 
   const { data: assessments = [], isLoading, refetch } = useQuery({
     queryKey: ["assessments-list", user?.email, user?.role],
@@ -73,7 +67,7 @@ export default function AssessmentList() {
                {canViewAllAssessments(user?.role) ? "All platform assessments" : "Your submitted assessments"}
              </p>
            </div>
-          {canCreateAssessments(user?.role) && (
+          {canCreateAssessments(user?.role) && !isObserver && (
             <Link to="/new-assessment">
               <Button className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-lg">
                 <PlusCircle className="w-4 h-4 mr-2" /> New Assessment
@@ -138,17 +132,17 @@ export default function AssessmentList() {
                        <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">Created {new Date(a.created_date).toLocaleDateString()}</p>
                      </Link>
                      <div className="flex items-center gap-2 ml-4">
-                       {user?.role === "admin" && a.status !== "draft" ? (
-                         <Button
-                           variant="ghost"
-                           size="sm"
-                           disabled={deleting === a.id}
-                           onClick={(e) => handleDelete(e, a)}
-                           className="text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/30"
-                         >
-                           <Trash2 className="w-4 h-4" />
-                         </Button>
-                       ) : null}
+                       {user?.role === "admin" && !isObserver && a.status !== "draft" ? (
+                           <Button
+                             variant="ghost"
+                             size="sm"
+                             disabled={deleting === a.id}
+                             onClick={(e) => handleDelete(e, a)}
+                             className="text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/30"
+                           >
+                             <Trash2 className="w-4 h-4" />
+                           </Button>
+                         ) : null}
                        <ArrowRight className="w-5 h-5 text-slate-400 dark:text-slate-500" />
                      </div>
                    </div>

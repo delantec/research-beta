@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ScrollText, ShieldCheck } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { Card, CardContent } from "@/components/ui/card";
+import { ScrollText, ShieldCheck, Lock } from "lucide-react";
 import RoleBadge from "../components/cas/RoleBadge";
-import AccessDenied from "../components/cas/AccessDenied";
+import { useAuth } from "@/lib/AuthContext";
 
 const ACTION_LABELS = {
   created_assessment: "Created Assessment",
@@ -18,29 +18,25 @@ const ACTION_LABELS = {
   changed_role_to_observer: "Changed Role → Observer",
 };
 
-export default function AuditLogPage() {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+const isDelanteOrAdmin = (user) =>
+  user?.role === "admin" || user?.full_name?.toLowerCase() === "delante";
 
-  useEffect(() => {
-    base44.auth.me().then(setUser).catch(console.error).finally(() => setLoading(false));
-  }, []);
+export default function AuditLogPage() {
+  const { user, isLoadingAuth } = useAuth();
+
+  const canView = isDelanteOrAdmin(user);
 
   const { data: logs = [] } = useQuery({
     queryKey: ["audit-logs"],
     queryFn: () => base44.entities.AuditLog.list("-timestamp", 100),
-    enabled: user?.role === "admin",
+    enabled: canView,
   });
 
-  if (loading) return (
+  if (isLoadingAuth) return (
     <div className="flex items-center justify-center min-h-screen">
       <div className="w-8 h-8 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin" />
     </div>
   );
-
-  if (user?.role !== "admin") {
-    return <AccessDenied message="Only CAS Authority can view the audit log." />;
-  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 p-6 md:p-8">
@@ -55,41 +51,51 @@ export default function AuditLogPage() {
           </div>
         </div>
 
-        <Card className="border-none shadow-xl">
-          <CardContent className="p-0">
-            {logs.length === 0 ? (
-              <div className="text-center py-16 text-slate-500 dark:text-slate-400">
-                <ScrollText className="w-10 h-10 mx-auto mb-2 text-slate-300 dark:text-slate-600" />
-                <p>No actions logged yet</p>
-              </div>
-            ) : (
-              <div className="divide-y divide-slate-100 dark:divide-slate-700">
-                {logs.map((log) => (
-                  <div key={log.id} className="flex items-start gap-4 px-6 py-4">
-                    <div className="w-9 h-9 rounded-lg bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center flex-shrink-0 mt-0.5">
-                      <ShieldCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap mb-0.5">
-                        <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                          {ACTION_LABELS[log.action] || log.action}
-                        </p>
-                        {log.actor_role && <RoleBadge role={log.actor_role} showIcon={false} />}
+        {!canView ? (
+          <Card className="border-none shadow-xl">
+            <CardContent className="flex flex-col items-center justify-center py-20 text-center gap-3">
+              <Lock className="w-10 h-10 text-slate-300 dark:text-slate-600" />
+              <p className="font-semibold text-slate-700 dark:text-slate-300">Restricted Access</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">Only CAS Authority can view the full audit log.</p>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card className="border-none shadow-xl">
+            <CardContent className="p-0">
+              {logs.length === 0 ? (
+                <div className="text-center py-16 text-slate-500 dark:text-slate-400">
+                  <ScrollText className="w-10 h-10 mx-auto mb-2 text-slate-300 dark:text-slate-600" />
+                  <p>No actions logged yet</p>
+                </div>
+              ) : (
+                <div className="divide-y divide-slate-100 dark:divide-slate-700">
+                  {logs.map((log) => (
+                    <div key={log.id} className="flex items-start gap-4 px-6 py-4">
+                      <div className="w-9 h-9 rounded-lg bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center flex-shrink-0 mt-0.5">
+                        <ShieldCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                       </div>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">By {log.actor_email}</p>
-                      {log.entity_type && (
-                        <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">{log.entity_type} · {log.entity_id}</p>
-                      )}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap mb-0.5">
+                          <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                            {ACTION_LABELS[log.action] || log.action}
+                          </p>
+                          {log.actor_role && <RoleBadge role={log.actor_role} showIcon={false} />}
+                        </div>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">By {log.actor_email}</p>
+                        {log.entity_type && (
+                          <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">{log.entity_type} · {log.entity_id}</p>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-400 dark:text-slate-500 flex-shrink-0">
+                        {new Date(log.timestamp).toLocaleString()}
+                      </p>
                     </div>
-                    <p className="text-xs text-slate-400 dark:text-slate-500 flex-shrink-0">
-                      {new Date(log.timestamp).toLocaleString()}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
   );

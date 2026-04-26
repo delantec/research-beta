@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,26 +10,24 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { UserX, UserCheck, Users, Loader2, Pencil } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import RoleBadge from "../components/cas/RoleBadge";
-import AccessDenied from "../components/cas/AccessDenied";
 import { canManageUsers, ROLE_LABELS } from "@/lib/roles";
+import { useAuth } from "@/lib/AuthContext";
+import { Lock } from "lucide-react";
 
 export default function UserManagement() {
-  const [currentUser, setCurrentUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const { user: currentUser, isLoadingAuth: loading, isObserver } = useAuth();
   const [updatingId, setUpdatingId] = useState(null);
-  const [editTarget, setEditTarget] = useState(null); // user being edited in modal
+  const [editTarget, setEditTarget] = useState(null);
   const [editForm, setEditForm] = useState({});
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  useEffect(() => {
-    base44.auth.me().then(setCurrentUser).catch(console.error).finally(() => setLoading(false));
-  }, []);
+  const canManage = canManageUsers(currentUser?.role);
 
   const { data: users = [] } = useQuery({
     queryKey: ["all-users"],
     queryFn: () => base44.entities.User.list(),
-    enabled: canManageUsers(currentUser?.role),
+    enabled: !!currentUser,
   });
 
   const updateUser = async (userId, updates, actionLabel) => {
@@ -68,7 +66,6 @@ export default function UserManagement() {
       
       if (isSelf && updates.full_name) {
         await base44.auth.updateMe({ full_name: updates.full_name });
-        setCurrentUser((u) => ({ ...u, full_name: updates.full_name }));
         window.dispatchEvent(new CustomEvent("userProfileUpdated", { detail: { full_name: updates.full_name } }));
       }
       queryClient.setQueryData(["all-users"], (prev) => prev.map((u) => u.id === editTarget.id ? { ...u, ...updates } : u));
@@ -86,10 +83,6 @@ export default function UserManagement() {
       <div className="w-8 h-8 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin" />
     </div>
   );
-
-  if (!canManageUsers(currentUser?.role)) {
-    return <AccessDenied message="Only CAS Authority (admin) can manage users." />;
-  }
 
   const STATUS_COLOR = {
     active: "bg-emerald-100 text-emerald-700 border-emerald-200",
@@ -130,6 +123,7 @@ export default function UserManagement() {
                       </div>
                       <p className="text-sm text-slate-500 dark:text-slate-400">{u.email}</p>
                     </div>
+                    {canManage && !isObserver && (
                     <div className="flex items-center gap-2">
                       <Button
                         size="sm"
@@ -172,6 +166,7 @@ export default function UserManagement() {
                         </Button>
                       )}
                     </div>
+                    )}
                   </div>
                 );
               })}

@@ -31,7 +31,8 @@ import {
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import RoleBadge from "@/components/cas/RoleBadge";
-import { canCreateAssessments, canManageUsers, canViewAllAssessments } from "@/lib/roles";
+import ObserverBanner from "@/components/cas/ObserverBanner";
+import { isObserverUser } from "@/lib/roles";
 
 export default function Layout({ children, currentPageName }) {
   const location = useLocation();
@@ -60,49 +61,14 @@ export default function Layout({ children, currentPageName }) {
   const role = user?.role;
 
   const navItems = [
-    {
-      title: "Dashboard",
-      url: "/cas-dashboard",
-      icon: LayoutDashboard,
-      show: true,
-    },
-    {
-      title: "New Assessment",
-      url: "/new-assessment",
-      icon: PlusCircle,
-      show: canCreateAssessments(role),
-    },
-    {
-      title: "Assessments",
-      url: "/assessments",
-      icon: ClipboardList,
-      show: true,
-    },
-    {
-      title: "User Management",
-      url: "/user-management",
-      icon: Users,
-      show: canManageUsers(role),
-    },
-    {
-      title: "Audit Log",
-      url: "/audit-log",
-      icon: ScrollText,
-      show: role === "admin",
-    },
-    {
-      title: "Social Pressure",
-      url: "/social-pressure",
-      icon: Activity,
-      show: true,
-    },
-    {
-      title: "Scorer Control",
-      url: "/scorer-control",
-      icon: ShieldCheck,
-      show: true,
-    },
-  ].filter((i) => i.show);
+    { title: "Dashboard", url: "/cas-dashboard", icon: LayoutDashboard },
+    { title: "New Assessment", url: "/new-assessment", icon: PlusCircle },
+    { title: "Assessments", url: "/assessments", icon: ClipboardList },
+    { title: "User Management", url: "/user-management", icon: Users },
+    { title: "Audit Log", url: "/audit-log", icon: ScrollText },
+    { title: "Social Pressure", url: "/social-pressure", icon: Activity },
+    { title: "Scorer Control", url: "/scorer-control", icon: ShieldCheck },
+  ];
 
   const isActive = (url) => location.pathname === url;
 
@@ -223,6 +189,7 @@ export default function Layout({ children, currentPageName }) {
             </div>
           </header>
 
+          {isObserverUser(user) && <ObserverBanner />}
           <div className="flex-1 overflow-auto">{children}</div>
         </main>
       </div>

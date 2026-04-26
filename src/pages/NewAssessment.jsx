@@ -1,23 +1,14 @@
-import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import React from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { ClipboardList } from "lucide-react";
+import { ClipboardList, Lock } from "lucide-react";
 import IntakeForm from "../components/cas/IntakeForm";
-import AccessDenied from "../components/cas/AccessDenied";
 import { canCreateAssessments } from "@/lib/roles";
+import { useAuth } from "@/lib/AuthContext";
 
 export default function NewAssessment() {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const { user, isLoadingAuth: loading, isObserver } = useAuth();
   const navigate = useNavigate();
-
-  useEffect(() => {
-    base44.auth.me()
-      .then(setUser)
-      .catch(console.error)
-      .finally(() => setLoading(false));
-  }, []);
 
   if (loading) return (
     <div className="flex items-center justify-center min-h-screen">
@@ -25,9 +16,7 @@ export default function NewAssessment() {
     </div>
   );
 
-  if (!canCreateAssessments(user?.role)) {
-    return <AccessDenied message="Only CAS Accredited Assessors can create new assessments." />;
-  }
+  const canCreate = canCreateAssessments(user?.role);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 p-6 md:p-8">
@@ -42,17 +31,33 @@ export default function NewAssessment() {
           </div>
         </div>
 
-        <Card className="border-none shadow-xl">
-          <CardHeader className="border-b border-slate-100 dark:border-slate-700 pb-5">
-            <CardTitle className="text-slate-800 dark:text-slate-100">Assessment Intake Form</CardTitle>
-            <CardDescription>
-              All fields are required. Scoring functionality will be unlocked after this form is completed.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="pt-6">
-            <IntakeForm onSuccess={(assessment) => navigate(`/assessment/${assessment.id}`)} />
-          </CardContent>
-        </Card>
+        {!canCreate || isObserver ? (
+          <Card className="border-none shadow-xl">
+            <CardContent className="flex flex-col items-center justify-center py-20 text-center gap-3">
+              <Lock className="w-10 h-10 text-slate-300 dark:text-slate-600" />
+              <p className="font-semibold text-slate-700 dark:text-slate-300">
+                {isObserver ? "Observer Mode" : "Restricted Access"}
+              </p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                {isObserver
+                  ? "Observers can browse the platform but cannot create assessments."
+                  : "Only CAS Accredited Assessors can create new assessments."}
+              </p>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card className="border-none shadow-xl">
+            <CardHeader className="border-b border-slate-100 dark:border-slate-700 pb-5">
+              <CardTitle className="text-slate-800 dark:text-slate-100">Assessment Intake Form</CardTitle>
+              <CardDescription>
+                All fields are required. Scoring functionality will be unlocked after this form is completed.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="pt-6">
+              <IntakeForm onSuccess={(assessment) => navigate(`/assessment/${assessment.id}`)} />
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
   );

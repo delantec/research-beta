@@ -2,6 +2,7 @@ import React, { createContext, useState, useContext, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { appParams } from '@/lib/app-params';
 import { createAxiosClient } from '@base44/sdk/dist/utils/axios-client';
+import { isObserverUser } from '@/lib/roles';
 
 const AuthContext = createContext();
 
@@ -138,7 +139,8 @@ export const AuthProvider = ({ children }) => {
       appPublicSettings,
       logout,
       navigateToLogin,
-      checkAppState
+      checkAppState,
+      isObserver: isObserverUser(user),
     }}>
       {children}
     </AuthContext.Provider>
