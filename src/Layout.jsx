@@ -96,6 +96,12 @@ export default function Layout({ children, currentPageName }) {
       icon: Activity,
       show: true,
     },
+    {
+      title: "Scorer Control",
+      url: "/scorer-control",
+      icon: ShieldCheck,
+      show: true,
+    },
   ].filter((i) => i.show);
 
   const isActive = (url) => location.pathname === url;
