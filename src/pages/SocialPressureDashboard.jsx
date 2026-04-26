@@ -7,7 +7,7 @@ import { Play, Save, RotateCcw, Info } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import PlatformPressureCard from "@/components/asm/PlatformPressureCard";
 import ASMDiagnosticPanel from "@/components/asm/ASMDiagnosticPanel";
-import { generateRandomPlatformValues, calculateAPI, runCASSimulation } from "@/lib/casASM";
+import { generateRandomPlatformValues, getZeroPlatformValues, calculateAPI, runCASSimulation } from "@/lib/casASM";
 
 const ACTIVE_PLATFORMS = ["X", "Instagram", "TikTok", "Reddit", "YouTube", "Facebook", "Threads", "Bluesky"];
 
@@ -37,7 +37,7 @@ export default function SocialPressureDashboard() {
   };
 
   const handleReset = () => {
-    setPlatformValues(buildRandomState());
+    setPlatformValues(Object.fromEntries(ACTIVE_PLATFORMS.map((p) => [p, { ...getZeroPlatformValues(), platform: p }])));
     setSimulationResults(null);
   };
 

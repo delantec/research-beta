@@ -17,6 +17,13 @@ export const PLATFORM_DEFAULTS = {
 };
 
 /**
+ * Zero out all platform values.
+ */
+export function getZeroPlatformValues() {
+  return { content_frequency: 0, algorithmic_amplification: 0, emotional_salience: 0, engagement_velocity: 0, feedback_intensity: 0 };
+}
+
+/**
  * Generate randomized platform values simulating environmental variance.
  * Each call produces unique values, never identical to prior runs.
  */
