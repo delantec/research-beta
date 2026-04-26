@@ -16,7 +16,7 @@ Deno.serve(async (req) => {
     const { action, userId, updates } = body;
 
     if (action === 'list') {
-      const users = await base44.asServiceRole.entities.User.list();
+      const users = await base44.asServiceRole.entities.User.filter({});
       return Response.json({ users });
     }
 
