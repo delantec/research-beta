@@ -7,15 +7,16 @@ import { Play, Save, RotateCcw, Info } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import PlatformPressureCard from "@/components/asm/PlatformPressureCard";
 import ASMDiagnosticPanel from "@/components/asm/ASMDiagnosticPanel";
-import { PLATFORM_DEFAULTS, calculateAPI, runCASSimulation } from "@/lib/casASM";
+import { generateRandomPlatformValues, calculateAPI, runCASSimulation } from "@/lib/casASM";
 
-const ACTIVE_PLATFORMS = ["X", "Instagram", "TikTok", "Reddit", "YouTube", "Facebook"];
+const ACTIVE_PLATFORMS = ["X", "Instagram", "TikTok", "Reddit", "YouTube", "Facebook", "Threads", "Bluesky"];
+
+const buildRandomState = () =>
+  Object.fromEntries(ACTIVE_PLATFORMS.map((p) => [p, { ...generateRandomPlatformValues(p), platform: p }]));
 
 export default function SocialPressureDashboard() {
   const { toast } = useToast();
-  const [platformValues, setPlatformValues] = useState(
-    Object.fromEntries(ACTIVE_PLATFORMS.map((p) => [p, { ...PLATFORM_DEFAULTS[p], platform: p }]))
-  );
+  const [platformValues, setPlatformValues] = useState(buildRandomState);
   const [cycles, setCycles] = useState(5);
   const [simulationResults, setSimulationResults] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -27,14 +28,16 @@ export default function SocialPressureDashboard() {
   };
 
   const handleRunSimulation = () => {
-    const inputs = Object.values(platformValues);
+    const freshValues = buildRandomState();
+    setPlatformValues(freshValues);
+    const inputs = Object.values(freshValues);
     const results = runCASSimulation(inputs, cycles);
     setSimulationResults(results);
     toast({ title: "CAS Simulation complete", description: `${cycles} cycles across ${inputs.length} platforms.` });
   };
 
   const handleReset = () => {
-    setPlatformValues(Object.fromEntries(ACTIVE_PLATFORMS.map((p) => [p, { ...PLATFORM_DEFAULTS[p], platform: p }])));
+    setPlatformValues(buildRandomState());
     setSimulationResults(null);
   };
 

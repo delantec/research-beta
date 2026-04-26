@@ -10,6 +10,8 @@ const PLATFORM_ICONS = {
   Reddit: "🤖",
   YouTube: "▶️",
   Facebook: "👥",
+  Threads: "🧵",
+  Bluesky: "🦋",
 };
 
 export default function PlatformPressureCard({ platform, values, onChange }) {

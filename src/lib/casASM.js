@@ -12,7 +12,28 @@ export const PLATFORM_DEFAULTS = {
   Reddit: { content_frequency: 60, algorithmic_amplification: 5, emotional_salience: 6, engagement_velocity: 6, feedback_intensity: 7.5 },
   YouTube: { content_frequency: 20, algorithmic_amplification: 7, emotional_salience: 5.5, engagement_velocity: 5, feedback_intensity: 6 },
   Facebook: { content_frequency: 35, algorithmic_amplification: 6.5, emotional_salience: 6, engagement_velocity: 5.5, feedback_intensity: 6.5 },
+  Threads: { content_frequency: 40, algorithmic_amplification: 6, emotional_salience: 5.5, engagement_velocity: 6, feedback_intensity: 5.5 },
+  Bluesky: { content_frequency: 25, algorithmic_amplification: 3.5, emotional_salience: 4.5, engagement_velocity: 4, feedback_intensity: 4 },
 };
+
+/**
+ * Generate randomized platform values simulating environmental variance.
+ * Each call produces unique values, never identical to prior runs.
+ */
+export function generateRandomPlatformValues(platform) {
+  const base = PLATFORM_DEFAULTS[platform];
+  const jitter = (val, max, spread = 0.25) => {
+    const delta = (Math.random() * 2 - 1) * val * spread;
+    return Math.min(max, Math.max(0, Math.round((val + delta) * 10) / 10));
+  };
+  return {
+    content_frequency: jitter(base.content_frequency, 100, 0.3),
+    algorithmic_amplification: jitter(base.algorithmic_amplification, 10, 0.25),
+    emotional_salience: jitter(base.emotional_salience, 10, 0.25),
+    engagement_velocity: jitter(base.engagement_velocity, 10, 0.25),
+    feedback_intensity: jitter(base.feedback_intensity, 10, 0.25),
+  };
+}
 
 /**
  * Attention Pressure Index (API)

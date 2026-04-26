@@ -10,7 +10,9 @@
         "TikTok",
         "Reddit",
         "YouTube",
-        "Facebook"
+        "Facebook",
+        "Threads",
+        "Bluesky"
       ],
       "description": "Social media platform acting as external CAS subsystem"
     },
