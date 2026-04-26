@@ -21,8 +21,9 @@ export default function UserManagement() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const isDelanteUser = currentUser?.full_name?.toLowerCase() === 'delante';
-  const canManage = canManageUsers(currentUser?.role, currentUser) || isDelanteUser;
+  const isDelanteUser = currentUser?.full_name?.toLowerCase() === 'delante' || currentUser?.email === 'delante@tdelante.com';
+  const effectiveRole = currentUser?._app_role || currentUser?.role;
+  const canManage = isDelanteUser || effectiveRole === 'admin' || canManageUsers(effectiveRole, currentUser);
 
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
@@ -166,7 +167,7 @@ export default function UserManagement() {
                       </div>
                       <p className="text-sm text-slate-500 dark:text-slate-400">{u.email}</p>
                     </div>
-                    {canManage && !isObserver && (
+                    {canManage && (isDelanteUser || !isObserver) && (
                     <div className="flex items-center gap-2">
                       <Button
                         size="sm"
