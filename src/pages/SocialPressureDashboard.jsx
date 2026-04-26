@@ -1,0 +1,178 @@
+import React, { useState } from "react";
+import { base44 } from "@/api/base44Client";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/components/ui/use-toast";
+import { Play, Save, RotateCcw, Info } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import PlatformPressureCard from "@/components/asm/PlatformPressureCard";
+import ASMDiagnosticPanel from "@/components/asm/ASMDiagnosticPanel";
+import { PLATFORM_DEFAULTS, calculateAPI, runCASSimulation } from "@/lib/casASM";
+
+const ACTIVE_PLATFORMS = ["X", "Instagram", "TikTok", "Reddit", "YouTube", "Facebook"];
+
+export default function SocialPressureDashboard() {
+  const { toast } = useToast();
+  const [platformValues, setPlatformValues] = useState(
+    Object.fromEntries(ACTIVE_PLATFORMS.map((p) => [p, { ...PLATFORM_DEFAULTS[p], platform: p }]))
+  );
+  const [cycles, setCycles] = useState(5);
+  const [simulationResults, setSimulationResults] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [snapshotLabel, setSnapshotLabel] = useState("");
+
+  const handlePlatformChange = (platform, values) => {
+    setPlatformValues((prev) => ({ ...prev, [platform]: { ...values, platform } }));
+    setSimulationResults(null); // reset on change
+  };
+
+  const handleRunSimulation = () => {
+    const inputs = Object.values(platformValues);
+    const results = runCASSimulation(inputs, cycles);
+    setSimulationResults(results);
+    toast({ title: "CAS Simulation complete", description: `${cycles} cycles across ${inputs.length} platforms.` });
+  };
+
+  const handleReset = () => {
+    setPlatformValues(Object.fromEntries(ACTIVE_PLATFORMS.map((p) => [p, { ...PLATFORM_DEFAULTS[p], platform: p }])));
+    setSimulationResults(null);
+  };
+
+  const handleSave = async () => {
+    if (!simulationResults) return;
+    setSaving(true);
+    const label = snapshotLabel || new Date().toISOString().slice(0, 16);
+    try {
+      // Save pressure inputs
+      await Promise.all(
+        Object.values(platformValues).map((v) =>
+          base44.entities.SocialPressureInput.create({
+            ...v,
+            attention_pressure_index: calculateAPI(v),
+            snapshot_label: label,
+          })
+        )
+      );
+      // Save ASM scores (last cycle per platform)
+      await Promise.all(
+        simulationResults.map(({ platform, cycles: c }) => {
+          const last = c[c.length - 1];
+          return base44.entities.ASMScore.create({
+            platform,
+            snapshot_label: label,
+            safeguard_activation_frequency: last.safeguard_activation_frequency,
+            attention_load_volatility: last.attention_load_volatility,
+            recovery_score: last.recovery_score,
+            asm_behaviors: JSON.stringify(last.behaviors),
+            asm_score: last.asm_score,
+            attention_pressure_index: last.api,
+            cas_cycle: last.cycle,
+          });
+        })
+      );
+      toast({ title: "Snapshot saved", description: `Saved as "${label}"` });
+      setSnapshotLabel("");
+    } catch (e) {
+      toast({ title: "Save failed", description: e.message, variant: "destructive" });
+    }
+    setSaving(false);
+  };
+
+  return (
+    <div className="p-6 max-w-7xl mx-auto space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
+            Social Media Pressure Inputs
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            CAS external subsystems · Attention Pressure Index · ASM Diagnostic Scoring
+          </p>
+        </div>
+        <div className="flex items-center gap-2 flex-wrap">
+          <Badge variant="outline" className="text-xs">
+            <Info className="w-3 h-3 mr-1" />
+            ASM scores are diagnostic only
+          </Badge>
+          <Button variant="outline" size="sm" onClick={handleReset}>
+            <RotateCcw className="w-4 h-4 mr-1" /> Reset
+          </Button>
+          <Button size="sm" onClick={handleRunSimulation} className="bg-indigo-600 hover:bg-indigo-700 text-white">
+            <Play className="w-4 h-4 mr-1" /> Run CAS Simulation
+          </Button>
+          {simulationResults && (
+            <Button size="sm" variant="outline" onClick={handleSave} disabled={saving}>
+              <Save className="w-4 h-4 mr-1" /> {saving ? "Saving..." : "Save Snapshot"}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* CAS Properties notice */}
+      <div className="bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800 rounded-xl p-3 flex items-start gap-3">
+        <Info className="w-4 h-4 text-indigo-600 mt-0.5 flex-shrink-0" />
+        <p className="text-xs text-indigo-700 dark:text-indigo-300">
+          Social media platforms are modeled as <strong>external CAS pressure inputs</strong> — not behavioral overrides.
+          API scores emerge from nonlinear CAS dynamics (content frequency × algorithmic amplification × emotional salience + feedback coupling).
+          ASM scores reflect successful attention regulation, not engagement activity. Scores do not modify existing CAS agents or rules.
+        </p>
+      </div>
+
+      <Tabs defaultValue="inputs">
+        <TabsList>
+          <TabsTrigger value="inputs">Platform Pressure Inputs</TabsTrigger>
+          <TabsTrigger value="diagnostics">ASM Diagnostics</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="inputs" className="mt-4">
+          {/* Cycles selector */}
+          <div className="flex items-center gap-3 mb-4">
+            <span className="text-sm text-slate-600 dark:text-slate-400">CAS Simulation Cycles:</span>
+            {[3, 5, 8, 10].map((n) => (
+              <button
+                key={n}
+                onClick={() => setCycles(n)}
+                className={`px-3 py-1 rounded-lg text-sm font-medium border transition-colors ${
+                  cycles === n
+                    ? "bg-indigo-600 text-white border-indigo-600"
+                    : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-600 hover:border-indigo-400"
+                }`}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {ACTIVE_PLATFORMS.map((platform) => (
+              <PlatformPressureCard
+                key={platform}
+                platform={platform}
+                values={platformValues[platform]}
+                onChange={(v) => handlePlatformChange(platform, v)}
+              />
+            ))}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="diagnostics" className="mt-4">
+          <ASMDiagnosticPanel simulationResults={simulationResults} />
+        </TabsContent>
+      </Tabs>
+
+      {/* Save label */}
+      {simulationResults && (
+        <div className="flex items-center gap-2 pt-2">
+          <input
+            className="border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 w-64"
+            placeholder="Snapshot label (optional)"
+            value={snapshotLabel}
+            onChange={(e) => setSnapshotLabel(e.target.value)}
+          />
+          <span className="text-xs text-slate-400">Add a label before saving</span>
+        </div>
+      )}
+    </div>
+  );
+}

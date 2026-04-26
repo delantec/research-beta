@@ -1,0 +1,58 @@
+{
+  "name": "SocialPressureInput",
+  "type": "object",
+  "properties": {
+    "platform": {
+      "type": "string",
+      "enum": [
+        "X",
+        "Instagram",
+        "TikTok",
+        "Reddit",
+        "YouTube",
+        "Facebook"
+      ],
+      "description": "Social media platform acting as external CAS subsystem"
+    },
+    "content_frequency": {
+      "type": "number",
+      "description": "Posts/content units per hour (0-100)"
+    },
+    "algorithmic_amplification": {
+      "type": "number",
+      "description": "Algorithmic boost factor (0-10)"
+    },
+    "emotional_salience": {
+      "type": "number",
+      "description": "Average emotional intensity of content (0-10)"
+    },
+    "engagement_velocity": {
+      "type": "number",
+      "description": "Speed of engagement propagation (0-10)"
+    },
+    "feedback_intensity": {
+      "type": "number",
+      "description": "Strength of feedback loops (0-10)"
+    },
+    "attention_pressure_index": {
+      "type": "number",
+      "description": "Calculated API score (0-100)"
+    },
+    "assessment_id": {
+      "type": "string",
+      "description": "Linked assessment ID (optional)"
+    },
+    "snapshot_label": {
+      "type": "string",
+      "description": "Label for this snapshot/simulation run"
+    }
+  },
+  "required": [
+    "platform",
+    "content_frequency",
+    "algorithmic_amplification",
+    "emotional_salience",
+    "engagement_velocity",
+    "feedback_intensity"
+  ]
+}

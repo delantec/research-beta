@@ -18,6 +18,7 @@ import AssessmentDetail from './pages/AssessmentDetail';
 import UserManagement from './pages/UserManagement';
 import AuditLogPage from './pages/AuditLogPage';
 import Layout from './Layout.jsx';
+import SocialPressureDashboard from './pages/SocialPressureDashboard';
 
 const { Pages, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -59,6 +60,7 @@ const AuthenticatedApp = () => {
       <Route path="/assessment/:id" element={<LayoutWrapper currentPageName="AssessmentDetail"><AssessmentDetail /></LayoutWrapper>} />
       <Route path="/user-management" element={<LayoutWrapper currentPageName="UserManagement"><UserManagement /></LayoutWrapper>} />
       <Route path="/audit-log" element={<LayoutWrapper currentPageName="AuditLogPage"><AuditLogPage /></LayoutWrapper>} />
+      <Route path="/social-pressure" element={<LayoutWrapper currentPageName="SocialPressureDashboard"><SocialPressureDashboard /></LayoutWrapper>} />
 
       {/* Legacy pages from pagesConfig */}
       {Object.entries(Pages).map(([path, Page]) => (

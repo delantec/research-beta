@@ -12,6 +12,7 @@ import {
   ChevronRight,
   Sun,
   Moon,
+  Activity,
 } from "lucide-react";
 import {
   Sidebar,
@@ -88,6 +89,12 @@ export default function Layout({ children, currentPageName }) {
       url: "/audit-log",
       icon: ScrollText,
       show: role === "admin",
+    },
+    {
+      title: "Social Pressure",
+      url: "/social-pressure",
+      icon: Activity,
+      show: true,
     },
   ].filter((i) => i.show);
 

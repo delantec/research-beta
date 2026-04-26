@@ -1,0 +1,163 @@
+/**
+ * CAS Social Media Extension — ASM & API Calculations
+ * Pure functions — no side effects, no external API calls.
+ * Implements CAS properties: nonlinearity, feedback loops, emergence, adaptation.
+ */
+
+// Platform baseline characteristics (CAS subsystem defaults)
+export const PLATFORM_DEFAULTS = {
+  X: { content_frequency: 72, algorithmic_amplification: 7.5, emotional_salience: 7, engagement_velocity: 8.5, feedback_intensity: 8 },
+  Instagram: { content_frequency: 45, algorithmic_amplification: 8, emotional_salience: 6.5, engagement_velocity: 7, feedback_intensity: 7 },
+  TikTok: { content_frequency: 90, algorithmic_amplification: 9.5, emotional_salience: 8, engagement_velocity: 9.5, feedback_intensity: 9 },
+  Reddit: { content_frequency: 60, algorithmic_amplification: 5, emotional_salience: 6, engagement_velocity: 6, feedback_intensity: 7.5 },
+  YouTube: { content_frequency: 20, algorithmic_amplification: 7, emotional_salience: 5.5, engagement_velocity: 5, feedback_intensity: 6 },
+  Facebook: { content_frequency: 35, algorithmic_amplification: 6.5, emotional_salience: 6, engagement_velocity: 5.5, feedback_intensity: 6.5 },
+};
+
+/**
+ * Attention Pressure Index (API)
+ * Nonlinear function of content_frequency, algorithmic_amplification, emotional_salience.
+ * Preserves CAS nonlinearity via exponent and feedback coupling term.
+ */
+export function calculateAPI(platform) {
+  const { content_frequency, algorithmic_amplification, emotional_salience, engagement_velocity, feedback_intensity } = platform;
+
+  // Normalize inputs
+  const cf = content_frequency / 100;
+  const aa = algorithmic_amplification / 10;
+  const es = emotional_salience / 10;
+  const ev = engagement_velocity / 10;
+  const fi = feedback_intensity / 10;
+
+  // CAS nonlinear formula: base load × amplification × salience + feedback coupling
+  const basePressure = cf * Math.pow(aa, 1.4) * (1 + es);
+  const feedbackLoop = ev * fi * (1 + cf); // nonlinear feedback term
+  const raw = (basePressure * 0.6 + feedbackLoop * 0.4) * 100;
+
+  return Math.min(100, Math.round(raw * 10) / 10);
+}
+
+/**
+ * ASM Behaviors — agent-level adaptive responses (not system controls)
+ * Emerges from API level and CAS dynamics.
+ */
+export function deriveASMBehaviors(api, cycle = 1) {
+  const behaviors = [];
+  const cycleDecay = Math.max(0, 1 - (cycle - 1) * 0.05); // adaptation over time
+
+  if (api > 20) behaviors.push("selective_exposure");
+  if (api > 40) behaviors.push("muting");
+  if (api > 55) behaviors.push("avoidance");
+  if (api > 70) behaviors.push("disengagement");
+  if (api > 85) behaviors.push("withdrawal");
+
+  return { behaviors, cycleDecay };
+}
+
+/**
+ * ASM Score — emergent diagnostic indicator
+ * Higher score = better attention regulation (NOT higher engagement)
+ * Emerges from agent–system interaction: safeguard frequency, load volatility, recovery
+ */
+export function calculateASMScore({ api, safeguard_activation_frequency, attention_load_volatility, recovery_score, cycle = 1 }) {
+  const { behaviors, cycleDecay } = deriveASMBehaviors(api, cycle);
+  const behaviorDepth = behaviors.length; // 0-5
+
+  // Safeguard effectiveness: more activations at high API = better regulation
+  const safeguardEffectiveness = api > 0
+    ? (safeguard_activation_frequency / 10) * (api / 100) * 20
+    : 0;
+
+  // Stability bonus: lower volatility = better regulation
+  const stabilityBonus = (1 - attention_load_volatility / 10) * 25;
+
+  // Recovery contribution: higher recovery = better score
+  const recoveryContribution = (recovery_score / 10) * 30;
+
+  // Adaptation contribution: sustained safeguard behaviors indicate successful regulation
+  const adaptationScore = (behaviorDepth / 5) * 15 * cycleDecay;
+
+  // Penalize collapse: if API is very high and recovery is low
+  const collapsePenalty = api > 80 && recovery_score < 3 ? -15 : 0;
+
+  const raw = safeguardEffectiveness + stabilityBonus + recoveryContribution + adaptationScore + collapsePenalty;
+  return Math.max(0, Math.min(100, Math.round(raw * 10) / 10));
+}
+
+/**
+ * CAS Simulation — run N cycles to observe emergent dynamics
+ */
+export function runCASSimulation(platformInputs, cycles = 5) {
+  const results = [];
+
+  platformInputs.forEach((platform) => {
+    const platformResults = [];
+    let prevAPI = calculateAPI(platform);
+    let cumulativeVolatility = 0;
+
+    for (let cycle = 1; cycle <= cycles; cycle++) {
+      // Nonlinear drift: API fluctuates due to CAS feedback (not direct control)
+      const noiseFactor = 1 + (Math.sin(cycle * 1.7 + platform.platform.length) * 0.08);
+      const feedbackDrift = cycle > 1 ? (prevAPI > 60 ? -0.05 : 0.03) : 0; // emergent adaptation
+      const cycleAPI = Math.min(100, Math.max(0, prevAPI * noiseFactor * (1 + feedbackDrift)));
+
+      const volatility = Math.abs(cycleAPI - prevAPI) / 10;
+      cumulativeVolatility += volatility;
+      const avgVolatility = Math.min(10, cumulativeVolatility / cycle);
+
+      // Safeguard activation: emerges from API crossing thresholds
+      const safeguardFreq = Math.min(10, (cycleAPI / 100) * 10 * (1 + Math.random() * 0.1));
+
+      // Recovery: inverse of API severity, modulated by adaptation
+      const recovery = Math.max(0, 10 - (cycleAPI / 100) * 8 + (cycle * 0.3));
+
+      const { behaviors } = deriveASMBehaviors(cycleAPI, cycle);
+      const asmScore = calculateASMScore({
+        api: cycleAPI,
+        safeguard_activation_frequency: safeguardFreq,
+        attention_load_volatility: avgVolatility,
+        recovery_score: Math.min(10, recovery),
+        cycle,
+      });
+
+      platformResults.push({
+        platform: platform.platform,
+        cycle,
+        api: Math.round(cycleAPI * 10) / 10,
+        asm_score: asmScore,
+        behaviors,
+        safeguard_activation_frequency: Math.round(safeguardFreq * 10) / 10,
+        attention_load_volatility: Math.round(avgVolatility * 10) / 10,
+        recovery_score: Math.round(Math.min(10, recovery) * 10) / 10,
+      });
+
+      prevAPI = cycleAPI;
+    }
+
+    results.push({ platform: platform.platform, cycles: platformResults });
+  });
+
+  return results;
+}
+
+export const API_RISK_LEVEL = (api) => {
+  if (api < 25) return { label: "Low", color: "text-emerald-600", bg: "bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800" };
+  if (api < 50) return { label: "Moderate", color: "text-yellow-600", bg: "bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800" };
+  if (api < 75) return { label: "High", color: "text-orange-600", bg: "bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800" };
+  return { label: "Critical", color: "text-red-600", bg: "bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800" };
+};
+
+export const ASM_REGULATION_LEVEL = (score) => {
+  if (score >= 75) return { label: "Strong Regulation", color: "text-emerald-600", bg: "bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800" };
+  if (score >= 50) return { label: "Moderate Regulation", color: "text-blue-600", bg: "bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800" };
+  if (score >= 25) return { label: "Weak Regulation", color: "text-yellow-600", bg: "bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800" };
+  return { label: "Attention Collapse Risk", color: "text-red-600", bg: "bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800" };
+};
+
+export const BEHAVIOR_LABELS = {
+  selective_exposure: "Selective Exposure",
+  muting: "Muting",
+  avoidance: "Avoidance",
+  disengagement: "Disengagement",
+  withdrawal: "Withdrawal",
+};
