@@ -68,7 +68,7 @@ export default function TargetTypeSelector({ category, targetType, onCategoryCha
         </Label>
         <select
           value={category || ""}
-          onChange={(e) => { onCategoryChange(e.target.value); onTypeChange(""); }}
+          onChange={(e) => onCategoryChange(e.target.value)}
           disabled={disabled}
           className="w-full bg-slate-800 border border-slate-600 text-slate-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed"
         >

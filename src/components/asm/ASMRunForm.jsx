@@ -6,7 +6,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import TargetTypeSelector from "./TargetTypeSelector";
 
 export default function ASMRunForm({ formData, onChange, disabled }) {
-  const set = (field, value) => onChange({ ...formData, [field]: value });
+  const set = (field, value) => onChange((prev) => ({ ...prev, [field]: value }));
+  const setMulti = (updates) => onChange((prev) => ({ ...prev, ...updates }));
 
   return (
     <div className="space-y-4">
@@ -42,7 +43,7 @@ export default function ASMRunForm({ formData, onChange, disabled }) {
       <TargetTypeSelector
         category={formData.target_category || ""}
         targetType={formData.target_type || ""}
-        onCategoryChange={(v) => set("target_category", v)}
+        onCategoryChange={(v) => setMulti({ target_category: v, target_type: "" })}
         onTypeChange={(v) => set("target_type", v)}
         disabled={disabled}
       />
