@@ -58,7 +58,7 @@ const TARGET_CATEGORIES = {
   },
 };
 
-export default function TargetTypeSelector({ category, targetType, onCategoryChange, onTypeChange }) {
+export default function TargetTypeSelector({ category, targetType, onCategoryChange, onTypeChange, disabled }) {
   const types = category ? TARGET_CATEGORIES[category]?.types || [] : [];
 
   return (
@@ -67,7 +67,11 @@ export default function TargetTypeSelector({ category, targetType, onCategoryCha
         <Label className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5 block">
           Target Category *
         </Label>
-        <Select value={category} onValueChange={(v) => { onCategoryChange(v); onTypeChange(""); }}>
+        <Select
+          value={category || ""}
+          onValueChange={(v) => { onCategoryChange(v); onTypeChange(""); }}
+          disabled={disabled}
+        >
           <SelectTrigger className="bg-slate-800/60 border-slate-600 text-slate-200">
             <SelectValue placeholder="Select target category..." />
           </SelectTrigger>
@@ -86,7 +90,7 @@ export default function TargetTypeSelector({ category, targetType, onCategoryCha
           <Label className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5 block">
             Target Type *
           </Label>
-          <Select value={targetType} onValueChange={onTypeChange}>
+          <Select key={category} value={targetType || ""} onValueChange={onTypeChange} disabled={disabled}>
             <SelectTrigger className="bg-slate-800/60 border-slate-600 text-slate-200">
               <SelectValue placeholder="Select target type..." />
             </SelectTrigger>
