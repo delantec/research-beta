@@ -25,7 +25,7 @@ export default function ScorerControlDashboard() {
   const [formData, setFormData] = useState(EMPTY_FORM);
   const [selectedRun, setSelectedRun] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [tab, setTab] = useState("control");
+  const [tab, setTab] = useState("new");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
