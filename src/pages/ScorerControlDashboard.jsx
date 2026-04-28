@@ -110,6 +110,25 @@ export default function ScorerControlDashboard() {
     toast({ title: "Report Shared", description: "This report has been marked as externally shared." });
   };
 
+  const handleDelete = async (run) => {
+    if (!window.confirm(`Delete run "${run.run_identifier}"? This cannot be undone.`)) return;
+    setLoading(true);
+    try {
+      await base44.entities.ASMRun.delete(run.id);
+      if (selectedRun?.id === run.id) {
+        setSelectedRun(null);
+        setFormData(EMPTY_FORM);
+        setTab("new");
+      }
+      await refetch();
+      toast({ title: "Run Deleted", description: `Run ${run.run_identifier} has been removed.` });
+    } catch (err) {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const canStart =
     !!formData.target_identifier &&
     !!formData.target_category &&
@@ -160,6 +179,7 @@ export default function ScorerControlDashboard() {
                 runs={runs}
                 selectedRunId={selectedRun?.id}
                 onSelect={(run) => { setSelectedRun(run); setFormData(run); setTab("control"); }}
+                onDelete={handleDelete}
               />
             </div>
           </div>

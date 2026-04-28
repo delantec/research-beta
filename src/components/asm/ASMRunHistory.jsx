@@ -1,7 +1,7 @@
 import React from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Eye, Clock, Target } from "lucide-react";
+import { Eye, Trash2 } from "lucide-react";
 
 const STATUS_STYLES = {
   IDLE: "bg-slate-600/40 text-slate-300",
@@ -18,7 +18,7 @@ const REPORT_STYLES = {
   complete: "bg-emerald-500/20 text-emerald-300",
 };
 
-export default function ASMRunHistory({ runs, selectedRunId, onSelect }) {
+export default function ASMRunHistory({ runs, selectedRunId, onSelect, onDelete }) {
   if (!runs || runs.length === 0) {
     return (
       <div className="text-center text-slate-500 text-sm py-8 italic">
@@ -62,9 +62,22 @@ export default function ASMRunHistory({ runs, selectedRunId, onSelect }) {
                 )}
               </div>
             </div>
-            <Button size="icon" variant="ghost" className="text-slate-400 hover:text-indigo-400 flex-shrink-0 h-7 w-7">
-              <Eye className="w-3.5 h-3.5" />
-            </Button>
+            <div className="flex items-center gap-1 flex-shrink-0">
+              <Button size="icon" variant="ghost" className="text-slate-400 hover:text-indigo-400 h-7 w-7">
+                <Eye className="w-3.5 h-3.5" />
+              </Button>
+              {onDelete && (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="text-slate-500 hover:text-red-400 h-7 w-7"
+                  onClick={(e) => { e.stopPropagation(); onDelete(run); }}
+                  title="Delete run"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       ))}
