@@ -75,7 +75,7 @@ export default function TargetTypeSelector({ category, targetType, onCategoryCha
           <SelectTrigger className="bg-slate-800/60 border-slate-600 text-slate-200">
             <SelectValue placeholder="Select target category..." />
           </SelectTrigger>
-          <SelectContent className="bg-slate-800 border-slate-700">
+          <SelectContent className="bg-slate-800 border-slate-700 z-[9999]" position="popper" sideOffset={4}>
             {Object.entries(TARGET_CATEGORIES).map(([key, val]) => (
               <SelectItem key={key} value={key} className="text-slate-200 focus:bg-slate-700">
                 {val.label}
@@ -94,7 +94,7 @@ export default function TargetTypeSelector({ category, targetType, onCategoryCha
             <SelectTrigger className="bg-slate-800/60 border-slate-600 text-slate-200">
               <SelectValue placeholder="Select target type..." />
             </SelectTrigger>
-            <SelectContent className="bg-slate-800 border-slate-700">
+            <SelectContent className="bg-slate-800 border-slate-700 z-[9999]" position="popper" sideOffset={4}>
               {types.map((t) => (
                 <SelectItem key={t} value={t} className="text-slate-200 focus:bg-slate-700">
                   {t}
