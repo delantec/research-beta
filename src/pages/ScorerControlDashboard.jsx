@@ -4,11 +4,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/use-toast";
-import { Plus, Shield, History, FileText, RefreshCw } from "lucide-react";
+import { Plus, Shield, History, FileText, RefreshCw, Bell, BarChart2 } from "lucide-react";
 import ASMRunForm from "@/components/asm/ASMRunForm";
 import ScorerStateControls from "@/components/asm/ScorerStateControls";
 import ASMReportViewer from "@/components/asm/ASMReportViewer";
 import ASMRunHistory from "@/components/asm/ASMRunHistory";
+import PredictiveAlerting from "@/components/asm/PredictiveAlerting";
+import ComparativeAnalytics from "@/components/asm/ComparativeAnalytics";
 
 const EMPTY_FORM = {
   run_identifier: "",
@@ -198,6 +200,12 @@ export default function ScorerControlDashboard() {
                   <TabsTrigger value="report" className="data-[state=active]:bg-indigo-600 data-[state=active]:text-white text-slate-400 text-xs" disabled={!selectedRun?.report_data}>
                     <FileText className="w-3.5 h-3.5 mr-1" /> Evaluation Report
                   </TabsTrigger>
+                  <TabsTrigger value="alerts" className="data-[state=active]:bg-indigo-600 data-[state=active]:text-white text-slate-400 text-xs">
+                    <Bell className="w-3.5 h-3.5 mr-1" /> Alerts
+                  </TabsTrigger>
+                  <TabsTrigger value="analytics" className="data-[state=active]:bg-indigo-600 data-[state=active]:text-white text-slate-400 text-xs">
+                    <BarChart2 className="w-3.5 h-3.5 mr-1" /> Analytics
+                  </TabsTrigger>
                 </TabsList>
 
                 {/* NEW RUN TAB */}
@@ -278,6 +286,16 @@ export default function ScorerControlDashboard() {
                       No report yet. Terminate a run to generate the ASM Evaluation Report.
                     </div>
                   )}
+                </TabsContent>
+
+                {/* PREDICTIVE ALERTING TAB */}
+                <TabsContent value="alerts">
+                  <PredictiveAlerting runs={runs} />
+                </TabsContent>
+
+                {/* COMPARATIVE ANALYTICS TAB */}
+                <TabsContent value="analytics">
+                  <ComparativeAnalytics runs={runs} />
                 </TabsContent>
               </Tabs>
             </div>
