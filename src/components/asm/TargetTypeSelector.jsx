@@ -1,5 +1,4 @@
 import React from "react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 
 const TARGET_CATEGORIES = {
@@ -67,22 +66,17 @@ export default function TargetTypeSelector({ category, targetType, onCategoryCha
         <Label className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5 block">
           Target Category *
         </Label>
-        <Select
+        <select
           value={category || ""}
-          onValueChange={(v) => { onCategoryChange(v); onTypeChange(""); }}
+          onChange={(e) => { onCategoryChange(e.target.value); onTypeChange(""); }}
           disabled={disabled}
+          className="w-full bg-slate-800 border border-slate-600 text-slate-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          <SelectTrigger className="bg-slate-800/60 border-slate-600 text-slate-200">
-            <SelectValue placeholder="Select target category..." />
-          </SelectTrigger>
-          <SelectContent className="bg-slate-800 border-slate-700 z-[9999]" position="popper" sideOffset={4}>
-            {Object.entries(TARGET_CATEGORIES).map(([key, val]) => (
-              <SelectItem key={key} value={key} className="text-slate-200 focus:bg-slate-700">
-                {val.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          <option value="" disabled>Select target category...</option>
+          {Object.entries(TARGET_CATEGORIES).map(([key, val]) => (
+            <option key={key} value={key}>{val.label}</option>
+          ))}
+        </select>
       </div>
 
       {category && (
@@ -90,18 +84,18 @@ export default function TargetTypeSelector({ category, targetType, onCategoryCha
           <Label className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5 block">
             Target Type *
           </Label>
-          <Select key={category} value={targetType || ""} onValueChange={onTypeChange} disabled={disabled}>
-            <SelectTrigger className="bg-slate-800/60 border-slate-600 text-slate-200">
-              <SelectValue placeholder="Select target type..." />
-            </SelectTrigger>
-            <SelectContent className="bg-slate-800 border-slate-700 z-[9999]" position="popper" sideOffset={4}>
-              {types.map((t) => (
-                <SelectItem key={t} value={t} className="text-slate-200 focus:bg-slate-700">
-                  {t}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <select
+            key={category}
+            value={targetType || ""}
+            onChange={(e) => onTypeChange(e.target.value)}
+            disabled={disabled}
+            className="w-full bg-slate-800 border border-slate-600 text-slate-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <option value="" disabled>Select target type...</option>
+            {types.map((t) => (
+              <option key={t} value={t}>{t}</option>
+            ))}
+          </select>
         </div>
       )}
     </div>
