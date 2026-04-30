@@ -1,7 +1,7 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
-import { Search, Download, Upload, FileText, Building2, Shield, Settings, CheckCircle, Loader2, X, ImageIcon, MessageSquare } from "lucide-react";
+import { Search, Download, Upload, FileText, Building2, Shield, Settings, CheckCircle, Loader2, X, ImageIcon, MessageSquare, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -36,6 +36,31 @@ export default function ExportCenter() {
     queryKey: ["all-pressure-export"],
     queryFn: () => base44.entities.SocialPressureInput.list("-created_date", 200),
   });
+
+  const [showDropdown, setShowDropdown] = useState(false);
+  const dropdownRef = useRef(null);
+
+  const companyOptions = useMemo(() => {
+    const names = new Set();
+    allAssessments.forEach((a) => {
+      if (a.organization_name) names.add(a.organization_name);
+      if (a.system_product_name) names.add(a.system_product_name);
+    });
+    allRuns.forEach((r) => {
+      if (r.target_identifier) names.add(r.target_identifier);
+    });
+    allPressure.forEach((p) => {
+      if (p.website_label) names.add(p.website_label);
+      if (p.website_url) names.add(p.website_url);
+    });
+    return Array.from(names).sort((a, b) => a.localeCompare(b));
+  }, [allAssessments, allRuns, allPressure]);
+
+  const filteredOptions = useMemo(() => {
+    if (!search.trim()) return companyOptions;
+    const q = search.trim().toLowerCase();
+    return companyOptions.filter((name) => name.toLowerCase().includes(q));
+  }, [companyOptions, search]);
 
   const handleSearch = () => {
     if (!search.trim()) return;
@@ -169,13 +194,37 @@ export default function ExportCenter() {
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="flex gap-2">
-                  <Input
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                    placeholder="Enter company name, website, or system name…"
-                    className="flex-1 dark:bg-slate-800 dark:border-slate-600 dark:text-slate-200"
-                  />
+                  <div className="relative flex-1" ref={dropdownRef}>
+                    <Input
+                      value={search}
+                      onChange={(e) => { setSearch(e.target.value); setShowDropdown(true); }}
+                      onFocus={() => setShowDropdown(true)}
+                      onBlur={() => setTimeout(() => setShowDropdown(false), 150)}
+                      onKeyDown={(e) => { if (e.key === "Enter") { handleSearch(); setShowDropdown(false); } if (e.key === "Escape") setShowDropdown(false); }}
+                      placeholder="Select or type a company name, website, or system…"
+                      className="dark:bg-slate-800 dark:border-slate-600 dark:text-slate-200 pr-8"
+                    />
+                    <ChevronDown
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"
+                    />
+                    {showDropdown && filteredOptions.length > 0 && (
+                      <div className="absolute z-50 mt-1 w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-xl shadow-xl max-h-64 overflow-y-auto">
+                        {filteredOptions.map((name) => (
+                          <button
+                            key={name}
+                            type="button"
+                            onMouseDown={() => {
+                              setSearch(name);
+                              setShowDropdown(false);
+                            }}
+                            className="w-full text-left px-4 py-2.5 text-sm text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-900/40 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors first:rounded-t-xl last:rounded-b-xl"
+                          >
+                            {name}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                   <Button onClick={handleSearch} disabled={!search.trim() || searching} className="bg-indigo-600 hover:bg-indigo-700 text-white px-5">
                     {searching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
                     Search
