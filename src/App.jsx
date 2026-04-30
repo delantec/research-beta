@@ -20,6 +20,7 @@ import AuditLogPage from './pages/AuditLogPage';
 import Layout from './Layout.jsx';
 import SocialPressureDashboard from './pages/SocialPressureDashboard';
 import ScorerControlDashboard from './pages/ScorerControlDashboard';
+import ExportCenter from './pages/ExportCenter';
 
 const { Pages, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -63,6 +64,7 @@ const AuthenticatedApp = () => {
       <Route path="/audit-log" element={<LayoutWrapper currentPageName="AuditLogPage"><AuditLogPage /></LayoutWrapper>} />
       <Route path="/social-pressure" element={<LayoutWrapper currentPageName="SocialPressureDashboard"><SocialPressureDashboard /></LayoutWrapper>} />
       <Route path="/scorer-control" element={<LayoutWrapper currentPageName="ScorerControlDashboard"><ScorerControlDashboard /></LayoutWrapper>} />
+      <Route path="/export" element={<LayoutWrapper currentPageName="ExportCenter"><ExportCenter /></LayoutWrapper>} />
 
       {/* Legacy pages from pagesConfig */}
       {Object.entries(Pages).map(([path, Page]) => (

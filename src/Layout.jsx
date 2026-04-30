@@ -13,6 +13,7 @@ import {
   Sun,
   Moon,
   Activity,
+  Download,
 } from "lucide-react";
 import {
   Sidebar,
@@ -68,6 +69,7 @@ export default function Layout({ children, currentPageName }) {
     { title: "Audit Log", url: "/audit-log", icon: ScrollText },
     { title: "Social Pressure", url: "/social-pressure", icon: Activity },
     { title: "Scorer Control", url: "/scorer-control", icon: ShieldCheck },
+    { title: "Export Center", url: "/export", icon: Download },
   ];
 
   const isActive = (url) => location.pathname === url;
