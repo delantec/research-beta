@@ -23,6 +23,14 @@
       "default": "active",
       "description": "Account status managed by CAS Authority"
     },
+    "first_name": {
+      "type": "string",
+      "description": "User's first name"
+    },
+    "last_name": {
+      "type": "string",
+      "description": "User's last name"
+    },
     "organization": {
       "type": "string",
       "description": "Organization the user belongs to"
@@ -31,5 +39,6 @@
       "type": "string",
       "description": "CAS Accreditation ID for assessors"
     }
-  }
+  },
+  "required": []
 }

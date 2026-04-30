@@ -577,7 +577,7 @@ async function buildAssessmentSections(builder, assessments, base44SDK) {
     }
 
     builder.attributionBlock(
-      a.assessor_email || builder.exportedByName,
+      builder.exportedByName,
       a.assessor_email || builder.exportedByEmail,
       'CAS Accredited Assessor'
     );
@@ -691,7 +691,7 @@ function buildRunSections(builder, runs) {
     }
 
     builder.attributionBlock(
-      run.scorer_email || builder.exportedByName,
+      builder.exportedByName,
       run.scorer_email || builder.exportedByEmail,
       'CAS Scorer'
     );

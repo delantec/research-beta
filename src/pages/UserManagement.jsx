@@ -60,22 +60,36 @@ export default function UserManagement() {
 
   const openEdit = (u) => {
     setEditTarget(u);
-    setEditForm({ role: u.role, status: u.status || "active", full_name: u.full_name || "" });
+    // Derive first/last from stored fields or split full_name as fallback
+    const storedFirst = u.first_name || "";
+    const storedLast = u.last_name || "";
+    const fallbackParts = (u.full_name || "").split(" ");
+    setEditForm({
+      role: u.role,
+      status: u.status || "active",
+      first_name: storedFirst || fallbackParts[0] || "",
+      last_name: storedLast || fallbackParts.slice(1).join(" ") || "",
+    });
   };
 
   const handleEditSave = async () => {
     setUpdatingId(editTarget.id);
     try {
       const isSelf = editTarget.id === currentUser?.id;
-      const updates = { role: editForm.role };
+      const composedFullName = [editForm.first_name.trim(), editForm.last_name.trim()].filter(Boolean).join(" ");
+      const updates = {
+        role: editForm.role,
+        first_name: editForm.first_name.trim(),
+        last_name: editForm.last_name.trim(),
+        full_name: composedFullName,
+      };
       if (!isSelf) updates.status = editForm.status;
-      if (editForm.full_name !== editTarget.full_name) updates.full_name = editForm.full_name;
-      
+
       await base44.functions.invoke("manageUsers", { action: "update", userId: editTarget.id, updates });
 
-      if (isSelf && updates.full_name) {
-        await base44.auth.updateMe({ full_name: updates.full_name });
-        window.dispatchEvent(new CustomEvent("userProfileUpdated", { detail: { full_name: updates.full_name } }));
+      if (isSelf) {
+        await base44.auth.updateMe({ first_name: updates.first_name, last_name: updates.last_name, full_name: composedFullName });
+        window.dispatchEvent(new CustomEvent("userProfileUpdated", { detail: { full_name: composedFullName } }));
       }
       queryClient.setQueryData(["all-users"], (prev) => prev.map((u) => u.id === editTarget.id ? { ...u, ...updates } : u));
       toast({ title: "User updated" });
@@ -270,13 +284,23 @@ export default function UserManagement() {
               <div>
                 <p className="text-sm text-slate-500">{editTarget.email}</p>
               </div>
-              <div className="space-y-1.5">
-                <Label>Full Name</Label>
-                <Input
-                  value={editForm.full_name}
-                  onChange={(e) => setEditForm((f) => ({ ...f, full_name: e.target.value }))}
-                  placeholder="Enter full name"
-                />
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label>First Name</Label>
+                  <Input
+                    value={editForm.first_name}
+                    onChange={(e) => setEditForm((f) => ({ ...f, first_name: e.target.value }))}
+                    placeholder="First name"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Last Name</Label>
+                  <Input
+                    value={editForm.last_name}
+                    onChange={(e) => setEditForm((f) => ({ ...f, last_name: e.target.value }))}
+                    placeholder="Last name"
+                  />
+                </div>
               </div>
               <div className="space-y-1.5">
                 <Label>Role</Label>
