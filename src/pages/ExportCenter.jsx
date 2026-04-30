@@ -1,10 +1,11 @@
 import React, { useState, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
-import { Search, Download, Upload, FileText, Building2, Shield, Settings, CheckCircle, Loader2, X, ImageIcon } from "lucide-react";
+import { Search, Download, Upload, FileText, Building2, Shield, Settings, CheckCircle, Loader2, X, ImageIcon, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
 
 const LOGO_STORAGE_KEY = "cas_asm_logo_url";
@@ -17,6 +18,7 @@ export default function ExportCenter() {
   const [logoUrl, setLogoUrl] = useState(() => localStorage.getItem(LOGO_STORAGE_KEY) || "");
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [tab, setTab] = useState("export"); // "export" | "settings"
+  const [exportComments, setExportComments] = useState("");
   const fileInputRef = useRef(null);
   const { toast } = useToast();
 
@@ -75,6 +77,7 @@ export default function ExportCenter() {
         logoUrl: logoUrl || null,
         exportedByName: user?.full_name || user?.email || "Unknown",
         exportedByEmail: user?.email || "",
+        exportComments: exportComments.trim() || null,
       });
 
       const base64 = res.data.pdf;
@@ -248,21 +251,41 @@ export default function ExportCenter() {
                 </Card>
 
                 {totalFound > 0 && (
-                  <div className="flex items-center justify-between bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-700/50 rounded-xl p-4">
-                    <div>
-                      <p className="font-semibold text-slate-800 dark:text-slate-200">Ready to Export</p>
-                      <p className="text-sm text-slate-500 dark:text-slate-400">
-                        {totalFound} records across {[results.matchedAssessments.length > 0, results.matchedRuns.length > 0, results.matchedPressure.length > 0].filter(Boolean).length} data categories will be compiled into a professional PDF report.
-                      </p>
+                  <div className="space-y-3">
+                    {/* Scorer Comments */}
+                    <Card className="border border-slate-200 dark:border-slate-700/50 shadow-none dark:bg-slate-900/60">
+                      <CardHeader className="pb-2 pt-4">
+                        <CardTitle className="text-sm text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                          <MessageSquare className="w-4 h-4 text-indigo-400" /> Scorer Comments <span className="text-slate-400 font-normal">(optional)</span>
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="pb-4">
+                        <Textarea
+                          value={exportComments}
+                          onChange={(e) => setExportComments(e.target.value)}
+                          placeholder="Add any official comments, observations, or notes to include in this report…"
+                          rows={3}
+                          className="dark:bg-slate-800 dark:border-slate-600 dark:text-slate-200 resize-none text-sm"
+                        />
+                      </CardContent>
+                    </Card>
+
+                    <div className="flex items-center justify-between bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-700/50 rounded-xl p-4">
+                      <div>
+                        <p className="font-semibold text-slate-800 dark:text-slate-200">Ready to Export</p>
+                        <p className="text-sm text-slate-500 dark:text-slate-400">
+                          {totalFound} records across {[results.matchedAssessments.length > 0, results.matchedRuns.length > 0, results.matchedPressure.length > 0].filter(Boolean).length} data categories will be compiled into a professional PDF report.
+                        </p>
+                      </div>
+                      <Button
+                        onClick={handleExport}
+                        disabled={exporting}
+                        className="bg-indigo-600 hover:bg-indigo-700 text-white px-6"
+                      >
+                        {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                        {exporting ? "Generating PDF…" : "Export PDF"}
+                      </Button>
                     </div>
-                    <Button
-                      onClick={handleExport}
-                      disabled={exporting}
-                      className="bg-indigo-600 hover:bg-indigo-700 text-white px-6"
-                    >
-                      {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-                      {exporting ? "Generating PDF…" : "Export PDF"}
-                    </Button>
                   </div>
                 )}
               </>
