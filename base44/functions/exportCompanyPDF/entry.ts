@@ -867,7 +867,13 @@ Deno.serve(async (req) => {
     doc2.text(`Page ${tocPageNum}`, PAGE_W - MARGIN, PAGE_H - 7, { align: 'right' });
 
     const pdfBytes = doc2.output('arraybuffer');
-    const base64PDF = btoa(String.fromCharCode(...new Uint8Array(pdfBytes)));
+    const uint8 = new Uint8Array(pdfBytes);
+    let bin = '';
+    const CHUNK = 8192;
+    for (let i = 0; i < uint8.length; i += CHUNK) {
+      bin += String.fromCharCode(...uint8.subarray(i, i + CHUNK));
+    }
+    const base64PDF = btoa(bin);
 
     return Response.json({ pdf: base64PDF });
 
