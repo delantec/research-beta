@@ -1,0 +1,307 @@
+import React, { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { base44 } from "@/api/base44Client";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import {
+  ShieldAlert, Play, RefreshCw, CheckCircle2, Clock,
+  AlertTriangle, XCircle, ChevronRight, Lock, Scale, FileText
+} from "lucide-react";
+import { useAuth } from "@/lib/AuthContext";
+import FlagRiskBadge from "../components/detection/FlagRiskBadge";
+import FlagReviewModal from "../components/detection/FlagReviewModal";
+import FairnessPanel from "../components/detection/FairnessPanel";
+
+const FLAG_TYPE_LABELS = {
+  velocity_burst: "Velocity Burst",
+  temporal_regularity: "Temporal Regularity",
+  repetition_pattern: "Repetition Pattern",
+  cross_entity_similarity: "Cross-Entity Similarity",
+  input_entropy: "Input Entropy",
+  decision_consistency: "Decision Consistency",
+  policy_violation: "Policy Violation",
+  disallowed_automation: "Disallowed Automation",
+};
+
+const STATUS_CONFIG = {
+  pending:      { label: "Pending",      icon: Clock,        classes: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300" },
+  under_review: { label: "Under Review", icon: RefreshCw,    classes: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300" },
+  confirmed:    { label: "Confirmed",    icon: AlertTriangle, classes: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300" },
+  dismissed:    { label: "Dismissed",    icon: XCircle,      classes: "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300" },
+  escalated:    { label: "Escalated",    icon: ShieldAlert,  classes: "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300" },
+};
+
+const RULEBOOK = [
+  { id: "R01", name: "Velocity Burst", threshold: "≥10 actions in 60 seconds", score: "50–100", confidence: "85%" },
+  { id: "R02", name: "Temporal Regularity", threshold: "Inter-action stddev < 1.5s", score: "70–100", confidence: "78%" },
+  { id: "R03", name: "Repetition Pattern", threshold: "Same action ≥5 times", score: "40–100", confidence: "72%" },
+  { id: "R04", name: "Cross-Entity Similarity", threshold: "≥5 entities in 2-minute window", score: "45–100", confidence: "68%" },
+  { id: "R06", name: "Decision Consistency", threshold: "Identical score totals on ≥3 assessments", score: "65", confidence: "75%" },
+];
+
+export default function AlgorithmDetection() {
+  const { user, isLoadingAuth } = useAuth();
+  const queryClient = useQueryClient();
+  const [running, setRunning] = useState(false);
+  const [lastRunResult, setLastRunResult] = useState(null);
+  const [selectedFlag, setSelectedFlag] = useState(null);
+  const [statusFilter, setStatusFilter] = useState("all");
+
+  const isAdmin = user?.role === "admin" || user?.full_name?.toLowerCase() === "delante";
+
+  const { data: flags = [], isLoading } = useQuery({
+    queryKey: ["algorithm-flags"],
+    queryFn: () => base44.entities.AlgorithmFlag.list("-detected_at", 200),
+    enabled: isAdmin,
+  });
+
+  const handleRunDetection = async () => {
+    setRunning(true);
+    try {
+      const res = await base44.functions.invoke("runAlgorithmDetection", {});
+      setLastRunResult(res.data);
+      queryClient.invalidateQueries({ queryKey: ["algorithm-flags"] });
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  const filtered = statusFilter === "all" ? flags : flags.filter((f) => f.review_status === statusFilter);
+
+  const counts = {
+    pending: flags.filter((f) => f.review_status === "pending").length,
+    critical: flags.filter((f) => f.risk_tier === "critical").length,
+    confirmed: flags.filter((f) => f.review_status === "confirmed").length,
+    escalated: flags.filter((f) => f.review_status === "escalated").length,
+  };
+
+  if (isLoadingAuth) return (
+    <div className="flex items-center justify-center min-h-screen">
+      <div className="w-8 h-8 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin" />
+    </div>
+  );
+
+  if (!isAdmin) return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 p-8">
+      <div className="max-w-md mx-auto mt-20 text-center space-y-4">
+        <Lock className="w-12 h-12 mx-auto text-slate-300 dark:text-slate-600" />
+        <h2 className="text-xl font-bold text-slate-800 dark:text-slate-200">Restricted Access</h2>
+        <p className="text-slate-500 dark:text-slate-400">Only CAS Authority can access the Algorithm Detection system.</p>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 p-6 md:p-8">
+      <div className="max-w-6xl mx-auto space-y-6">
+
+        {/* Header */}
+        <div className="flex items-start justify-between gap-4 flex-wrap">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 bg-gradient-to-br from-red-600 to-orange-600 rounded-xl flex items-center justify-center shadow-lg">
+              <ShieldAlert className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Algorithm Detection</h1>
+              <p className="text-slate-500 dark:text-slate-400 text-sm">Rule v1.0.0 · Human-in-the-loop review required for all flags</p>
+            </div>
+          </div>
+          <Button onClick={handleRunDetection} disabled={running} className="gap-2 bg-indigo-600 hover:bg-indigo-700">
+            {running ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
+            {running ? "Running Detection…" : "Run Detection Now"}
+          </Button>
+        </div>
+
+        {/* Last run result */}
+        {lastRunResult && (
+          <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 text-sm">
+            <p className="font-semibold text-emerald-800 dark:text-emerald-200">
+              ✓ Detection run complete — {lastRunResult.flags_created} new flag{lastRunResult.flags_created !== 1 ? "s" : ""} created · {lastRunResult.total_pending} pending review
+            </p>
+            <p className="text-emerald-700 dark:text-emerald-300 text-xs mt-0.5">Rule version: {lastRunResult.rule_version} · {new Date(lastRunResult.ran_at).toLocaleString()}</p>
+          </div>
+        )}
+
+        {/* Stats */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {[
+            { label: "Pending Review", value: counts.pending, color: "text-yellow-600 dark:text-yellow-400" },
+            { label: "Critical Flags", value: counts.critical, color: "text-red-600 dark:text-red-400" },
+            { label: "Confirmed", value: counts.confirmed, color: "text-orange-600 dark:text-orange-400" },
+            { label: "Escalated", value: counts.escalated, color: "text-purple-600 dark:text-purple-400" },
+          ].map(({ label, value, color }) => (
+            <Card key={label} className="border-none shadow-lg">
+              <CardContent className="pt-5 pb-4">
+                <p className={`text-3xl font-bold ${color}`}>{value}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{label}</p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        <Tabs defaultValue="flags">
+          <TabsList className="bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+            <TabsTrigger value="flags" className="rounded-lg font-semibold">
+              <ShieldAlert className="w-4 h-4 mr-2" /> Flags
+            </TabsTrigger>
+            <TabsTrigger value="fairness" className="rounded-lg font-semibold">
+              <Scale className="w-4 h-4 mr-2" /> Fairness
+            </TabsTrigger>
+            <TabsTrigger value="rulebook" className="rounded-lg font-semibold">
+              <FileText className="w-4 h-4 mr-2" /> Rulebook
+            </TabsTrigger>
+          </TabsList>
+
+          {/* FLAGS TAB */}
+          <TabsContent value="flags" className="mt-4 space-y-4">
+            {/* Status filter */}
+            <div className="flex gap-2 flex-wrap">
+              {["all", "pending", "under_review", "confirmed", "escalated", "dismissed"].map((s) => (
+                <button
+                  key={s}
+                  onClick={() => setStatusFilter(s)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                    statusFilter === s
+                      ? "bg-indigo-600 text-white border-indigo-600"
+                      : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400"
+                  }`}
+                >
+                  {s === "all" ? "All" : STATUS_CONFIG[s]?.label || s}
+                  {s === "pending" && counts.pending > 0 && (
+                    <span className="ml-1.5 bg-yellow-200 text-yellow-800 rounded-full px-1.5 py-0.5 text-xs">{counts.pending}</span>
+                  )}
+                </button>
+              ))}
+            </div>
+
+            <Card className="border-none shadow-xl">
+              <CardContent className="p-0">
+                {isLoading ? (
+                  <div className="flex items-center justify-center py-16">
+                    <div className="w-8 h-8 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin" />
+                  </div>
+                ) : filtered.length === 0 ? (
+                  <div className="text-center py-16 text-slate-500 dark:text-slate-400">
+                    <CheckCircle2 className="w-10 h-10 mx-auto mb-2 text-emerald-400" />
+                    <p className="font-semibold">No flags found</p>
+                    <p className="text-xs mt-1">Run detection to analyze recent audit logs.</p>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-slate-100 dark:divide-slate-700">
+                    {filtered.map((flag) => {
+                      const StatusIcon = STATUS_CONFIG[flag.review_status]?.icon || Clock;
+                      const statusCfg = STATUS_CONFIG[flag.review_status] || STATUS_CONFIG.pending;
+                      return (
+                        <div key={flag.id} className="flex items-start gap-4 px-6 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                          <div className="w-9 h-9 rounded-lg bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <ShieldAlert className="w-4 h-4 text-orange-600 dark:text-orange-400" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap mb-0.5">
+                              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                                {FLAG_TYPE_LABELS[flag.flag_type] || flag.flag_type}
+                              </p>
+                              <FlagRiskBadge tier={flag.risk_tier} />
+                              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${statusCfg.classes}`}>
+                                <StatusIcon className="w-3 h-3" />
+                                {statusCfg.label}
+                              </span>
+                              {flag.time_trend !== "new" && (
+                                <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 capitalize">{flag.time_trend}</span>
+                              )}
+                            </div>
+                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                              Actor: {flag.actor_email} · Confidence: {flag.confidence}% · Score: {flag.risk_score}
+                            </p>
+                            <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
+                              {new Date(flag.detected_at).toLocaleString()}
+                            </p>
+                          </div>
+                          {(flag.review_status === "pending" || flag.review_status === "under_review") && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="flex-shrink-0 gap-1 text-xs"
+                              onClick={() => setSelectedFlag(flag)}
+                            >
+                              Review <ChevronRight className="w-3 h-3" />
+                            </Button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* FAIRNESS TAB */}
+          <TabsContent value="fairness" className="mt-4">
+            <FairnessPanel flags={flags} />
+          </TabsContent>
+
+          {/* RULEBOOK TAB */}
+          <TabsContent value="rulebook" className="mt-4">
+            <Card className="border-none shadow-xl">
+              <CardHeader className="border-b border-slate-100 dark:border-slate-700">
+                <CardTitle className="text-slate-800 dark:text-slate-100">Detection Rulebook — v1.0.0</CardTitle>
+              </CardHeader>
+              <CardContent className="pt-5 space-y-4">
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  All rules are configurable, versioned, auditable, and explainable. No automated irreversible action is taken without human review.
+                </p>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-slate-100 dark:border-slate-700 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                        <th className="text-left py-2 pr-4">Rule ID</th>
+                        <th className="text-left py-2 pr-4">Name</th>
+                        <th className="text-left py-2 pr-4">Threshold</th>
+                        <th className="text-left py-2 pr-4">Risk Score</th>
+                        <th className="text-left py-2">Confidence</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
+                      {RULEBOOK.map((rule) => (
+                        <tr key={rule.id} className="text-slate-700 dark:text-slate-300">
+                          <td className="py-3 pr-4 font-mono text-xs text-indigo-600 dark:text-indigo-400 font-bold">{rule.id}</td>
+                          <td className="py-3 pr-4 font-semibold">{rule.name}</td>
+                          <td className="py-3 pr-4 text-xs text-slate-500 dark:text-slate-400">{rule.threshold}</td>
+                          <td className="py-3 pr-4 text-xs">{rule.score}</td>
+                          <td className="py-3 text-xs">{rule.confidence}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="mt-6 p-4 rounded-xl bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-800">
+                  <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-300 mb-2">Governance Principles</p>
+                  <ul className="text-xs text-indigo-600 dark:text-indigo-400 space-y-1">
+                    <li>• Detection ≠ punishment — all flags require human review before any action</li>
+                    <li>• No automated irreversible actions without reviewer approval</li>
+                    <li>• Every flag includes: what happened, why flagged, contributing signals, confidence, rule version</li>
+                    <li>• Dismissals require an explicit override reason (logged in AuditLog)</li>
+                    <li>• Detection module has read-only access to core system entities</li>
+                    <li>• Flag rates monitored per role to detect and prevent detection bias</li>
+                  </ul>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </div>
+
+      {selectedFlag && (
+        <FlagReviewModal
+          flag={selectedFlag}
+          onClose={() => setSelectedFlag(null)}
+          onUpdated={() => queryClient.invalidateQueries({ queryKey: ["algorithm-flags"] })}
+        />
+      )}
+    </div>
+  );
+}

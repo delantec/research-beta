@@ -14,6 +14,7 @@ import {
   Moon,
   Activity,
   Download,
+  ScanSearch,
 } from "lucide-react";
 import {
   Sidebar,
@@ -70,6 +71,7 @@ export default function Layout({ children, currentPageName }) {
     { title: "Social Pressure", url: "/social-pressure", icon: Activity },
     { title: "Scorer Control", url: "/scorer-control", icon: ShieldCheck },
     { title: "Export Center", url: "/export", icon: Download },
+    { title: "Algorithm Detection", url: "/algorithm-detection", icon: ScanSearch },
   ];
 
   const isActive = (url) => location.pathname === url;
