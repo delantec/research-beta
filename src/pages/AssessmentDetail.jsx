@@ -20,6 +20,7 @@ import AISForm from "../components/scoring/AISForm";
 import SPIForm from "../components/scoring/SPIForm";
 import RuleEnforcementPanel from "../components/cas/RuleEnforcementPanel";
 import CertificationWorkflow from "../components/cas/CertificationWorkflow";
+import CertificationStatementDownload from "../components/cas/CertificationStatementDownload";
 import CrawlerPanel from "../components/cas/CrawlerPanel";
 import PreliminaryReportPanel from "../components/cas/PreliminaryReportPanel";
 import OutputDocumentsPanel from "../components/cas/OutputDocumentsPanel";
@@ -372,6 +373,7 @@ export default function AssessmentDetail() {
                   spiScore={spiScore}
                   onRefresh={refetchAssessment}
                 />
+                <CertificationStatementDownload assessment={assessment} />
               </CardContent>
             </Card>
           </TabsContent>
