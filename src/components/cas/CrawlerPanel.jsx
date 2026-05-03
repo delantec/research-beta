@@ -2,13 +2,28 @@ import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Globe, Loader2, CheckCircle2, FileText, Link2, AlertTriangle, RefreshCw } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Globe, Loader2, CheckCircle2, FileText, Link2, AlertTriangle,
+  RefreshCw, ChevronDown, ChevronUp, Lock, Eye, EyeOff, Image, Code
+} from "lucide-react";
 import { runSignalDetection } from "@/lib/signalDetection";
 import { useToast } from "@/components/ui/use-toast";
 import { mapCrawlerDataToCAS } from "@/lib/crawlerToCAS";
 import { calculateAPI } from "@/lib/casASM";
 
-const SIGNAL_COLORS = { AEA: "bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300", AIS: "bg-violet-100 dark:bg-violet-900/40 text-violet-800 dark:text-violet-300", SPI: "bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300" };
+const SIGNAL_COLORS = {
+  AEA: "bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300",
+  AIS: "bg-violet-100 dark:bg-violet-900/40 text-violet-800 dark:text-violet-300",
+  SPI: "bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300"
+};
+
+const DEPTH_OPTIONS = [
+  { value: 'single', label: 'Single Page', desc: 'Homepage only' },
+  { value: 'limited', label: '3 Levels Deep', desc: 'Standard depth' },
+  { value: 'unlimited', label: 'Full Site', desc: 'All internal links (slow)' },
+];
 
 export default function CrawlerPanel({ assessment, onRefresh }) {
   const [crawling, setCrawling] = useState(false);
@@ -17,90 +32,102 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
   const [crawlerData, setCrawlerData] = useState(null);
   const [signals, setSignals] = useState(null);
 
+  // Crawl config
+  const [depthMode, setDepthMode] = useState('limited');
+  const [showLoginFields, setShowLoginFields] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [loginUrl, setLoginUrl] = useState('');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [usernameField, setUsernameField] = useState('');
+  const [passwordField, setPasswordField] = useState('');
+
+  // Page viewer
+  const [expandedPage, setExpandedPage] = useState(null);
+  const [pageView, setPageView] = useState('text'); // 'text' | 'html'
+
   useEffect(() => {
     if (assessment.crawler_data) {
-      if (assessment.crawler_data.startsWith('http')) {
-        fetch(assessment.crawler_data)
-          .then((res) => res.json())
-          .then(setCrawlerData)
-          .catch(console.error);
-      } else {
+      const loadData = async () => {
         try {
-          setCrawlerData(JSON.parse(assessment.crawler_data));
-        } catch {
-          console.error('Failed to parse crawler_data');
-        }
-      }
+          if (assessment.crawler_data.startsWith('http')) {
+            const res = await fetch(assessment.crawler_data);
+            setCrawlerData(await res.json());
+          } else {
+            setCrawlerData(JSON.parse(assessment.crawler_data));
+          }
+        } catch { /* ignore */ }
+      };
+      loadData();
     }
   }, [assessment.crawler_data]);
 
   useEffect(() => {
     if (assessment.detected_signals) {
-      if (assessment.detected_signals.startsWith('http')) {
-        fetch(assessment.detected_signals)
-          .then((res) => res.json())
-          .then(setSignals)
-          .catch(console.error);
-      } else {
+      const loadSignals = async () => {
         try {
-          setSignals(JSON.parse(assessment.detected_signals));
-        } catch {
-          console.error('Failed to parse detected_signals');
-        }
-      }
+          if (assessment.detected_signals.startsWith('http')) {
+            const res = await fetch(assessment.detected_signals);
+            setSignals(await res.json());
+          } else {
+            setSignals(JSON.parse(assessment.detected_signals));
+          }
+        } catch { /* ignore */ }
+      };
+      loadSignals();
     }
   }, [assessment.detected_signals]);
 
   const handleCrawl = async () => {
     setCrawling(true);
     try {
-      const res = await base44.functions.invoke("crawlWebsite", { url: assessment.primary_url });
+      const payload = {
+        url: assessment.primary_url,
+        depth_mode: depthMode,
+      };
+      if (showLoginFields && username && password) {
+        payload.username = username;
+        payload.password = password;
+        if (loginUrl) payload.login_url = loginUrl;
+        if (usernameField) payload.username_field = usernameField;
+        if (passwordField) payload.password_field = passwordField;
+      }
+
+      const res = await base44.functions.invoke("crawlWebsite", payload);
       const crawlResult = res.data;
 
-      // Run signal detection on crawled pages
+      if (crawlResult.login_status === 'failed') {
+        toast({ title: "Login Failed", description: "Could not log in with the provided credentials.", variant: "destructive" });
+        return;
+      }
+
       const detectedSignals = runSignalDetection(crawlResult.pages || []);
 
-      // Upload large crawler data as file
       const crawlerDataJson = JSON.stringify({
         origin: crawlResult.origin,
         pages_crawled: crawlResult.pages_crawled,
+        depth_mode: crawlResult.depth_mode,
+        login_status: crawlResult.login_status,
         has_robots_txt: !!crawlResult.robots_txt,
         has_sitemap: !!crawlResult.sitemap_xml,
         pages: crawlResult.pages,
       });
-      
-      const crawlerDataBlob = new Blob([crawlerDataJson], { type: 'application/json' });
-      const crawlerDataFile = new File([crawlerDataBlob], 'crawler_data.json');
-      
-      // Upload signals as file
-      const signalsJson = JSON.stringify(detectedSignals);
-      const signalsBlob = new Blob([signalsJson], { type: 'application/json' });
-      const signalsFile = new File([signalsBlob], 'detected_signals.json');
 
       const [crawlerRes, signalsRes] = await Promise.all([
-        base44.integrations.Core.UploadFile({ file: crawlerDataFile }),
-        base44.integrations.Core.UploadFile({ file: signalsFile }),
+        base44.integrations.Core.UploadFile({ file: new File([crawlerDataJson], 'crawler_data.json', { type: 'application/json' }) }),
+        base44.integrations.Core.UploadFile({ file: new File([JSON.stringify(detectedSignals)], 'detected_signals.json', { type: 'application/json' }) }),
       ]);
 
-      // Save URL references to the assessment
       await base44.entities.Assessment.update(assessment.id, {
         crawler_data: crawlerRes.file_url,
         detected_signals: signalsRes.file_url,
       });
 
-      // Map crawler data → CAS parameters and push to SocialPressureInput
       const casParams = mapCrawlerDataToCAS(
-        {
-          pages_crawled: crawlResult.pages_crawled,
-          has_robots_txt: !!crawlResult.robots_txt,
-          has_sitemap: !!crawlResult.sitemap_xml,
-          pages: crawlResult.pages,
-        },
+        { pages_crawled: crawlResult.pages_crawled, has_robots_txt: !!crawlResult.robots_txt, has_sitemap: !!crawlResult.sitemap_xml, pages: crawlResult.pages },
         detectedSignals
       );
       const api = calculateAPI(casParams);
-
-      // Upsert: check if a record for this assessment already exists
       const spiPayload = {
         ...casParams,
         attention_pressure_index: api,
@@ -111,12 +138,7 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
       };
 
       let existing = [];
-      try {
-        existing = await base44.entities.SocialPressureInput.filter({ assessment_id: assessment.id });
-      } catch {
-        existing = [];
-      }
-
+      try { existing = await base44.entities.SocialPressureInput.filter({ assessment_id: assessment.id }); } catch { existing = []; }
       const websiteRecord = existing.find(r => r.platform === "Website");
       if (websiteRecord) {
         await base44.entities.SocialPressureInput.update(websiteRecord.id, spiPayload);
@@ -124,7 +146,7 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
         await base44.entities.SocialPressureInput.create(spiPayload);
       }
 
-      toast({ title: "Crawl complete", description: `Scanned ${crawlResult.pages_crawled} pages. ${detectedSignals.total} signals detected. Social Pressure card updated.` });
+      toast({ title: "Crawl complete", description: `Scanned ${crawlResult.pages_crawled} pages. ${detectedSignals.total} signals detected.` });
       onRefresh?.();
     } catch (err) {
       toast({ title: "Crawl failed", description: err.message, variant: "destructive" });
@@ -147,6 +169,78 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
 
   return (
     <div className="space-y-5">
+
+      {/* Depth Mode Selector */}
+      <div className="space-y-2">
+        <Label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Crawl Depth</Label>
+        <div className="grid grid-cols-3 gap-2">
+          {DEPTH_OPTIONS.map(opt => (
+            <button
+              key={opt.value}
+              onClick={() => setDepthMode(opt.value)}
+              className={`p-3 rounded-xl border text-left transition-all ${
+                depthMode === opt.value
+                  ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300'
+                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:border-indigo-300'
+              }`}
+            >
+              <p className="text-sm font-semibold">{opt.label}</p>
+              <p className="text-xs mt-0.5 opacity-70">{opt.desc}</p>
+            </button>
+          ))}
+        </div>
+        {depthMode === 'unlimited' && (
+          <p className="text-xs text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2">
+            ⚠ Full Site crawl may take a long time and visit many pages. Use with care.
+          </p>
+        )}
+      </div>
+
+      {/* Login Credentials Toggle */}
+      <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
+        <button
+          onClick={() => setShowLoginFields(v => !v)}
+          className="w-full flex items-center justify-between px-4 py-3 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/60 transition-colors text-sm font-semibold text-slate-700 dark:text-slate-300"
+        >
+          <span className="flex items-center gap-2"><Lock className="w-4 h-4" /> Login Credentials (optional)</span>
+          {showLoginFields ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+        </button>
+        {showLoginFields && (
+          <div className="p-4 space-y-3 bg-white dark:bg-slate-900">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label className="text-xs">Login Page URL</Label>
+                <Input placeholder="https://example.com/login" value={loginUrl} onChange={e => setLoginUrl(e.target.value)} />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Username / Email</Label>
+                <Input placeholder="user@example.com" value={username} onChange={e => setUsername(e.target.value)} />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Password</Label>
+                <div className="relative">
+                  <Input type={showPassword ? 'text' : 'password'} placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)} />
+                  <button onClick={() => setShowPassword(v => !v)} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Username Field Name <span className="text-slate-400">(optional)</span></Label>
+                <Input placeholder="e.g. email, username" value={usernameField} onChange={e => setUsernameField(e.target.value)} />
+              </div>
+              <div className="space-y-1 sm:col-span-2">
+                <Label className="text-xs">Password Field Name <span className="text-slate-400">(optional)</span></Label>
+                <Input placeholder="e.g. password, pass" value={passwordField} onChange={e => setPasswordField(e.target.value)} />
+              </div>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Credentials are used only for this crawl session and are not stored.
+            </p>
+          </div>
+        )}
+      </div>
+
       {/* Crawl trigger */}
       <div className="flex items-center justify-between gap-4 p-4 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
         <div className="flex items-center gap-3">
@@ -155,17 +249,12 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
             <p className="font-semibold text-slate-800 dark:text-slate-100 text-sm">Website Crawler</p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {crawlerData
-                ? `Last crawl: ${crawlerData.pages_crawled} pages scanned`
+                ? `Last crawl: ${crawlerData.pages_crawled} pages · ${crawlerData.depth_mode || 'limited'} depth`
                 : "No crawl performed yet"}
             </p>
           </div>
         </div>
-        <Button
-          onClick={handleCrawl}
-          disabled={crawling}
-          size="sm"
-          className="bg-indigo-600 hover:bg-indigo-700 text-white"
-        >
+        <Button onClick={handleCrawl} disabled={crawling} size="sm" className="bg-indigo-600 hover:bg-indigo-700 text-white">
           {crawling ? (
             <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Crawling…</>
           ) : crawlerData ? (
@@ -191,6 +280,57 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
               <p className="text-sm font-bold text-slate-800 dark:text-slate-100 mt-0.5">{value}</p>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Page content browser */}
+      {crawlerData?.pages?.length > 0 && (
+        <div className="space-y-2">
+          <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2">
+            <Globe className="w-4 h-4" /> Crawled Pages ({crawlerData.pages.length})
+          </h4>
+          <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
+            {crawlerData.pages.map((page, i) => (
+              <div key={i} className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden bg-white dark:bg-slate-800">
+                <button
+                  onClick={() => setExpandedPage(expandedPage === i ? null : i)}
+                  className="w-full flex items-center justify-between px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-700/60 transition-colors text-left"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Badge variant="outline" className="text-xs shrink-0">D{page.depth}</Badge>
+                    <span className="text-sm text-slate-700 dark:text-slate-300 truncate font-mono">{page.url}</span>
+                    <Badge className="text-xs shrink-0 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">{page.status}</Badge>
+                  </div>
+                  {expandedPage === i ? <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" /> : <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />}
+                </button>
+
+                {expandedPage === i && (
+                  <div className="border-t border-slate-200 dark:border-slate-700">
+                    {/* View toggle */}
+                    <div className="flex gap-1 p-3 pb-0">
+                      <button
+                        onClick={() => setPageView('text')}
+                        className={`flex items-center gap-1 px-3 py-1.5 text-xs rounded-lg font-medium transition-colors ${pageView === 'text' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}`}
+                      >
+                        <FileText className="w-3 h-3" /> Extracted Text
+                      </button>
+                      <button
+                        onClick={() => setPageView('html')}
+                        className={`flex items-center gap-1 px-3 py-1.5 text-xs rounded-lg font-medium transition-colors ${pageView === 'html' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}`}
+                      >
+                        <Code className="w-3 h-3" /> HTML
+                      </button>
+                    </div>
+                    <div className="p-3">
+                      <pre className="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900 rounded-lg p-3 overflow-x-auto whitespace-pre-wrap break-all max-h-60">
+                        {pageView === 'html' ? (page.full_html || page.html_snippet || 'No HTML captured') : (page.extracted_text || 'No text extracted')}
+                      </pre>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
