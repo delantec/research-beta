@@ -23,6 +23,7 @@ import ScorerControlDashboard from './pages/ScorerControlDashboard';
 import ExportCenter from './pages/ExportCenter';
 import AlgorithmDetection from './pages/AlgorithmDetection';
 import SIADashboard from './pages/SIADashboard';
+import ApprovalQueue from './pages/ApprovalQueue';
 
 const { Pages, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -69,6 +70,7 @@ const AuthenticatedApp = () => {
       <Route path="/export" element={<LayoutWrapper currentPageName="ExportCenter"><ExportCenter /></LayoutWrapper>} />
       <Route path="/algorithm-detection" element={<LayoutWrapper currentPageName="AlgorithmDetection"><AlgorithmDetection /></LayoutWrapper>} />
       <Route path="/sia-dashboard" element={<LayoutWrapper currentPageName="SIADashboard"><SIADashboard /></LayoutWrapper>} />
+      <Route path="/approval-queue" element={<LayoutWrapper currentPageName="ApprovalQueue"><ApprovalQueue /></LayoutWrapper>} />
 
       {/* Legacy pages from pagesConfig */}
       {Object.entries(Pages).map(([path, Page]) => (

@@ -1,0 +1,238 @@
+import React, { useState } from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import {
+  ClipboardCheck, ArrowRight, AlertCircle, Clock,
+  CheckCircle2, XCircle, Lock, Filter
+} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import AssessmentStatusBadge from "@/components/cas/AssessmentStatusBadge";
+
+export default function ApprovalQueue() {
+  const [filter, setFilter] = useState("all");
+
+  const { data: assessments = [], isLoading: loadingAssessments } = useQuery({
+    queryKey: ["approval-queue-assessments"],
+    queryFn: () => base44.entities.Assessment.list("-updated_date", 100),
+  });
+
+  const { data: siaHolds = [], isLoading: loadingSIA } = useQuery({
+    queryKey: ["approval-queue-sia"],
+    queryFn: () => base44.entities.SIARecord.filter({ mode: "B_exempt", status: "in_progress" }, "-created_date", 50),
+  });
+
+  const pendingAssessments = assessments.filter((a) => a.status === "pending_approval");
+
+  // Enrich SIA holds with assessment info
+  const siaHoldsEnriched = siaHolds.map((s) => {
+    const linked = assessments.find((a) => a.id === s.assessment_id);
+    return { ...s, _assessment: linked };
+  });
+
+  const isLoading = loadingAssessments || loadingSIA;
+
+  const totalPending = pendingAssessments.length + siaHoldsEnriched.length;
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-amber-50/20 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 p-6 md:p-8">
+      <div className="max-w-5xl mx-auto space-y-6">
+
+        {/* Header */}
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-gradient-to-br from-amber-500 to-orange-600 rounded-xl flex items-center justify-center shadow-lg">
+            <ClipboardCheck className="w-5 h-5 text-white" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Approval Queue</h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              {totalPending} item{totalPending !== 1 ? "s" : ""} requiring Authority action
+            </p>
+          </div>
+        </div>
+
+        {/* Summary cards */}
+        <div className="grid grid-cols-2 gap-4">
+          <Card className="border-none shadow-md overflow-hidden">
+            <CardContent className="p-0">
+              <div className="bg-gradient-to-br from-amber-500 to-orange-600 p-4 text-white flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-medium opacity-80 mb-1">Pending Certification</p>
+                  <p className="text-3xl font-bold">{pendingAssessments.length}</p>
+                </div>
+                <Clock className="w-8 h-8 opacity-60" />
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-none shadow-md overflow-hidden">
+            <CardContent className="p-0">
+              <div className="bg-gradient-to-br from-rose-500 to-red-600 p-4 text-white flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-medium opacity-80 mb-1">AER Holds (SIA)</p>
+                  <p className="text-3xl font-bold">{siaHoldsEnriched.length}</p>
+                </div>
+                <Lock className="w-8 h-8 opacity-60" />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Filter tabs */}
+        <div className="flex gap-2">
+          {[
+            { key: "all", label: "All" },
+            { key: "certification", label: "Certification Approvals" },
+            { key: "aer", label: "AER Holds" },
+          ].map((f) => (
+            <button
+              key={f.key}
+              onClick={() => setFilter(f.key)}
+              className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                filter === f.key
+                  ? "bg-indigo-600 text-white shadow"
+                  : "bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700"
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+
+        {isLoading ? (
+          <div className="flex justify-center py-16">
+            <div className="w-8 h-8 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin" />
+          </div>
+        ) : (
+          <div className="space-y-4">
+
+            {/* === Certification Approvals === */}
+            {(filter === "all" || filter === "certification") && (
+              <section className="space-y-3">
+                <h2 className="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-amber-500" />
+                  Pending Certification Decisions
+                </h2>
+
+                {pendingAssessments.length === 0 ? (
+                  <Card className="border-dashed border-slate-200 dark:border-slate-700">
+                    <CardContent className="py-8 text-center text-slate-400 dark:text-slate-500 text-sm">
+                      No assessments awaiting certification approval.
+                    </CardContent>
+                  </Card>
+                ) : (
+                  pendingAssessments.map((a) => (
+                    <Card key={a.id} className="border border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-900/10 shadow-sm hover:shadow-md transition-shadow">
+                      <CardContent className="p-4">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 mb-1">
+                              <AlertCircle className="w-4 h-4 text-amber-500 flex-shrink-0" />
+                              <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+                                {a.system_product_name}
+                              </p>
+                              <AssessmentStatusBadge status={a.status} />
+                            </div>
+                            <p className="text-sm text-slate-500 dark:text-slate-400">
+                              {a.organization_name} · {a.assessment_type}
+                            </p>
+                            {a.assessor_email && (
+                              <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
+                                Assessor: {a.assessor_email}
+                              </p>
+                            )}
+                          </div>
+                          <Link to={`/assessment/${a.id}`} className="flex-shrink-0">
+                            <Button size="sm" className="bg-amber-600 hover:bg-amber-700 text-white gap-1">
+                              Review <ArrowRight className="w-3.5 h-3.5" />
+                            </Button>
+                          </Link>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))
+                )}
+              </section>
+            )}
+
+            {/* === AER Holds === */}
+            {(filter === "all" || filter === "aer") && (
+              <section className="space-y-3">
+                <h2 className="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                  <Lock className="w-4 h-4 text-rose-500" />
+                  AER Holds — Mandatory Authority Sign-Off
+                </h2>
+
+                {siaHoldsEnriched.length === 0 ? (
+                  <Card className="border-dashed border-slate-200 dark:border-slate-700">
+                    <CardContent className="py-8 text-center text-slate-400 dark:text-slate-500 text-sm">
+                      No SIA reports currently held for Authority review.
+                    </CardContent>
+                  </Card>
+                ) : (
+                  siaHoldsEnriched.map((s) => {
+                    let aerEntry = null;
+                    try { aerEntry = JSON.parse(s.aer_entries)?.[0]; } catch {}
+                    return (
+                      <Card key={s.id} className="border border-rose-200 dark:border-rose-800 bg-rose-50/50 dark:bg-rose-900/10 shadow-sm hover:shadow-md transition-shadow">
+                        <CardContent className="p-4">
+                          <div className="flex items-start justify-between gap-4">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 mb-1">
+                                <Lock className="w-4 h-4 text-rose-500 flex-shrink-0" />
+                                <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+                                  {s._assessment?.system_product_name ?? `Assessment ${s.assessment_id}`}
+                                </p>
+                                <Badge className="bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 text-xs border-0">
+                                  AER Hold
+                                </Badge>
+                              </div>
+                              {s._assessment && (
+                                <p className="text-sm text-slate-500 dark:text-slate-400">
+                                  {s._assessment.organization_name} · {s._assessment.assessment_type}
+                                </p>
+                              )}
+                              {aerEntry?.platform && (
+                                <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
+                                  Platform: <strong>{aerEntry.platform}</strong> · Category: {aerEntry.category}
+                                </p>
+                              )}
+                              {aerEntry?.justification && (
+                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 italic line-clamp-2">
+                                  "{aerEntry.justification}"
+                                </p>
+                              )}
+                              <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
+                                Assessor: {s.assessor_email}
+                              </p>
+                            </div>
+                            {s._assessment && (
+                              <Link to={`/assessment/${s.assessment_id}`} className="flex-shrink-0">
+                                <Button size="sm" variant="outline" className="border-rose-300 text-rose-700 hover:bg-rose-50 dark:text-rose-300 dark:border-rose-700 dark:hover:bg-rose-900/30 gap-1">
+                                  View <ArrowRight className="w-3.5 h-3.5" />
+                                </Button>
+                              </Link>
+                            )}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })
+                )}
+              </section>
+            )}
+
+            {totalPending === 0 && (
+              <div className="text-center py-16 text-slate-400 dark:text-slate-500">
+                <CheckCircle2 className="w-12 h-12 mx-auto mb-3 text-emerald-400" />
+                <p className="font-semibold text-slate-600 dark:text-slate-300">All clear!</p>
+                <p className="text-sm mt-1">No items currently require Authority action.</p>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
