@@ -16,7 +16,7 @@ const PLATFORM_ICONS = {
   Twitch: "📺",
 };
 
-export default function PlatformPressureCard({ platform, values, onChange, onSIAChange, asmScore, asmBehaviors }) {
+export default function PlatformPressureCard({ platform, values, onChange, onSIAChange, asmScore, asmBehaviors, crawlerMetrics }) {
   const [siaFindings, setSIAFindings] = useState(null);
   const api = calculateAPI(values);
   const risk = API_RISK_LEVEL(api);
@@ -84,7 +84,7 @@ export default function PlatformPressureCard({ platform, values, onChange, onSIA
         apiScore={api}
         asmScore={asmScore}
         behaviors={asmBehaviors ?? []}
-        crawlerMetrics={null}
+        crawlerMetrics={crawlerMetrics ?? {}}
         onChange={handleSIAChange}
       />
     </div>

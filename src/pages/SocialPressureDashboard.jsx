@@ -219,6 +219,7 @@ export default function SocialPressureDashboard() {
                   onChange={(v) => handlePlatformChange(platform, v)}
                   asmScore={lastCycle?.asm_score}
                   asmBehaviors={lastCycle?.behaviors ?? []}
+                  crawlerMetrics={{}}
                   onSIAChange={() => {}}
                 />
               );
