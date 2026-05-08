@@ -295,7 +295,7 @@ export function scoreSIAFlags({ platform, api = 0, asmScore, behaviors = [], cra
   const severity = {};
 
   // Derive applicable AIO flags for this platform
-  const youthPlatforms = ["TikTok", "Instagram", "Threads", "Bluesky", "X", "Reddit", "Twitch"];
+  const youthPlatforms = ["TikTok", "Instagram", "Threads", "Bluesky", "X", "Reddit", "Twitch", "YouTube", "Facebook"];
   const olderPlatforms = ["Facebook", "YouTube", "Reddit"];
   let aioRelevantCohorts = ["working_age_adults", "young_adults"];
   if (youthPlatforms.includes(platform)) aioRelevantCohorts = [...aioRelevantCohorts, "children", "adolescents"];
