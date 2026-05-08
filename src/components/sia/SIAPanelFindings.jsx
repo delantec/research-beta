@@ -172,14 +172,8 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, behavio
   const [hasRun, setHasRun] = useState(false);
   const [scoring, setScoring] = useState(null);
   const [scorerOverrides, setScorerOverrides] = useState({});
-  
-  // DEBUG: log component props
-  if (typeof window !== 'undefined' && window.location.hash === '#debug') {
-    console.log("SIAPanelFindings props:", { platform, apiScore, asmScore, behaviors, crawlerMetrics });
-    console.log("Imports check:", { AIO_TRIGGERS_length: AIO_TRIGGERS?.length, DDIO_FLAGS_length: DDIO_FLAGS?.length, RSIO_FLAGS_length: RSIO_FLAGS?.length, SOCIAL_PLATFORMS_length: SOCIAL_PLATFORMS?.length });
-  }
 
-  const runAnalysis = () => {
+  const runAnalysis = useCallback(() => {
     const result = scoreSIAFlags({
       platform,
       api: apiScore ?? 0,
@@ -191,7 +185,7 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, behavio
     setScorerOverrides({});
     setHasRun(true);
     setOpen(true);
-  };
+  }, [platform, apiScore, asmScore, behaviors, crawlerMetrics]);
 
   // Effective confirmed = algorithm result + scorer overrides
   const effectiveConfirmed = (flagId) => {
@@ -219,11 +213,11 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, behavio
   };
 
   // Derive applicable flags (same logic as scoring engine)
-    const olderPlatforms = ["Facebook", "YouTube", "Reddit", "Bluesky", "X"];
-    let aioRelevantCohorts = ["working_age_adults", "young_adults"];
-    if (SOCIAL_PLATFORMS.includes(platform)) aioRelevantCohorts = [...aioRelevantCohorts, "children", "adolescents"];
-    if (olderPlatforms.includes(platform)) aioRelevantCohorts = [...aioRelevantCohorts, "older_adults"];
-   if (platform === "Website") aioRelevantCohorts = ["children", "adolescents", "working_age_adults", "young_adults", "older_adults"];
+  const olderPlatforms = ["Facebook", "YouTube", "Reddit", "Bluesky", "X"];
+  let aioRelevantCohorts = ["working_age_adults", "young_adults"];
+  if (SOCIAL_PLATFORMS.includes(platform)) aioRelevantCohorts = [...aioRelevantCohorts, "children", "adolescents"];
+  if (olderPlatforms.includes(platform)) aioRelevantCohorts = [...aioRelevantCohorts, "older_adults"];
+  if (platform === "Website") aioRelevantCohorts = ["children", "adolescents", "working_age_adults", "young_adults", "older_adults"];
 
   const aio = AIO_TRIGGERS.filter((t) => t.cohorts.some((c) => aioRelevantCohorts.includes(c)));
   const ddio = DDIO_FLAGS;
