@@ -19,6 +19,9 @@ import { AIO_TRIGGERS, DDIO_FLAGS, RSIO_FLAGS } from "@/lib/siaRegistry";
 // Flags scoring at or above this threshold are auto-confirmed
 export const CONFIRM_THRESHOLD = 40;
 
+// All social media platforms for consistent scoring across all flags
+const SOCIAL_PLATFORMS = ["TikTok", "Instagram", "Threads", "Bluesky", "X", "Reddit", "Twitch", "YouTube", "Facebook"];
+
 /**
  * Platform demographic profile — used to weight age-related flags.
  */
@@ -114,8 +117,7 @@ function scoreAIOFlag(flagId, api, asmScore, behaviors, crawlerMetrics, platform
     }
     case "AIO-Y1": {
        // Always-On Norm — young adults, continuous alerts
-       // High for X, TikTok, Instagram, Threads, Reddit, Twitch, YouTube, Facebook, Bluesky
-       const platformRelevance = (platform === "X" || platform === "TikTok" || platform === "Instagram" || platform === "Threads" || platform === "Reddit" || platform === "Twitch" || platform === "YouTube" || platform === "Facebook" || platform === "Bluesky") ? 1.0 : 0.4;
+       const platformRelevance = SOCIAL_PLATFORMS.includes(platform) ? 1.0 : 0.4;
       const algoBoost = profile.highAlgo ? 15 : 0;
       const feedbackBoost = behaviors?.includes("muting") ? 10 : 0; // muting = system IS too loud
       flagScore = (apiContrib + asmInverse + algoBoost + feedbackBoost) * platformRelevance;
@@ -162,8 +164,7 @@ function scoreDDIOFlag(flagId, api, asmScore, behaviors, crawlerMetrics, platfor
     }
     case "DD-1B": {
        // High-Bandwidth — video/real-time platforms
-       const videoPlatforms = ["YouTube", "TikTok", "Instagram", "Twitch", "Facebook", "Reddit", "Bluesky"];
-       const relevance = videoPlatforms.includes(platform) ? 1.0 : isWebOrPortal ? 0.5 : 0.3;
+       const relevance = SOCIAL_PLATFORMS.includes(platform) ? 1.0 : isWebOrPortal ? 0.5 : 0.3;
       const signalBoost = clamp(norm(aeaSignals, 20) * 0.2, 0, 20);
       flagScore = (apiContrib + asmInverse + signalBoost) * relevance;
       break;
@@ -254,7 +255,7 @@ function scoreRSIOFlag(flagId, api, asmScore, behaviors, crawlerMetrics, platfor
     case "RSIO-R2": {
        // Surveillance-Weighted — monitoring over assistance
        // Relevant for all platforms with algorithmic systems
-       const algoRelevance = (platform === "X" || platform === "TikTok" || platform === "Instagram" || platform === "Facebook" || platform === "Reddit" || platform === "Twitch" || platform === "YouTube" || platform === "Website" || platform === "Bluesky" || platform === "Threads") ? 1.0 : 0.6;
+       const algoRelevance = (SOCIAL_PLATFORMS.includes(platform) || platform === "Website") ? 1.0 : 0.6;
       const aeaBoost = clamp(norm(aeaSignals, 20) * 0.15, 0, 15);
       flagScore = (apiContrib + asmInverse + spiContrib + withdrawal + pressureBoost + aeaBoost) * algoRelevance;
       break;
@@ -295,12 +296,10 @@ export function scoreSIAFlags({ platform, api = 0, asmScore, behaviors = [], cra
   const severity = {};
 
   // Derive applicable AIO flags for this platform
-   const youthPlatforms = ["TikTok", "Instagram", "Threads", "Bluesky", "X", "Reddit", "Twitch", "YouTube", "Facebook"];
-   const olderPlatforms = ["Facebook", "YouTube", "Reddit", "Bluesky"];
-   const allSocialPlatforms = ["TikTok", "Instagram", "Threads", "X", "Reddit", "Twitch", "YouTube", "Facebook", "Bluesky"];
-  let aioRelevantCohorts = ["working_age_adults", "young_adults"];
-  if (youthPlatforms.includes(platform)) aioRelevantCohorts = [...aioRelevantCohorts, "children", "adolescents"];
-  if (olderPlatforms.includes(platform)) aioRelevantCohorts = [...aioRelevantCohorts, "older_adults"];
+   const olderPlatforms = ["Facebook", "YouTube", "Reddit", "Bluesky", "X"];
+   let aioRelevantCohorts = ["working_age_adults", "young_adults"];
+   if (SOCIAL_PLATFORMS.includes(platform)) aioRelevantCohorts = [...aioRelevantCohorts, "children", "adolescents"];
+   if (olderPlatforms.includes(platform)) aioRelevantCohorts = [...aioRelevantCohorts, "older_adults"];
   if (platform === "Website") aioRelevantCohorts = ["children", "adolescents", "working_age_adults", "young_adults", "older_adults"];
 
   const applicableAIO = AIO_TRIGGERS.filter((t) => t.cohorts.some((c) => aioRelevantCohorts.includes(c)));
