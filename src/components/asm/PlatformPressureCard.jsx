@@ -13,6 +13,7 @@ const PLATFORM_ICONS = {
   Facebook: "👥",
   Threads: "🧵",
   Bluesky: "🦋",
+  Twitch: "📺",
 };
 
 export default function PlatformPressureCard({ platform, values, onChange, onSIAChange, asmScore, asmBehaviors }) {
@@ -83,6 +84,7 @@ export default function PlatformPressureCard({ platform, values, onChange, onSIA
         apiScore={api}
         asmScore={asmScore}
         behaviors={asmBehaviors ?? []}
+        crawlerMetrics={null}
         onChange={handleSIAChange}
       />
     </div>
