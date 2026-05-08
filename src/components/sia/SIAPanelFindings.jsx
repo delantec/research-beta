@@ -226,8 +226,7 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, behavio
 
   const aio = AIO_TRIGGERS.filter((t) => t.cohorts.some((c) => aioRelevantCohorts.includes(c)));
   const ddio = DDIO_FLAGS;
-  const rsioApplicable = (apiScore ?? 0) >= 30 || (asmScore !== undefined && asmScore < 50);
-  const rsio = rsioApplicable ? RSIO_FLAGS : RSIO_FLAGS.slice(0, 2);
+  const rsio = RSIO_FLAGS;
 
   const confirmedCount = scoring ? [...aio, ...ddio, ...rsio].filter((f) => effectiveConfirmed(f.id)).length : 0;
 
