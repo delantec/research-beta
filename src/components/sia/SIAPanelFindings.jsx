@@ -176,8 +176,13 @@ function generateTREFixes(flag, domain) {
 
 // ── Sub-components ────────────────────────────────────────────────────────────
 function HarmCard({ flag, domain, confirmed, onToggle, showTRE }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(confirmed); // auto-open when pre-confirmed
   const hpa = flag.hpa;
+
+  // When confirmed status changes from outside (auto-confirm), auto-open
+  useEffect(() => {
+    if (confirmed) setOpen(true);
+  }, [confirmed]);
   const tre = showTRE ? generateTREFixes(flag, domain) : null;
 
   const domainColors = {
@@ -243,7 +248,7 @@ function HarmCard({ flag, domain, confirmed, onToggle, showTRE }) {
 
 // ── Main exported component ───────────────────────────────────────────────────
 export default function SIAPanelFindings({ platform, apiScore, asmScore, onChange }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const [aerMode, setAerMode] = useState(false);
   const [aerJustification, setAerJustification] = useState("");
   const [aerCategory, setAerCategory] = useState("");
