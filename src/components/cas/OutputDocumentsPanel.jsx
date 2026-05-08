@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
-import { FileText, Loader2, RefreshCw, ShieldCheck, Map, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
+import { FileText, Loader2, RefreshCw, ShieldCheck, Map, AlertTriangle, ChevronDown, ChevronUp, Users } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 
 function DocSection({ title, icon, children, defaultOpen = false }) {
@@ -107,6 +107,14 @@ export default function OutputDocumentsPanel({ assessment, onRefresh }) {
             <InfoBlock label="Summary" value={docs.compliance_report?.summary} />
             <InfoBlock label="Scope Limits" value={docs.compliance_report?.scope_limits} />
             <InfoBlock label="Findings" value={docs.compliance_report?.findings} />
+            {docs.compliance_report?.sia_section && (
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Sociological Impact Assessment (SIA)</p>
+                <div className="p-3 bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800 rounded-lg text-sm text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-wrap">
+                  {docs.compliance_report.sia_section}
+                </div>
+              </div>
+            )}
             <InfoBlock label="Validity" value={docs.compliance_report?.validity} />
             <div className="p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg text-xs text-amber-800 dark:text-amber-300 font-medium">
               {docs.compliance_report?.ethics_disclaimer}
@@ -161,6 +169,12 @@ export default function OutputDocumentsPanel({ assessment, onRefresh }) {
                 <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wide mb-2">SPI — Safeguard & Protection</p>
                 <RecommendationList items={docs.improvement_roadmap?.spi_recommendations} />
               </div>
+              {docs.improvement_roadmap?.sia_recommendations?.length > 0 && (
+                <div>
+                  <p className="text-xs font-bold text-indigo-700 dark:text-indigo-400 uppercase tracking-wide mb-2">SIA — Sociological Impact</p>
+                  <RecommendationList items={docs.improvement_roadmap.sia_recommendations} />
+                </div>
+              )}
             </div>
             <div className="p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg text-xs text-amber-800 dark:text-amber-300 font-medium">
               {docs.improvement_roadmap?.ethics_disclaimer}

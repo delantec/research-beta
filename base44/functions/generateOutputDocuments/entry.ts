@@ -17,6 +17,35 @@ Deno.serve(async (req) => {
     const aisScore = scores.find((s) => s.form_type === 'AIS');
     const spiScore = scores.find((s) => s.form_type === 'SPI');
 
+    const siaRecords = await base44.entities.SIARecord.filter({ assessment_id });
+    const sia = siaRecords[0] || null;
+    const siaMode = sia?.mode || null;
+    const siaAer = sia?.aer_entries ? JSON.parse(sia.aer_entries) : [];
+    const siaAio = sia?.aio_findings ? JSON.parse(sia.aio_findings) : null;
+    const siaDdio = sia?.ddio_flags ? JSON.parse(sia.ddio_flags) : [];
+    const siaRsio = sia?.rsio_flags ? JSON.parse(sia.rsio_flags) : [];
+    const siaHpa = sia?.hpa_entries ? JSON.parse(sia.hpa_entries) : [];
+    const siaTre = sia?.tre_fixes ? JSON.parse(sia.tre_fixes) : [];
+
+    const siaSection = sia ? `
+Sociological Impact Assessment (SIA):
+- Mode: ${siaMode === 'A_include' ? 'Mode A — Included' : 'Mode B — Exempted'}
+- AER Exemption Records: ${siaAer.length} entries
+- AIO Triggers (Age Impact): ${(siaAio?.triggers || []).length} triggered
+- DDIO Flags (Digital Divide): ${siaDdio.length} flagged
+- RSIO Flags (Racialized Structural Risk): ${siaRsio.length} flagged
+- HPA Harm Ledger entries: ${siaHpa.length}
+- TRE Remediation fixes: ${siaTre.length} findings with L1/L2/L3 fixes
+
+HPA Harm Ledger:
+${siaHpa.map((h) => `  [${h.id}] ${h.label} — Design: ${h.design_feature} | Vulnerability: ${h.structural_vulnerability} | Harm: ${h.likely_harm_outcome}`).join('\n') || '  None'}
+
+TRE Fixes:
+${siaTre.map((f) => `  [${f.finding_id}] L1: ${f.l1 || 'N/A'} | L2: ${f.l2 || 'N/A'} | L3: ${f.l3 || 'N/A'}`).join('\n') || '  None'}
+
+Note: SIA findings are appended to the CAS report but do NOT affect certification tier.
+` : 'Sociological Impact Assessment (SIA): Not yet conducted.';
+
     const isCertified = assessment.status === 'certified';
     const validFrom = assessment.certification_issued_at ? new Date(assessment.certification_issued_at).toLocaleDateString() : 'N/A';
     const validUntil = assessment.certification_issued_at
@@ -47,13 +76,16 @@ Scores:
 
 Authority Notes: ${assessment.authority_notes || 'None'}
 
+${siaSection}
+
 Generate three documents:
 1. CAS Compliance Report — detailed findings
 2. CAS Certification Statement — formal declaration (only if certified=true, otherwise note it is not yet issued)
 3. CAS Improvement Roadmap — actionable recommendations organized by CAS domain
 
 Each document must include scope limits, ethics disclaimer, and validity dates.
-Be professional and specific. The Improvement Roadmap must list concrete, prioritized actions per domain (AEA, AIS, SPI).`,
+Be professional and specific. The Improvement Roadmap must list concrete, prioritized actions per domain (AEA, AIS, SPI).
+If SIA was conducted (Mode A), include a dedicated SIA section in the Compliance Report summarizing harm findings and required institutional fixes. If Mode B (exempted), note the exemption rationale.`,
       response_json_schema: {
         type: 'object',
         properties: {
@@ -64,6 +96,7 @@ Be professional and specific. The Improvement Roadmap must list concrete, priori
               summary: { type: 'string' },
               scope_limits: { type: 'string' },
               findings: { type: 'string' },
+              sia_section: { type: 'string' },
               ethics_disclaimer: { type: 'string' },
               validity: { type: 'string' },
             },
@@ -87,6 +120,7 @@ Be professional and specific. The Improvement Roadmap must list concrete, priori
               aea_recommendations: { type: 'array', items: { type: 'string' } },
               ais_recommendations: { type: 'array', items: { type: 'string' } },
               spi_recommendations: { type: 'array', items: { type: 'string' } },
+              sia_recommendations: { type: 'array', items: { type: 'string' } },
               ethics_disclaimer: { type: 'string' },
               validity: { type: 'string' },
             },

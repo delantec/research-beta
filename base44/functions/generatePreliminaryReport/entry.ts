@@ -16,6 +16,23 @@ Deno.serve(async (req) => {
     const crawlData = assessment.crawler_data ? JSON.parse(assessment.crawler_data) : null;
     const signals = assessment.detected_signals ? JSON.parse(assessment.detected_signals) : null;
 
+    const siaRecords = await base44.entities.SIARecord.filter({ assessment_id });
+    const sia = siaRecords[0] || null;
+    const siaHpa = sia?.hpa_entries ? JSON.parse(sia.hpa_entries) : [];
+    const siaTre = sia?.tre_fixes ? JSON.parse(sia.tre_fixes) : [];
+    const siaAio = sia?.aio_findings ? JSON.parse(sia.aio_findings) : null;
+    const siaDdio = sia?.ddio_flags ? JSON.parse(sia.ddio_flags) : [];
+    const siaRsio = sia?.rsio_flags ? JSON.parse(sia.rsio_flags) : [];
+
+    const siaContext = sia ? `
+SIA Status: ${sia.mode === 'A_include' ? 'Conducted (Mode A)' : 'Exempted (Mode B)'}
+AIO Triggers: ${(siaAio?.triggers || []).length}
+DDIO Flags: ${siaDdio.length}
+RSIO Flags: ${siaRsio.length}
+HPA Harm Entries: ${siaHpa.length}
+TRE Fixes Required: ${siaTre.length}
+` : 'SIA: Not yet conducted.';
+
     const reportData = await base44.integrations.Core.InvokeLLM({
       prompt: `You are a CAS (Cognitive Accessibility Standards) preliminary assessment generator.
 
@@ -29,6 +46,8 @@ Generate a structured preliminary assessment document for:
 
 Detected Signals:
 ${signals ? JSON.stringify(signals, null, 2) : 'No automated signals available yet.'}
+
+${siaContext}
 
 Generate a professional CAS Preliminary Website Assessment document. 
 IMPORTANT: Every signal must be labeled "Automated Signal – Human Review Required".
