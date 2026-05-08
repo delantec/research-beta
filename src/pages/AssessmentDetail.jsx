@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   ArrowLeft, ClipboardList, Upload, FileText,
-  ExternalLink, Shield, Lock, Award, Globe, FileSearch, Download
+  ExternalLink, Shield, Lock, Award, Globe, FileSearch, Download, Users
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import AssessmentStatusBadge from "../components/cas/AssessmentStatusBadge";
@@ -24,6 +24,7 @@ import CertificationStatementDownload from "../components/cas/CertificationState
 import CrawlerPanel from "../components/cas/CrawlerPanel";
 import PreliminaryReportPanel from "../components/cas/PreliminaryReportPanel";
 import OutputDocumentsPanel from "../components/cas/OutputDocumentsPanel";
+import SIAModule from "../components/sia/SIAModule";
 
 export default function AssessmentDetail() {
   const [user, setUser] = useState(null);
@@ -54,6 +55,13 @@ export default function AssessmentDetail() {
     queryFn: () => base44.entities.Score.filter({ assessment_id: id }),
     enabled: !!id,
   });
+
+  const { data: siaRecords = [], refetch: refetchSIA } = useQuery({
+    queryKey: ["sia", id],
+    queryFn: () => base44.entities.SIARecord.filter({ assessment_id: id }),
+    enabled: !!id,
+  });
+  const siaRecord = siaRecords[0] || null;
 
   const aeaScore = allScores.find((s) => s.form_type === "AEA");
   const aisScore = allScores.find((s) => s.form_type === "AIS");
@@ -147,6 +155,9 @@ export default function AssessmentDetail() {
             </TabsTrigger>
             <TabsTrigger value="documents" className="rounded-lg font-semibold">
               <FileText className="w-4 h-4 mr-2" /> Documents
+            </TabsTrigger>
+            <TabsTrigger value="sia" className="rounded-lg font-semibold">
+              <Users className="w-4 h-4 mr-2" /> SIA
             </TabsTrigger>
             <TabsTrigger value="export" className="rounded-lg font-semibold">
               <Download className="w-4 h-4 mr-2" /> Export
@@ -294,6 +305,24 @@ export default function AssessmentDetail() {
               </Tabs>
             )}
           </TabsContent>
+          {/* SIA TAB */}
+          <TabsContent value="sia" className="mt-4">
+            <Card className="border-none shadow-xl">
+              <CardContent className="pt-5">
+                {!canEnterScores(user?.role, user) ? (
+                  <AccessDenied message="Only CAS Accredited Assessors can conduct the Sociological Impact Assessment." />
+                ) : (
+                  <SIAModule
+                    assessmentId={id}
+                    assessorEmail={user?.email}
+                    existingRecord={siaRecord}
+                    onSaved={refetchSIA}
+                  />
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
           {/* DOCUMENTS TAB */}
           <TabsContent value="documents" className="mt-4">
             <Card className="border-none shadow-xl">

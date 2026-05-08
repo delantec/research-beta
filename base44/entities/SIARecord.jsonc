@@ -1,0 +1,64 @@
+{
+  "name": "SIARecord",
+  "type": "object",
+  "properties": {
+    "assessment_id": {
+      "type": "string",
+      "description": "Linked assessment ID"
+    },
+    "assessor_email": {
+      "type": "string",
+      "description": "Email of assessor conducting SIA"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "A_include",
+        "B_exempt"
+      ],
+      "description": "Mode A = Include SIA; Mode B = Exempt SIA (requires AER)"
+    },
+    "aer_entries": {
+      "type": "string",
+      "description": "JSON array of AER exemption entries"
+    },
+    "aio_findings": {
+      "type": "string",
+      "description": "JSON array of AIO trigger findings with HPA"
+    },
+    "ddio_flags": {
+      "type": "string",
+      "description": "JSON array of triggered DDIO flags with HPA"
+    },
+    "rsio_flags": {
+      "type": "string",
+      "description": "JSON array of triggered RSIO flags with HPA"
+    },
+    "hpa_entries": {
+      "type": "string",
+      "description": "JSON array of all HPA entries (Design Feature / Structural Vulnerability / Likely Harm Outcome)"
+    },
+    "tre_fixes": {
+      "type": "string",
+      "description": "JSON array of TRE remediation entries (L1/L2/L3 per HPA)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "in_progress",
+        "complete"
+      ],
+      "default": "in_progress",
+      "description": "SIA completion status"
+    },
+    "completed_at": {
+      "type": "string",
+      "description": "ISO timestamp when SIA was finalized"
+    }
+  },
+  "required": [
+    "assessment_id",
+    "assessor_email",
+    "mode"
+  ]
+}
