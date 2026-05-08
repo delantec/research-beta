@@ -14,7 +14,7 @@ export const PLATFORM_DEFAULTS = {
   Facebook: { content_frequency: 35, algorithmic_amplification: 6.5, emotional_salience: 6, engagement_velocity: 5.5, feedback_intensity: 6.5 },
   Threads: { content_frequency: 40, algorithmic_amplification: 6, emotional_salience: 5.5, engagement_velocity: 6, feedback_intensity: 5.5 },
   Bluesky: { content_frequency: 25, algorithmic_amplification: 3.5, emotional_salience: 4.5, engagement_velocity: 4, feedback_intensity: 4 },
-  Twitch: { content_frequency: 50, algorithmic_amplification: 7, emotional_salience: 7.5, engagement_velocity: 7.5, feedback_intensity: 8 },
+  Twitch: { content_frequency: 85, algorithmic_amplification: 8.5, emotional_salience: 7.5, engagement_velocity: 8, feedback_intensity: 8.5 },
 };
 
 /**
