@@ -170,47 +170,32 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, behavio
   const [aerJustification, setAerJustification] = useState("");
   const [aerCategory, setAerCategory] = useState("");
   const [hasRun, setHasRun] = useState(false);
-  const [isRunning, setIsRunning] = useState(false);
+  const [scoring, setScoring] = useState(null);
+  const [scorerOverrides, setScorerOverrides] = useState({});
 
-  // Scoring is computed on demand (manual run) or when inputs meaningfully change after a run
-  const computeScoring = useCallback(() => {
-    return scoreSIAFlags({
+  const runAnalysis = () => {
+    const result = scoreSIAFlags({
       platform,
       api: apiScore ?? 0,
       asmScore,
       behaviors: behaviors ?? [],
       crawlerMetrics: crawlerMetrics ?? null,
     });
-  }, [platform, apiScore, asmScore, behaviors, crawlerMetrics]);
-
-  const [scoring, setScoring] = useState(() => computeScoring());
-  const [scorerOverrides, setScorerOverrides] = useState({});
-
-  const runAnalysis = useCallback(() => {
-    setIsRunning(true);
-    setTimeout(() => {
-      setScoring(computeScoring());
-      setScorerOverrides({});
-      setHasRun(true);
-      setOpen(true);
-      setIsRunning(false);
-    }, 400);
-  }, [computeScoring]);
-
-  // If inputs change after a run, silently recompute but keep panel open
-  useEffect(() => {
-    if (!hasRun) return;
-    setScoring(computeScoring());
+    setScoring(result);
     setScorerOverrides({});
-  }, [computeScoring, hasRun]);
+    setHasRun(true);
+    setOpen(true);
+  };
 
   // Effective confirmed = algorithm result + scorer overrides
   const effectiveConfirmed = (flagId) => {
+    if (!scoring) return false;
     if (flagId in scorerOverrides) return scorerOverrides[flagId];
     return scoring.confirmed[flagId] ?? false;
   };
 
   const toggleFlag = (id) => {
+    if (!scoring) return;
     setScorerOverrides((prev) => {
       const algoDefault = scoring.confirmed[id] ?? false;
       const current = id in prev ? prev[id] : algoDefault;
@@ -240,7 +225,7 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, behavio
   const rsioApplicable = (apiScore ?? 0) >= 30 || (asmScore !== undefined && asmScore < 50);
   const rsio = rsioApplicable ? RSIO_FLAGS : RSIO_FLAGS.slice(0, 2);
 
-  const confirmedCount = [...aio, ...ddio, ...rsio].filter((f) => effectiveConfirmed(f.id)).length;
+  const confirmedCount = scoring ? [...aio, ...ddio, ...rsio].filter((f) => effectiveConfirmed(f.id)).length : 0;
 
   return (
     <div className="mt-3 border-t border-slate-200 dark:border-slate-700 pt-3">
@@ -276,16 +261,13 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, behavio
             size="sm"
             variant={hasRun ? "outline" : "default"}
             onClick={runAnalysis}
-            disabled={isRunning}
             className={`h-6 px-2 text-xs gap-1 ${
               hasRun
                 ? "border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300"
                 : "bg-indigo-600 hover:bg-indigo-700 text-white border-0"
             }`}
           >
-            {isRunning ? (
-              <RefreshCw className="w-3 h-3 animate-spin" />
-            ) : hasRun ? (
+            {hasRun ? (
               <><RefreshCw className="w-3 h-3" /> Re-run</>
             ) : (
               <><Play className="w-3 h-3" /> Run SIA Analysis</>
@@ -358,16 +340,16 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, behavio
                   <p className="text-xs font-bold text-violet-700 dark:text-violet-400 flex items-center gap-1">
                     <Users className="w-3 h-3" /> AIO — Age-Based Impact Triggers
                   </p>
-                  {aio
-                    .sort((a, b) => (scoring.scores[b.id] ?? 0) - (scoring.scores[a.id] ?? 0))
+                  {[...aio]
+                    .sort((a, b) => (scoring?.scores[b.id] ?? 0) - (scoring?.scores[a.id] ?? 0))
                     .map((f) => (
                       <HarmCard
                         key={f.id}
                         flag={f}
                         domain="AIO"
                         confirmed={effectiveConfirmed(f.id)}
-                        score={scoring.scores[f.id] ?? 0}
-                        severity={scoring.severity[f.id] ?? "low"}
+                        score={scoring?.scores[f.id] ?? 0}
+                        severity={scoring?.severity[f.id] ?? "low"}
                         onToggle={toggleFlag}
                       />
                     ))}
@@ -380,16 +362,16 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, behavio
                   <p className="text-xs font-bold text-orange-700 dark:text-orange-400 flex items-center gap-1">
                     <Flag className="w-3 h-3" /> DDIO — Digital Divide Flags
                   </p>
-                  {ddio
-                    .sort((a, b) => (scoring.scores[b.id] ?? 0) - (scoring.scores[a.id] ?? 0))
+                  {[...ddio]
+                    .sort((a, b) => (scoring?.scores[b.id] ?? 0) - (scoring?.scores[a.id] ?? 0))
                     .map((f) => (
                       <HarmCard
                         key={f.id}
                         flag={f}
                         domain="DDIO"
                         confirmed={effectiveConfirmed(f.id)}
-                        score={scoring.scores[f.id] ?? 0}
-                        severity={scoring.severity[f.id] ?? "low"}
+                        score={scoring?.scores[f.id] ?? 0}
+                        severity={scoring?.severity[f.id] ?? "low"}
                         onToggle={toggleFlag}
                       />
                     ))}
@@ -402,16 +384,16 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, behavio
                   <p className="text-xs font-bold text-rose-700 dark:text-rose-400 flex items-center gap-1">
                     <ShieldAlert className="w-3 h-3" /> RSIO — Racialized Structural Risk Flags
                   </p>
-                  {rsio
-                    .sort((a, b) => (scoring.scores[b.id] ?? 0) - (scoring.scores[a.id] ?? 0))
+                  {[...rsio]
+                    .sort((a, b) => (scoring?.scores[b.id] ?? 0) - (scoring?.scores[a.id] ?? 0))
                     .map((f) => (
                       <HarmCard
                         key={f.id}
                         flag={f}
                         domain="RSIO"
                         confirmed={effectiveConfirmed(f.id)}
-                        score={scoring.scores[f.id] ?? 0}
-                        severity={scoring.severity[f.id] ?? "low"}
+                        score={scoring?.scores[f.id] ?? 0}
+                        severity={scoring?.severity[f.id] ?? "low"}
                         onToggle={toggleFlag}
                       />
                     ))}
