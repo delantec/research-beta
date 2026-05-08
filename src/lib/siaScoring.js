@@ -254,7 +254,7 @@ function scoreRSIOFlag(flagId, api, asmScore, behaviors, crawlerMetrics, platfor
     case "RSIO-R2": {
        // Surveillance-Weighted — monitoring over assistance
        // Relevant for all platforms with algorithmic systems
-       const algoRelevance = (platform === "X" || platform === "TikTok" || platform === "Facebook" || platform === "Reddit" || platform === "Twitch" || platform === "YouTube" || platform === "Website" || platform === "Bluesky") ? 1.0 : 0.6;
+       const algoRelevance = (platform === "X" || platform === "TikTok" || platform === "Instagram" || platform === "Facebook" || platform === "Reddit" || platform === "Twitch" || platform === "YouTube" || platform === "Website" || platform === "Bluesky" || platform === "Threads") ? 1.0 : 0.6;
       const aeaBoost = clamp(norm(aeaSignals, 20) * 0.15, 0, 15);
       flagScore = (apiContrib + asmInverse + spiContrib + withdrawal + pressureBoost + aeaBoost) * algoRelevance;
       break;
