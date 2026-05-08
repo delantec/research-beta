@@ -161,9 +161,9 @@ function scoreDDIOFlag(flagId, api, asmScore, behaviors, crawlerMetrics, platfor
       break;
     }
     case "DD-1B": {
-      // High-Bandwidth — video/real-time platforms
-      const videoPlatforms = ["YouTube", "TikTok", "Instagram", "Twitch"];
-      const relevance = videoPlatforms.includes(platform) ? 1.0 : isWebOrPortal ? 0.5 : 0.3;
+       // High-Bandwidth — video/real-time platforms
+       const videoPlatforms = ["YouTube", "TikTok", "Instagram", "Twitch", "Facebook", "Reddit", "Bluesky"];
+       const relevance = videoPlatforms.includes(platform) ? 1.0 : isWebOrPortal ? 0.5 : 0.3;
       const signalBoost = clamp(norm(aeaSignals, 20) * 0.2, 0, 20);
       flagScore = (apiContrib + asmInverse + signalBoost) * relevance;
       break;
@@ -295,8 +295,9 @@ export function scoreSIAFlags({ platform, api = 0, asmScore, behaviors = [], cra
   const severity = {};
 
   // Derive applicable AIO flags for this platform
-  const youthPlatforms = ["TikTok", "Instagram", "Threads", "Bluesky", "X", "Reddit", "Twitch", "YouTube", "Facebook"];
-  const olderPlatforms = ["Facebook", "YouTube", "Reddit"];
+   const youthPlatforms = ["TikTok", "Instagram", "Threads", "Bluesky", "X", "Reddit", "Twitch", "YouTube", "Facebook"];
+   const olderPlatforms = ["Facebook", "YouTube", "Reddit", "Bluesky"];
+   const allSocialPlatforms = ["TikTok", "Instagram", "Threads", "X", "Reddit", "Twitch", "YouTube", "Facebook", "Bluesky"];
   let aioRelevantCohorts = ["working_age_adults", "young_adults"];
   if (youthPlatforms.includes(platform)) aioRelevantCohorts = [...aioRelevantCohorts, "children", "adolescents"];
   if (olderPlatforms.includes(platform)) aioRelevantCohorts = [...aioRelevantCohorts, "older_adults"];
