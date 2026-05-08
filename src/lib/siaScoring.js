@@ -113,9 +113,9 @@ function scoreAIOFlag(flagId, api, asmScore, behaviors, crawlerMetrics, platform
       break;
     }
     case "AIO-Y1": {
-      // Always-On Norm — young adults, continuous alerts
-      // High for X, TikTok, Instagram, Threads, Reddit, Twitch, YouTube, Facebook
-      const platformRelevance = (platform === "X" || platform === "TikTok" || platform === "Instagram" || platform === "Threads" || platform === "Reddit" || platform === "Twitch" || platform === "YouTube" || platform === "Facebook") ? 1.0 : 0.4;
+       // Always-On Norm — young adults, continuous alerts
+       // High for X, TikTok, Instagram, Threads, Reddit, Twitch, YouTube, Facebook, Bluesky
+       const platformRelevance = (platform === "X" || platform === "TikTok" || platform === "Instagram" || platform === "Threads" || platform === "Reddit" || platform === "Twitch" || platform === "YouTube" || platform === "Facebook" || platform === "Bluesky") ? 1.0 : 0.4;
       const algoBoost = profile.highAlgo ? 15 : 0;
       const feedbackBoost = behaviors?.includes("muting") ? 10 : 0; // muting = system IS too loud
       flagScore = (apiContrib + asmInverse + algoBoost + feedbackBoost) * platformRelevance;
@@ -252,9 +252,9 @@ function scoreRSIOFlag(flagId, api, asmScore, behaviors, crawlerMetrics, platfor
       break;
     }
     case "RSIO-R2": {
-      // Surveillance-Weighted — monitoring over assistance
-      // Relevant for all platforms with algorithmic systems
-      const algoRelevance = (platform === "X" || platform === "TikTok" || platform === "Facebook" || platform === "Reddit" || platform === "Twitch" || platform === "YouTube" || platform === "Website") ? 1.0 : 0.6;
+       // Surveillance-Weighted — monitoring over assistance
+       // Relevant for all platforms with algorithmic systems
+       const algoRelevance = (platform === "X" || platform === "TikTok" || platform === "Facebook" || platform === "Reddit" || platform === "Twitch" || platform === "YouTube" || platform === "Website" || platform === "Bluesky") ? 1.0 : 0.6;
       const aeaBoost = clamp(norm(aeaSignals, 20) * 0.15, 0, 15);
       flagScore = (apiContrib + asmInverse + spiContrib + withdrawal + pressureBoost + aeaBoost) * algoRelevance;
       break;
