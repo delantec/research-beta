@@ -4,30 +4,65 @@
  * Each imported platform gets a full panel with ASM scoring + SIA findings.
  * Panels persist in SocialPressureInput with platform="Custom".
  */
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Globe, Loader2, Save, Play } from "lucide-react";
+import { Plus, Globe, Loader2, Save, Play, RefreshCw } from "lucide-react";
 import { calculateAPI, API_RISK_LEVEL, ASM_REGULATION_LEVEL, BEHAVIOR_LABELS, runCASSimulation, getZeroPlatformValues } from "@/lib/casASM";
+import { mapCrawlerDataToCAS } from "@/lib/crawlerToCAS";
 import SIAPanelFindings from "@/components/sia/SIAPanelFindings";
 import { useToast } from "@/components/ui/use-toast";
 
+// Parse crawler_metrics from the record and derive CAS values if present
+function deriveValuesFromRecord(record) {
+  // If crawler_metrics already stored, use them
+  if (record.crawler_metrics) {
+    try {
+      const metrics = JSON.parse(record.crawler_metrics);
+      // Reconstruct signals shape for mapCrawlerDataToCAS
+      const crawlerData = {
+        pages_crawled: metrics.pages_crawled ?? 0,
+        has_robots_txt: metrics.has_robots_txt ?? false,
+        has_sitemap: metrics.has_sitemap ?? false,
+        pages: [],
+      };
+      const signals = {
+        total: metrics.total_signals ?? 0,
+        aea: Array(metrics.aea_signals ?? 0).fill({}),
+        ais: Array(metrics.ais_signals ?? 0).fill({}),
+        spi: Array(metrics.spi_signals ?? 0).fill({}),
+      };
+      const derived = mapCrawlerDataToCAS(crawlerData, signals);
+      return { ...derived, platform: "Website" };
+    } catch {}
+  }
+  // Fallback: use stored numeric values if already non-zero
+  if (record.content_frequency > 0 || record.algorithmic_amplification > 0) {
+    return {
+      content_frequency: record.content_frequency || 0,
+      algorithmic_amplification: record.algorithmic_amplification || 0,
+      emotional_salience: record.emotional_salience || 0,
+      engagement_velocity: record.engagement_velocity || 0,
+      feedback_intensity: record.feedback_intensity || 0,
+      platform: "Website",
+    };
+  }
+  return { content_frequency: 0, algorithmic_amplification: 0, emotional_salience: 0, engagement_velocity: 0, feedback_intensity: 0, platform: "Website" };
+}
+
 function CustomPlatformCard({ record, onSaved }) {
   const { toast } = useToast();
-  const [values, setValues] = useState({
-    content_frequency: record.content_frequency || 0,
-    algorithmic_amplification: record.algorithmic_amplification || 0,
-    emotional_salience: record.emotional_salience || 0,
-    engagement_velocity: record.engagement_velocity || 0,
-    feedback_intensity: record.feedback_intensity || 0,
-    platform: "Custom",
+  const [values, setValues] = useState(() => deriveValuesFromRecord(record));
+  const [metrics, setMetrics] = useState(() => {
+    try { return record.crawler_metrics ? JSON.parse(record.crawler_metrics) : null; } catch { return null; }
   });
   const [simulationResults, setSimulationResults] = useState(null);
   const [running, setRunning] = useState(false);
+  const [crawling, setCrawling] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const api = calculateAPI(values);
@@ -38,7 +73,50 @@ function CustomPlatformCard({ record, onSaved }) {
     setSimulationResults(null);
   };
 
+  // Fetch public HTML for the URL and populate sliders from the crawl result
+  const handleCrawlAndPopulate = async () => {
+    if (!record.website_url) {
+      toast({ title: "No URL set", description: "Add a URL to this platform to crawl it.", variant: "destructive" });
+      return;
+    }
+    setCrawling(true);
+    try {
+      const response = await base44.functions.invoke("crawlWebsite", {
+        url: record.website_url,
+        depth: 2,
+      });
+      const crawlResult = response.data;
+      const crawlerData = crawlResult?.crawlerData || crawlResult;
+      const detectedSignals = crawlResult?.detectedSignals || { aea: [], ais: [], spi: [], total: 0 };
+
+      const derived = mapCrawlerDataToCAS(crawlerData, detectedSignals);
+      const newValues = { ...derived, platform: "Website" };
+      setValues(newValues);
+      setSimulationResults(null);
+
+      // Parse and store metrics for display
+      const parsedMetrics = JSON.parse(derived.crawler_metrics);
+      setMetrics(parsedMetrics);
+
+      // Persist back to DB so next load auto-populates
+      await base44.entities.SocialPressureInput.update(record.id, {
+        ...newValues,
+        attention_pressure_index: calculateAPI(newValues),
+        crawler_metrics: derived.crawler_metrics,
+      });
+
+      toast({ title: "Site crawled", description: `${parsedMetrics.pages_crawled} pages · ${parsedMetrics.total_signals} signals detected. Sliders populated.` });
+    } catch (e) {
+      toast({ title: "Crawl failed", description: e.message, variant: "destructive" });
+    }
+    setCrawling(false);
+  };
+
   const handleRunSimulation = async () => {
+    // If URL exists but no crawl data yet, auto-crawl first
+    if (record.website_url && !metrics) {
+      await handleCrawlAndPopulate();
+    }
     setRunning(true);
     const results = runCASSimulation([values], 5);
     setSimulationResults(results);
@@ -112,6 +190,35 @@ function CustomPlatformCard({ record, onSaved }) {
           />
         </div>
       </div>
+
+      {/* Crawl button — fetch public HTML and populate sliders */}
+      {record.website_url && (
+        <Button
+          size="sm"
+          variant="outline"
+          className="w-full text-xs"
+          onClick={handleCrawlAndPopulate}
+          disabled={crawling || running}
+        >
+          {crawling ? <><Loader2 className="w-3 h-3 mr-1 animate-spin" /> Crawling site…</> : <><RefreshCw className="w-3 h-3 mr-1" /> Pull Data from Site</>}
+        </Button>
+      )}
+
+      {/* Crawler-derived metrics chips */}
+      {metrics && (
+        <div className="grid grid-cols-3 gap-2 text-center">
+          {[
+            { label: "Pages", value: metrics.pages_crawled },
+            { label: "Signals", value: metrics.total_signals },
+            { label: "AEA/AIS/SPI", value: `${metrics.aea_signals}/${metrics.ais_signals}/${metrics.spi_signals}` },
+          ].map(({ label, value }) => (
+            <div key={label} className="bg-white/60 dark:bg-slate-800/60 rounded-lg p-2">
+              <p className="text-xs text-slate-500 dark:text-slate-400">{label}</p>
+              <p className="text-sm font-bold text-slate-800 dark:text-slate-100">{value}</p>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Sliders */}
       <div className="space-y-3">
