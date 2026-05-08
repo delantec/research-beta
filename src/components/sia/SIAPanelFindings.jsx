@@ -8,9 +8,11 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
 import {
   Users, Flag, ShieldAlert, Wrench, ChevronDown, ChevronUp,
-  MinusCircle, CheckCircle2, AlertTriangle, FileText, Info
+  MinusCircle, CheckCircle2, AlertTriangle, FileText, Info,
+  Play, RefreshCw
 } from "lucide-react";
 import { AIO_TRIGGERS, DDIO_FLAGS, RSIO_FLAGS, AER_CATEGORIES } from "@/lib/siaRegistry";
 import { scoreSIAFlags, SEVERITY_LABELS, CONFIRM_THRESHOLD } from "@/lib/siaScoring";
@@ -167,8 +169,10 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, behavio
   const [aerMode, setAerMode] = useState(false);
   const [aerJustification, setAerJustification] = useState("");
   const [aerCategory, setAerCategory] = useState("");
+  const [hasRun, setHasRun] = useState(false);
+  const [isRunning, setIsRunning] = useState(false);
 
-  // Run the scoring algorithm whenever inputs change
+  // Scoring is computed on demand (manual run) or when inputs meaningfully change after a run
   const computeScoring = useCallback(() => {
     return scoreSIAFlags({
       platform,
@@ -180,15 +184,25 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, behavio
   }, [platform, apiScore, asmScore, behaviors, crawlerMetrics]);
 
   const [scoring, setScoring] = useState(() => computeScoring());
-  // scorerOverrides lets the scorer toggle flags on/off independently of the algorithm
   const [scorerOverrides, setScorerOverrides] = useState({});
 
-  // Re-run algorithm when scores change
-  useEffect(() => {
-    const newScoring = computeScoring();
-    setScoring(newScoring);
-    setScorerOverrides({}); // reset manual overrides on new data
+  const runAnalysis = useCallback(() => {
+    setIsRunning(true);
+    setTimeout(() => {
+      setScoring(computeScoring());
+      setScorerOverrides({});
+      setHasRun(true);
+      setOpen(true);
+      setIsRunning(false);
+    }, 400);
   }, [computeScoring]);
+
+  // If inputs change after a run, silently recompute but keep panel open
+  useEffect(() => {
+    if (!hasRun) return;
+    setScoring(computeScoring());
+    setScorerOverrides({});
+  }, [computeScoring, hasRun]);
 
   // Effective confirmed = algorithm result + scorer overrides
   const effectiveConfirmed = (flagId) => {
@@ -231,23 +245,62 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, behavio
   return (
     <div className="mt-3 border-t border-slate-200 dark:border-slate-700 pt-3">
       {/* Toggle header */}
-      <button
-        onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
-      >
-        <span className="flex items-center gap-1.5">
+      <div className="w-full flex items-center justify-between gap-2">
+        <button
+          onClick={() => hasRun && setOpen((v) => !v)}
+          className={`flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider transition-colors ${
+            hasRun
+              ? "text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer"
+              : "text-slate-400 dark:text-slate-500 cursor-default"
+          }`}
+        >
           <AlertTriangle className="w-3.5 h-3.5" />
           SIA Structured Findings
-          {confirmedCount > 0 && (
+          {hasRun && confirmedCount > 0 && (
             <Badge className="ml-1 bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 text-xs px-1.5 py-0">
               {confirmedCount} confirmed
             </Badge>
           )}
-        </span>
-        {open ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-      </button>
+        </button>
 
-      {open && (
+        <div className="flex items-center gap-1.5 flex-shrink-0">
+          {hasRun && (
+            <button
+              onClick={() => setOpen((v) => !v)}
+              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+            >
+              {open ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            </button>
+          )}
+          <Button
+            size="sm"
+            variant={hasRun ? "outline" : "default"}
+            onClick={runAnalysis}
+            disabled={isRunning}
+            className={`h-6 px-2 text-xs gap-1 ${
+              hasRun
+                ? "border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300"
+                : "bg-indigo-600 hover:bg-indigo-700 text-white border-0"
+            }`}
+          >
+            {isRunning ? (
+              <RefreshCw className="w-3 h-3 animate-spin" />
+            ) : hasRun ? (
+              <><RefreshCw className="w-3 h-3" /> Re-run</>
+            ) : (
+              <><Play className="w-3 h-3" /> Run SIA Analysis</>
+            )}
+          </Button>
+        </div>
+      </div>
+
+      {!hasRun && (
+        <p className="mt-2 text-xs text-slate-400 dark:text-slate-500 italic">
+          No SIA analysis run yet. Click "Run SIA Analysis" to score this platform.
+        </p>
+      )}
+
+      {hasRun && open && (
         <div className="mt-3 space-y-4">
           {/* Algorithm notice */}
           <div className="flex items-start gap-2 p-2 bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-700 rounded-lg">
