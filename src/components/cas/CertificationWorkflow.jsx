@@ -3,7 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { CheckCircle2, XCircle, Send, Loader2, ShieldCheck, AlertTriangle, Lock } from "lucide-react";
+import { CheckCircle2, XCircle, Send, Loader2, ShieldCheck, AlertTriangle, Lock, RotateCcw } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { getEligibleTier, getBlockedTiers } from "@/lib/casRules";
 import EthicsGate from "./EthicsGate";
@@ -22,6 +22,7 @@ export default function CertificationWorkflow({
     ethics_code: false,
   });
   const [authorityNotes, setAuthorityNotes] = useState(assessment.authority_notes || "");
+  const [returnedReason, setReturnedReason] = useState("");
   const [saving, setSaving] = useState(false);
   const { toast } = useToast();
 
@@ -37,7 +38,7 @@ export default function CertificationWorkflow({
   const eligibleTier = getEligibleTier(aeaTotal, aisTotal, spiTotal);
 
   const allEthicsChecked = Object.values(ethicsChecked).every(Boolean);
-  const canSubmit = isAssessor && isOwnAssessment && allScored && allEthicsChecked && eligibleTier && assessment.status === "scoring";
+  const canSubmit = isAssessor && isOwnAssessment && allScored && allEthicsChecked && eligibleTier && (assessment.status === "scoring" || assessment.status === "returned");
 
   const logAction = async (action, details) => {
     await base44.functions.invoke("logAction", {
@@ -64,6 +65,32 @@ export default function CertificationWorkflow({
         spi_total: spiTotal,
       });
       toast({ title: "Submitted for approval", description: "CAS Authority has been notified." });
+      onRefresh?.();
+    } catch (err) {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleReturnToAssessor = async () => {
+    if (!isAuthority || !returnedReason.trim()) return;
+    setSaving(true);
+    try {
+      await base44.entities.Assessment.update(assessment.id, {
+        status: "returned",
+        authority_notes: authorityNotes,
+        returned_reason: returnedReason,
+        returned_at: new Date().toISOString(),
+        authority_decision: "pending",
+      });
+      await logAction("returned_to_assessor", {
+        reason: returnedReason,
+        notes: authorityNotes,
+        admin_email: user.email,
+        timestamp: new Date().toISOString(),
+      });
+      toast({ title: "Assessment Returned", description: "The assessor has been notified to resubmit." });
       onRefresh?.();
     } catch (err) {
       toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -188,6 +215,28 @@ export default function CertificationWorkflow({
             Deny Certification
           </Button>
         </div>
+
+        {/* Return to Assessor */}
+        <div className="border-t border-slate-200 dark:border-slate-700 pt-4 space-y-2">
+          <Label className="text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1">
+            <RotateCcw className="w-3.5 h-3.5 text-indigo-500" /> Return to Assessor for Resubmission
+          </Label>
+          <Textarea
+            rows={2}
+            value={returnedReason}
+            onChange={(e) => setReturnedReason(e.target.value)}
+            placeholder="Explain what the assessor needs to address before resubmitting (required)…"
+          />
+          <Button
+            onClick={handleReturnToAssessor}
+            disabled={saving || !returnedReason.trim()}
+            variant="outline"
+            className="w-full border-indigo-300 text-indigo-700 hover:bg-indigo-50 dark:border-indigo-600 dark:text-indigo-300 dark:hover:bg-indigo-900/30"
+          >
+            {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <RotateCcw className="w-4 h-4 mr-2" />}
+            Return to Assessor
+          </Button>
+        </div>
       </div>
     );
   }
@@ -200,11 +249,42 @@ export default function CertificationWorkflow({
     );
   }
 
+  // ─── Status: Returned to assessor ──────────────────────────────────────────
+  if (assessment.status === "returned") {
+    if (isAuthority) {
+      return (
+        <div className="p-4 bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800 rounded-xl text-sm text-indigo-700 dark:text-indigo-300">
+          <div className="flex items-center gap-2 font-semibold mb-1"><RotateCcw className="w-4 h-4" /> Returned to Assessor</div>
+          <p className="text-xs opacity-80">Awaiting resubmission from the assigned assessor.</p>
+          {assessment.returned_reason && <p className="mt-2 text-xs italic">Reason given: "{assessment.returned_reason}"</p>}
+        </div>
+      );
+    }
+    if (isAssessor && isOwnAssessment) {
+      // Allow resubmission — fall through to submission flow below
+    } else {
+      return null;
+    }
+  }
+
   // ─── Assessor submission flow ───────────────────────────────────────────────
   if (!isAssessor || !isOwnAssessment) return null;
 
   return (
     <div className="space-y-6">
+      {/* Returned banner */}
+      {assessment.status === "returned" && (
+        <div className="p-4 bg-indigo-50 dark:bg-indigo-900/20 border-2 border-indigo-400 dark:border-indigo-600 rounded-xl space-y-1">
+          <div className="flex items-center gap-2 text-indigo-700 dark:text-indigo-300 font-bold text-sm">
+            <RotateCcw className="w-4 h-4" /> Assessment Returned — Action Required
+          </div>
+          {assessment.returned_reason && (
+            <p className="text-sm text-indigo-600 dark:text-indigo-400 italic">"{assessment.returned_reason}"</p>
+          )}
+          <p className="text-xs text-indigo-500 dark:text-indigo-400">Please address the above, then resubmit for Authority approval.</p>
+        </div>
+      )}
+
       {/* Rule check */}
       {!allScored && (
         <div className="flex items-center gap-2 p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-500 dark:text-slate-400">

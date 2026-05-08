@@ -62,6 +62,7 @@
         "in_review",
         "scoring",
         "pending_approval",
+        "returned",
         "certified",
         "denied",
         "suspended"
@@ -90,6 +91,14 @@
     "authority_notes": {
       "type": "string",
       "description": "Notes from CAS Authority on their decision"
+    },
+    "returned_reason": {
+      "type": "string",
+      "description": "Reason provided by Authority when returning assessment to assessor for resubmission"
+    },
+    "returned_at": {
+      "type": "string",
+      "description": "ISO timestamp when assessment was returned to assessor"
     },
     "certification_issued_at": {
       "type": "string",

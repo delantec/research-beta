@@ -6,6 +6,7 @@ const STATUS_CONFIG = {
   in_review:         { label: "In Review",         cls: "bg-indigo-100 text-indigo-700 border-indigo-200" },
   scoring:           { label: "Scoring",           cls: "bg-violet-100 text-violet-700 border-violet-200" },
   pending_approval:  { label: "Pending Approval",  cls: "bg-amber-100 text-amber-700 border-amber-200" },
+  returned:          { label: "Returned",          cls: "bg-indigo-100 text-indigo-700 border-indigo-200" },
   certified:         { label: "Certified",         cls: "bg-emerald-100 text-emerald-700 border-emerald-200" },
   denied:            { label: "Denied",            cls: "bg-red-100 text-red-700 border-red-200" },
   suspended:         { label: "Suspended",         cls: "bg-orange-100 text-orange-700 border-orange-200" },

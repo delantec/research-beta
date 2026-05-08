@@ -17,6 +17,7 @@ import {
   ScanSearch,
   BarChart2,
   ClipboardCheck,
+  RotateCcw,
 } from "lucide-react";
 import {
   Sidebar,
@@ -76,6 +77,7 @@ export default function Layout({ children, currentPageName }) {
     { title: "Algorithm Detection", url: "/algorithm-detection", icon: ScanSearch },
     { title: "SIA Dashboard", url: "/sia-dashboard", icon: BarChart2 },
     { title: "Approval Queue", url: "/approval-queue", icon: ClipboardCheck },
+    { title: "My Assessor Queue", url: "/assessor-queue", icon: RotateCcw },
   ];
 
   const isActive = (url) => location.pathname === url;
