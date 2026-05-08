@@ -173,7 +173,11 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, behavio
   const [scoring, setScoring] = useState(null);
   const [scorerOverrides, setScorerOverrides] = useState({});
 
-  const runAnalysis = useCallback(() => {
+  const runAnalysis = useCallback((e) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
     const result = scoreSIAFlags({
       platform,
       api: apiScore ?? 0,
@@ -257,21 +261,53 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, behavio
               {open ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
             </button>
           )}
-          <button
-            type="button"
-            onClick={runAnalysis}
-            className={`h-6 px-2 text-xs font-medium rounded-md transition-colors inline-flex items-center gap-1 ${
-              hasRun
-                ? "border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-                : "bg-indigo-600 hover:bg-indigo-700 text-white border-0"
-            }`}
+          <div
+            role="button"
+            tabIndex={0}
+            onMouseDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              runAnalysis(e);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                runAnalysis(e);
+              }
+            }}
+            style={{
+              height: '24px',
+              padding: '0 8px',
+              fontSize: '12px',
+              fontWeight: '500',
+              borderRadius: '6px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
+              border: hasRun ? '1px solid #cbd5e1' : '0',
+              backgroundColor: hasRun ? 'transparent' : '#4f46e5',
+              color: hasRun ? '#475569' : '#ffffff',
+              cursor: 'pointer',
+              transition: 'all 0.2s',
+              zIndex: 50,
+              position: 'relative',
+              userSelect: 'none',
+            }}
+            onMouseEnter={(e) => {
+              if (!hasRun) e.currentTarget.style.backgroundColor = '#4338ca';
+              else e.currentTarget.style.backgroundColor = '#f1f5f9';
+            }}
+            onMouseLeave={(e) => {
+              if (!hasRun) e.currentTarget.style.backgroundColor = '#4f46e5';
+              else e.currentTarget.style.backgroundColor = 'transparent';
+            }}
           >
             {hasRun ? (
               <><RefreshCw className="w-3 h-3" /> Re-run</>
             ) : (
               <><Play className="w-3 h-3" /> Run SIA Analysis</>
             )}
-          </button>
+          </div>
         </div>
       </div>
 
