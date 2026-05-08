@@ -350,16 +350,16 @@ async function buildCoverPage(builder) {
   doc.setFillColor(75, 95, 220);
   doc.rect(0, PAGE_H * 0.52, PAGE_W, 2.5, 'F');
 
-  // ── Logo — aspect-ratio correct, centered, max 55mm wide, max 25mm tall ──
+  // ── Logo — aspect-ratio correct, centered, fills page proportionally ──
   if (logoBase64 && logoDims) {
     try {
-      const maxW = 55;
-      const maxH = 25;
+      const maxW = 140;  // Most of the page width
+      const maxH = 80;   // Generous height for proportional fit
       let w = maxW;
       let h = w * (logoDims.height / logoDims.width);
       if (h > maxH) { h = maxH; w = h * (logoDims.width / logoDims.height); }
       const fmt = builder._logoFormat();
-      doc.addImage(logoBase64, fmt, PAGE_W / 2 - w / 2, 32, w, h, undefined, 'FAST');
+      doc.addImage(logoBase64, fmt, PAGE_W / 2 - w / 2, 20, w, h, undefined, 'FAST');
     } catch (_) {}
   } else {
     doc.setFont('helvetica', 'bold');

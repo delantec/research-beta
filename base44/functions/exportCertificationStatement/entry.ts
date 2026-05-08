@@ -20,6 +20,22 @@ Deno.serve(async (req) => {
     const contentW = pageW - margin * 2;
     let y = margin;
 
+    // Fetch and embed logo
+    let logoBase64 = null;
+    try {
+      const logoRes = await fetch('https://media.base44.com/images/public/69e7e05147c3ed137eb5a82b/1d5ff81a7_combinedlogo.png');
+      if (logoRes.ok) {
+        const buf = await logoRes.arrayBuffer();
+        const uint8 = new Uint8Array(buf);
+        let bin = '';
+        const CHUNK = 8192;
+        for (let i = 0; i < uint8.length; i += CHUNK) {
+          bin += String.fromCharCode(...uint8.subarray(i, i + CHUNK));
+        }
+        logoBase64 = btoa(bin);
+      }
+    } catch (_) { /* skip if logo fetch fails */ }
+
     const checkPage = (need = 12) => {
       if (y + need > pageH - margin) { doc.addPage(); y = margin; }
     };
@@ -32,14 +48,21 @@ Deno.serve(async (req) => {
       y += extraY;
     };
 
-    // ── COVER HEADER ────────────────────────────────────────────
+    // ── COVER HEADER WITH LOGO ────────────────────────────────────
     doc.setFillColor(30, 41, 80);
     doc.rect(0, 0, pageW, 38, 'F');
+
+    // Logo in header (proportional fit)
+    if (logoBase64) {
+      try {
+        doc.addImage(logoBase64, 'PNG', margin, 2, 12, 12, undefined, 'FAST');
+      } catch (_) { /* skip */ }
+    }
 
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(22);
     doc.setFont(undefined, 'bold');
-    doc.text('CAS Certification Statement', margin, 16);
+    doc.text('CAS Certification Statement', margin + 15, 16);
 
     doc.setFontSize(10);
     doc.setFont(undefined, 'normal');

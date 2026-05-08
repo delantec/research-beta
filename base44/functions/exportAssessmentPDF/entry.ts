@@ -15,12 +15,30 @@ Deno.serve(async (req) => {
     const assessment = await base44.entities.Assessment.get(assessmentId);
     const evidence = await base44.entities.Evidence.filter({ assessment_id: assessmentId });
     const scores = await base44.entities.Score.filter({ assessment_id: assessmentId });
+    const siaRecords = await base44.entities.SIARecord.filter({ assessment_id: assessmentId });
 
     const doc = new jsPDF();
     let y = 20;
+    const pageWidth = doc.internal.pageSize.width;
     const pageHeight = doc.internal.pageSize.height;
     const margin = 20;
-    const contentWidth = doc.internal.pageSize.width - 2 * margin;
+    const contentWidth = pageWidth - 2 * margin;
+
+    // Fetch and embed logo
+    let logoBase64 = null;
+    try {
+      const logoRes = await fetch('https://media.base44.com/images/public/69e7e05147c3ed137eb5a82b/1d5ff81a7_combinedlogo.png');
+      if (logoRes.ok) {
+        const buf = await logoRes.arrayBuffer();
+        const uint8 = new Uint8Array(buf);
+        let bin = '';
+        const CHUNK = 8192;
+        for (let i = 0; i < uint8.length; i += CHUNK) {
+          bin += String.fromCharCode(...uint8.subarray(i, i + CHUNK));
+        }
+        logoBase64 = btoa(bin);
+      }
+    } catch (_) { /* skip if logo fetch fails */ }
 
     const checkNewPage = (minHeight = 15) => {
       if (y + minHeight > pageHeight - margin) {
@@ -29,11 +47,21 @@ Deno.serve(async (req) => {
       }
     };
 
+    // Logo at top (fills page proportionally)
+    if (logoBase64) {
+      try {
+        const logoMaxHeight = 35;
+        const logoMaxWidth = contentWidth;
+        doc.addImage(logoBase64, 'PNG', margin, y, logoMaxWidth, logoMaxHeight, undefined, 'FAST');
+        y += logoMaxHeight + 5;
+      } catch (_) { /* skip */ }
+    }
+
     // Title
-    doc.setFontSize(20);
+    doc.setFontSize(18);
     doc.setFont(undefined, 'bold');
     doc.text('CAS Assessment Report', margin, y);
-    y += 12;
+    y += 10;
 
     // Organization and System Info
     doc.setFontSize(11);
@@ -124,6 +152,59 @@ Deno.serve(async (req) => {
         y += 6;
         doc.text(`Date: ${new Date(score.saved_at).toLocaleDateString()}`, margin + 5, y);
         y += 7;
+      });
+
+      y += 3;
+    }
+
+    // SIA Records Section
+    if (siaRecords.length > 0) {
+      checkNewPage(20);
+      doc.setFontSize(12);
+      doc.setFont(undefined, 'bold');
+      doc.text('Sociological Impact Assessment (SIA)', margin, y);
+      y += 8;
+
+      doc.setFontSize(10);
+      siaRecords.forEach((sia) => {
+        checkNewPage();
+        doc.setFont(undefined, 'bold');
+        doc.text(`SIA Mode: ${sia.mode === 'A_include' ? 'Include SIA' : 'Exempt SIA (AER)'}`, margin, y);
+        y += 7;
+        doc.setFont(undefined, 'normal');
+        doc.text(`Status: ${sia.status}`, margin + 5, y);
+        y += 6;
+        doc.text(`Assessor: ${sia.assessor_email}`, margin + 5, y);
+        y += 6;
+        doc.text(`Date: ${new Date(sia.updated_date || sia.created_date).toLocaleDateString()}`, margin + 5, y);
+        y += 7;
+
+        // Parse and display flags if present
+        try {
+          if (sia.aio_findings) {
+            const aioData = JSON.parse(sia.aio_findings);
+            if (Array.isArray(aioData) && aioData.length > 0) {
+              doc.text(`AIO Findings: ${aioData.length} identified`, margin + 8, y);
+              y += 6;
+            }
+          }
+          if (sia.ddio_flags) {
+            const ddioData = JSON.parse(sia.ddio_flags);
+            if (Array.isArray(ddioData) && ddioData.length > 0) {
+              doc.text(`DDIO Flags: ${ddioData.length} identified`, margin + 8, y);
+              y += 6;
+            }
+          }
+          if (sia.rsio_flags) {
+            const rsioData = JSON.parse(sia.rsio_flags);
+            if (Array.isArray(rsioData) && rsioData.length > 0) {
+              doc.text(`RSIO Flags: ${rsioData.length} identified`, margin + 8, y);
+              y += 6;
+            }
+          }
+        } catch (_) { /* skip parsing if JSON fails */ }
+
+        y += 3;
       });
 
       y += 3;
