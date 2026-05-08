@@ -15,7 +15,7 @@ const PLATFORM_ICONS = {
   Bluesky: "🦋",
 };
 
-export default function PlatformPressureCard({ platform, values, onChange, onSIAChange, asmScore }) {
+export default function PlatformPressureCard({ platform, values, onChange, onSIAChange, asmScore, asmBehaviors }) {
   const [siaFindings, setSIAFindings] = useState(null);
   const api = calculateAPI(values);
   const risk = API_RISK_LEVEL(api);
@@ -78,7 +78,13 @@ export default function PlatformPressureCard({ platform, values, onChange, onSIA
         ))}
       </div>
 
-      <SIAPanelFindings platform={platform} apiScore={api} asmScore={asmScore} onChange={handleSIAChange} />
+      <SIAPanelFindings
+        platform={platform}
+        apiScore={api}
+        asmScore={asmScore}
+        behaviors={asmBehaviors ?? []}
+        onChange={handleSIAChange}
+      />
     </div>
   );
 }

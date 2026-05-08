@@ -311,8 +311,14 @@ function CustomPlatformCard({ record, onSaved }) {
         );
       })()}
 
-      {/* SIA Findings — auto-populated from API + ASM scores */}
-      <SIAPanelFindings platform="Website" apiScore={api} asmScore={currentAsmScore} />
+      {/* SIA Findings — algorithmically scored from API, ASM, behaviors, and crawler signals */}
+      <SIAPanelFindings
+        platform="Website"
+        apiScore={api}
+        asmScore={currentAsmScore}
+        behaviors={lastSimCycle?.behaviors ?? []}
+        crawlerMetrics={metrics}
+      />
     </div>
   );
 }

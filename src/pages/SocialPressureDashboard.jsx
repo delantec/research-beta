@@ -218,6 +218,7 @@ export default function SocialPressureDashboard() {
                   values={platformValues[platform]}
                   onChange={(v) => handlePlatformChange(platform, v)}
                   asmScore={lastCycle?.asm_score}
+                  asmBehaviors={lastCycle?.behaviors ?? []}
                 />
               );
             })}

@@ -1,197 +1,83 @@
 /**
- * SIAPanelFindings — Reusable SIA structured findings block
- * Attaches to ANY platform panel (social media or website).
+ * SIAPanelFindings — SIA structured findings block
  *
- * Rules:
- * - Never modifies ASM or CAS scores
- * - Writes only to its own results object
- * - No demographic data collection, no ML inference
- * - All flags are rule-based and evidence-triggered only
- * - HPA must be complete before TRE fixes can generate
- * - AER exemptions must be documented — never silent
+ * Flags are scored by lib/siaScoring.js using API, ASM, behaviors, and
+ * crawler signal data. Scores drive auto-confirmation. Scorers can
+ * override any flag. HPA + TRE fix detail expand per confirmed flag.
  */
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Users, Flag, ShieldAlert, Wrench, ChevronDown, ChevronUp,
-  MinusCircle, CheckCircle2, AlertTriangle, FileText
+  MinusCircle, CheckCircle2, AlertTriangle, FileText, Info
 } from "lucide-react";
-import { AIO_TRIGGERS, DDIO_FLAGS, RSIO_FLAGS, AER_CATEGORIES, AER_SCOPES } from "@/lib/siaRegistry";
+import { AIO_TRIGGERS, DDIO_FLAGS, RSIO_FLAGS, AER_CATEGORIES } from "@/lib/siaRegistry";
+import { scoreSIAFlags, SEVERITY_LABELS, CONFIRM_THRESHOLD } from "@/lib/siaScoring";
 
-// ── Derive applicable flags from platform API score ──────────────────────────
-function deriveApplicableFlags(platform, apiScore) {
-  // DDIO flags — always potentially applicable to social/digital systems
-  const ddio = DDIO_FLAGS.filter(() => true);
-
-  // AIO flags — based on known platform demographics
-  const youthPlatforms = ["TikTok", "Instagram", "Threads", "Bluesky", "X"];
-  const olderPlatforms = ["Facebook", "YouTube", "Reddit"];
-  const allAgePlatforms = ["Website"];
-  let aioRelevantCohorts = ["working_age_adults", "young_adults"];
-  if (youthPlatforms.includes(platform)) aioRelevantCohorts = [...aioRelevantCohorts, "children", "adolescents"];
-  if (olderPlatforms.includes(platform)) aioRelevantCohorts = [...aioRelevantCohorts, "older_adults"];
-  if (allAgePlatforms.includes(platform)) aioRelevantCohorts = ["children", "adolescents", "working_age_adults", "young_adults", "older_adults"];
-
-  const aio = AIO_TRIGGERS.filter((t) => t.cohorts.some((c) => aioRelevantCohorts.includes(c)));
-
-  // RSIO — high API score raises structural risk
-  const rsio = apiScore >= 40 ? RSIO_FLAGS : RSIO_FLAGS.slice(0, 2);
-
-  return { aio, ddio, rsio };
-}
-
-// ── Auto-confirm flags based on scores ───────────────────────────────────────
-// Returns a map of { flagId: true } for flags that should be pre-confirmed
-function autoConfirmFlags(aio, ddio, rsio, apiScore, asmScore) {
-  const confirmed = {};
-
-  // AIO: confirm all relevant AIO flags when API > 40 (moderate pressure on age-vulnerable users)
-  if (apiScore >= 40) {
-    aio.forEach((f) => { confirmed[f.id] = true; });
-  } else if (apiScore >= 20) {
-    // Low pressure: only confirm first two AIO flags
-    aio.slice(0, 2).forEach((f) => { confirmed[f.id] = true; });
-  }
-
-  // DDIO: confirm structural/access flags when API > 30 (digital divide risk at any moderate pressure)
-  if (apiScore >= 30) {
-    ddio.forEach((f) => { confirmed[f.id] = true; });
-  } else if (apiScore >= 10) {
-    ddio.slice(0, 3).forEach((f) => { confirmed[f.id] = true; });
-  }
-
-  // RSIO: confirm when API > 50 or ASM score is low (< 40 = weak regulation = higher structural risk)
-  const asmLow = asmScore !== undefined && asmScore < 40;
-  if (apiScore >= 50 || asmLow) {
-    rsio.forEach((f) => { confirmed[f.id] = true; });
-  } else if (apiScore >= 30) {
-    rsio.slice(0, 2).forEach((f) => { confirmed[f.id] = true; });
-  }
-
-  return confirmed;
-}
-
-// ── TRE fix generator — rule-based, not ML ───────────────────────────────────
-function generateTREFixes(flag, domain) {
+// ── TRE fix generator — rule-based ───────────────────────────────────────────
+function generateTREFixes(flagId) {
   const fixes = {
-    "AIO-A1": {
-      l1: "Remove urgency language; replace punitive streak mechanics with positive encouragement.",
-      l2: "Implement grace periods and notification opt-outs for all social pressure features.",
-      l3: "Establish youth digital wellbeing governance review for all gamification releases.",
-    },
-    "AIO-A2": {
-      l1: "Add grace periods and recovery windows for all deadline-based interactions.",
-      l2: "Provide proxy and mediated access pathways for users with limited time autonomy.",
-      l3: "Mandate adult mediation options in product governance policy for under-18 users.",
-    },
-    "AIO-O1": {
-      l1: "Simplify interface density; implement progressive disclosure and state persistence.",
-      l2: "Provide guided task flows with contextual prompts and session memory.",
-      l3: "Commission accessibility audit for cognitive load across key user journeys.",
-    },
-    "AIO-O2": {
-      l1: "Extend session timeouts; add configurable timer warnings before auto-logout.",
-      l2: "Allow user-adjustable speed settings for confirmations and navigation.",
-      l3: "Adopt WCAG 2.2 timing-adjustable requirements across platform standards.",
-    },
-    "AIO-Y1": {
-      l1: "Add opt-out controls for after-hours alerts; build do-not-disturb scheduling.",
-      l2: "Enforce notification rate limits; provide clear disengagement pathways.",
-      l3: "Establish platform-level off-hours communication policies with enforcement mechanisms.",
-    },
-    "DD-1A": {
-      l1: "Provide offline-capable core functions or non-digital equivalents.",
-      l2: "Partner with community access points (libraries, kiosks) for offline access.",
-      l3: "Mandate digital equity review before deploying digital-only compliance workflows.",
-    },
-    "DD-1B": {
-      l1: "Implement a low-bandwidth/lite mode for all high-frequency content.",
-      l2: "Optimize asset delivery for rural and mobile network conditions.",
-      l3: "Set bandwidth efficiency standards in engineering governance policy.",
-    },
-    "DD-1C": {
-      l1: "Ensure full functionality on mobile, tablet, and desktop without app installation.",
-      l2: "Provide web-based fallback for all device-specific features.",
-      l3: "Include device accessibility in product launch approval checklist.",
-    },
-    "DD-2A": {
-      l1: "Add contextual tooltips, guided onboarding, and simplified task pathways.",
-      l2: "Provide in-platform help desk and human support escalation paths.",
-      l3: "Conduct regular digital literacy gap assessments with underserved user groups.",
-    },
-    "DD-2B": {
-      l1: "Rewrite key UI text at plain-language reading levels (Grade 8 or below).",
-      l2: "Provide multilingual support and translation for core functions.",
-      l3: "Adopt plain-language standards in content governance policy.",
-    },
-    "DD-2C": {
-      l1: "Implement session state persistence and visible progress indicators.",
-      l2: "Add save-and-resume capability for all multi-step processes.",
-      l3: "Set UX memory-load standards in design system governance.",
-    },
-    "DD-3A": {
-      l1: "Replace automatic penalties with human-reviewed escalation workflows.",
-      l2: "Add appeals pathways and mandatory grace periods before sanctions apply.",
-      l3: "Establish a penalty review board with appeals jurisdiction.",
-    },
-    "DD-3B": {
-      l1: "Design benefit realization pathways accessible without surplus resources.",
-      l2: "Provide resource-matched support options (e.g., assisted completion).",
-      l3: "Commission equity impact assessment before all major feature releases.",
-    },
-    "DD-3C": {
-      l1: "Isolate system failure consequences; prevent cascade to linked systems.",
-      l2: "Implement failure notification protocols and recovery bridging.",
-      l3: "Mandate inter-system impact review in governance before deployment.",
-    },
-    "RSIO-R1": {
-      l1: "Consolidate multi-step compliance into single, streamlined workflows.",
-      l2: "Assign case navigation support for users in high-bureaucratic-density contexts.",
-      l3: "Commission structural audit for over-representation of institutional burdens.",
-    },
-    "RSIO-R2": {
-      l1: "Balance monitoring functions with equally prominent assistance features.",
-      l2: "Add discretion and human override mechanisms to automated compliance tools.",
-      l3: "Establish independent oversight for surveillance-weighted algorithmic decisions.",
-    },
-    "RSIO-R3": {
-      l1: "Add in-person or human-assisted alternatives alongside digital channels.",
-      l2: "Partner with community organizations for localized access support.",
-      l3: "Mandate geographic and demographic access audits annually.",
-    },
-    "RSIO-R4": {
-      l1: "Replace automated penalty escalation with human-reviewed decision gates.",
-      l2: "Implement penalty caps and cross-system propagation controls.",
-      l3: "Establish independent penalty review authority with override powers.",
-    },
+    "AIO-A1": { l1: "Remove urgency language; replace punitive streak mechanics with positive encouragement.", l2: "Implement grace periods and notification opt-outs for all social pressure features.", l3: "Establish youth digital wellbeing governance review for all gamification releases." },
+    "AIO-A2": { l1: "Add grace periods and recovery windows for all deadline-based interactions.", l2: "Provide proxy and mediated access pathways for users with limited time autonomy.", l3: "Mandate adult mediation options in product governance policy for under-18 users." },
+    "AIO-O1": { l1: "Simplify interface density; implement progressive disclosure and state persistence.", l2: "Provide guided task flows with contextual prompts and session memory.", l3: "Commission accessibility audit for cognitive load across key user journeys." },
+    "AIO-O2": { l1: "Extend session timeouts; add configurable timer warnings before auto-logout.", l2: "Allow user-adjustable speed settings for confirmations and navigation.", l3: "Adopt WCAG 2.2 timing-adjustable requirements across platform standards." },
+    "AIO-Y1": { l1: "Add opt-out controls for after-hours alerts; build do-not-disturb scheduling.", l2: "Enforce notification rate limits; provide clear disengagement pathways.", l3: "Establish platform-level off-hours communication policies with enforcement mechanisms." },
+    "DD-1A":  { l1: "Provide offline-capable core functions or non-digital equivalents.", l2: "Partner with community access points (libraries, kiosks) for offline access.", l3: "Mandate digital equity review before deploying digital-only compliance workflows." },
+    "DD-1B":  { l1: "Implement a low-bandwidth/lite mode for all high-frequency content.", l2: "Optimize asset delivery for rural and mobile network conditions.", l3: "Set bandwidth efficiency standards in engineering governance policy." },
+    "DD-1C":  { l1: "Ensure full functionality on mobile, tablet, and desktop without app installation.", l2: "Provide web-based fallback for all device-specific features.", l3: "Include device accessibility in product launch approval checklist." },
+    "DD-2A":  { l1: "Add contextual tooltips, guided onboarding, and simplified task pathways.", l2: "Provide in-platform help desk and human support escalation paths.", l3: "Conduct regular digital literacy gap assessments with underserved user groups." },
+    "DD-2B":  { l1: "Rewrite key UI text at plain-language reading levels (Grade 8 or below).", l2: "Provide multilingual support and translation for core functions.", l3: "Adopt plain-language standards in content governance policy." },
+    "DD-2C":  { l1: "Implement session state persistence and visible progress indicators.", l2: "Add save-and-resume capability for all multi-step processes.", l3: "Set UX memory-load standards in design system governance." },
+    "DD-3A":  { l1: "Replace automatic penalties with human-reviewed escalation workflows.", l2: "Add appeals pathways and mandatory grace periods before sanctions apply.", l3: "Establish a penalty review board with appeals jurisdiction." },
+    "DD-3B":  { l1: "Design benefit realization pathways accessible without surplus resources.", l2: "Provide resource-matched support options (e.g., assisted completion).", l3: "Commission equity impact assessment before all major feature releases." },
+    "DD-3C":  { l1: "Isolate system failure consequences; prevent cascade to linked systems.", l2: "Implement failure notification protocols and recovery bridging.", l3: "Mandate inter-system impact review in governance before deployment." },
+    "RSIO-R1":{ l1: "Consolidate multi-step compliance into single, streamlined workflows.", l2: "Assign case navigation support for users in high-bureaucratic-density contexts.", l3: "Commission structural audit for over-representation of institutional burdens." },
+    "RSIO-R2":{ l1: "Balance monitoring functions with equally prominent assistance features.", l2: "Add discretion and human override mechanisms to automated compliance tools.", l3: "Establish independent oversight for surveillance-weighted algorithmic decisions." },
+    "RSIO-R3":{ l1: "Add in-person or human-assisted alternatives alongside digital channels.", l2: "Partner with community organizations for localized access support.", l3: "Mandate geographic and demographic access audits annually." },
+    "RSIO-R4":{ l1: "Replace automated penalty escalation with human-reviewed decision gates.", l2: "Implement penalty caps and cross-system propagation controls.", l3: "Establish independent penalty review authority with override powers." },
   };
-  return fixes[flag.id] || {
-    l1: "Review design for structural barriers and implement accessible alternatives.",
-    l2: "Provide human-mediated support pathways for affected user groups.",
-    l3: "Commission independent equity review and establish governance accountability.",
-  };
+  return fixes[flagId] || { l1: "Review design for structural barriers and implement accessible alternatives.", l2: "Provide human-mediated support pathways for affected user groups.", l3: "Commission independent equity review and establish governance accountability." };
 }
 
-// ── Sub-components ────────────────────────────────────────────────────────────
-function HarmCard({ flag, domain, confirmed, onToggle, showTRE }) {
-  const [open, setOpen] = useState(confirmed); // auto-open when pre-confirmed
-  const hpa = flag.hpa;
+// ── Score bar ─────────────────────────────────────────────────────────────────
+function ScoreBar({ score, severity }) {
+  const colors = {
+    critical: "bg-red-500",
+    high: "bg-orange-500",
+    moderate: "bg-yellow-500",
+    low: "bg-slate-400",
+  };
+  return (
+    <div className="flex items-center gap-2 flex-1">
+      <div className="flex-1 bg-slate-200 dark:bg-slate-700 rounded-full h-1.5">
+        <div
+          className={`h-1.5 rounded-full transition-all duration-500 ${colors[severity]}`}
+          style={{ width: `${score}%` }}
+        />
+      </div>
+      <span className={`text-xs font-bold min-w-[28px] text-right ${SEVERITY_LABELS[severity].color}`}>{score}</span>
+    </div>
+  );
+}
 
-  // When confirmed status changes from outside (auto-confirm), auto-open
+// ── HarmCard ──────────────────────────────────────────────────────────────────
+function HarmCard({ flag, domain, confirmed, score, severity, onToggle }) {
+  const [open, setOpen] = useState(confirmed && score >= CONFIRM_THRESHOLD);
+  const hpa = flag.hpa;
+  const tre = generateTREFixes(flag.id);
+
   useEffect(() => {
     if (confirmed) setOpen(true);
   }, [confirmed]);
-  const tre = showTRE ? generateTREFixes(flag, domain) : null;
 
   const domainColors = {
-    AIO: "border-violet-200 dark:border-violet-700 bg-violet-50 dark:bg-violet-900/20",
+    AIO:  "border-violet-200 dark:border-violet-700 bg-violet-50 dark:bg-violet-900/20",
     DDIO: "border-orange-200 dark:border-orange-700 bg-orange-50 dark:bg-orange-900/20",
     RSIO: "border-rose-200 dark:border-rose-700 bg-rose-50 dark:bg-rose-900/20",
   };
   const badgeColors = {
-    AIO: "bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300",
+    AIO:  "bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300",
     DDIO: "bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300",
     RSIO: "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300",
   };
@@ -199,45 +85,74 @@ function HarmCard({ flag, domain, confirmed, onToggle, showTRE }) {
   return (
     <div className={`border rounded-lg text-xs overflow-hidden ${domainColors[domain]}`}>
       <div className="flex items-center gap-2 p-2">
+        {/* Checkbox toggle */}
         <button
           onClick={() => onToggle(flag.id)}
           className={`w-4 h-4 rounded border-2 flex-shrink-0 transition-colors ${
-            confirmed
-              ? "bg-indigo-600 border-indigo-600"
-              : "border-slate-400 dark:border-slate-500"
+            confirmed ? "bg-indigo-600 border-indigo-600" : "border-slate-400 dark:border-slate-500"
           }`}
         >
           {confirmed && <CheckCircle2 className="w-3 h-3 text-white" />}
         </button>
-        <span className={`px-1.5 py-0.5 rounded font-mono font-bold text-xs flex-shrink-0 ${badgeColors[domain]}`}>{flag.id}</span>
-        <span className="font-semibold text-slate-700 dark:text-slate-200 flex-1 min-w-0 truncate">{flag.label}</span>
-        {confirmed && (
-          <button onClick={() => setOpen((v) => !v)} className="text-slate-400 hover:text-slate-600 flex-shrink-0">
-            {open ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-          </button>
-        )}
+
+        {/* Flag ID badge */}
+        <span className={`px-1.5 py-0.5 rounded font-mono font-bold text-xs flex-shrink-0 ${badgeColors[domain]}`}>
+          {flag.id}
+        </span>
+
+        {/* Label */}
+        <span className="font-semibold text-slate-700 dark:text-slate-200 flex-1 min-w-0 truncate">
+          {flag.label}
+        </span>
+
+        {/* Algorithmic score bar */}
+        <div className="w-24 flex-shrink-0">
+          <ScoreBar score={score} severity={severity} />
+        </div>
+
+        {/* Severity badge */}
+        <span className={`px-1.5 py-0.5 rounded text-xs font-semibold flex-shrink-0 ${SEVERITY_LABELS[severity].bg} ${SEVERITY_LABELS[severity].color}`}>
+          {SEVERITY_LABELS[severity].label}
+        </span>
+
+        {/* Expand toggle */}
+        <button
+          onClick={() => setOpen((v) => !v)}
+          className="text-slate-400 hover:text-slate-600 flex-shrink-0"
+        >
+          {open ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+        </button>
       </div>
 
-      {confirmed && open && (
+      {open && (
         <div className="px-3 pb-3 space-y-2 border-t border-current/10">
           {/* HPA */}
           {hpa && (
             <div className="mt-2 space-y-1">
-              <p className="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-xs">Harm Pathway (HPA)</p>
+              <p className="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-xs">Harm Pathway Analysis (HPA)</p>
               <p><span className="font-semibold">Design Feature:</span> {hpa.design_feature}</p>
               <p><span className="font-semibold">Structural Vulnerability:</span> {hpa.structural_vulnerability}</p>
               <p><span className="font-semibold">Likely Harm:</span> {hpa.likely_harm_outcome}</p>
             </div>
           )}
-          {/* TRE fixes — only shown when HPA is present */}
-          {tre && hpa && (
-            <div className="mt-2 space-y-1 border-t border-current/10 pt-2">
-              <p className="font-bold text-teal-600 dark:text-teal-400 uppercase tracking-wider text-xs flex items-center gap-1">
-                <Wrench className="w-3 h-3" /> TRE Remediation Fixes
+          {/* TRE Fixes */}
+          <div className="mt-2 space-y-1 border-t border-current/10 pt-2">
+            <p className="font-bold text-teal-600 dark:text-teal-400 uppercase tracking-wider text-xs flex items-center gap-1">
+              <Wrench className="w-3 h-3" /> TRE Remediation Fixes
+            </p>
+            <p><span className="font-semibold text-teal-700 dark:text-teal-300">L1 (Design):</span> {tre.l1}</p>
+            <p><span className="font-semibold text-blue-600 dark:text-blue-400">L2 (Structural):</span> {tre.l2}</p>
+            <p><span className="font-semibold text-purple-600 dark:text-purple-400">L3 (Governance):</span> {tre.l3}</p>
+          </div>
+          {/* Evidence questions for scorer guidance */}
+          {flag.evidence_questions && (
+            <div className="mt-2 pt-2 border-t border-current/10 space-y-1">
+              <p className="font-bold text-slate-400 uppercase tracking-wider text-xs flex items-center gap-1">
+                <Info className="w-3 h-3" /> Scorer Evidence Questions
               </p>
-              {tre.l1 && <p><span className="font-semibold text-teal-700 dark:text-teal-300">L1 (Design):</span> {tre.l1}</p>}
-              {tre.l2 && <p><span className="font-semibold text-blue-600 dark:text-blue-400">L2 (Structural):</span> {tre.l2}</p>}
-              {tre.l3 && <p><span className="font-semibold text-purple-600 dark:text-purple-400">L3 (Governance):</span> {tre.l3}</p>}
+              {flag.evidence_questions.map((q, i) => (
+                <p key={i} className="text-slate-500 dark:text-slate-400 italic">· {q}</p>
+              ))}
             </div>
           )}
         </div>
@@ -247,30 +162,49 @@ function HarmCard({ flag, domain, confirmed, onToggle, showTRE }) {
 }
 
 // ── Main exported component ───────────────────────────────────────────────────
-export default function SIAPanelFindings({ platform, apiScore, asmScore, onChange }) {
+export default function SIAPanelFindings({ platform, apiScore, asmScore, behaviors, crawlerMetrics, onChange }) {
   const [open, setOpen] = useState(true);
   const [aerMode, setAerMode] = useState(false);
   const [aerJustification, setAerJustification] = useState("");
   const [aerCategory, setAerCategory] = useState("");
 
-  const { aio, ddio, rsio } = deriveApplicableFlags(platform, apiScore);
+  // Run the scoring algorithm whenever inputs change
+  const computeScoring = useCallback(() => {
+    return scoreSIAFlags({
+      platform,
+      api: apiScore ?? 0,
+      asmScore,
+      behaviors: behaviors ?? [],
+      crawlerMetrics: crawlerMetrics ?? null,
+    });
+  }, [platform, apiScore, asmScore, behaviors, crawlerMetrics]);
 
-  // Auto-confirm flags based on current scores — re-runs whenever scores change
-  const [confirmedFlags, setConfirmedFlags] = useState(() =>
-    autoConfirmFlags(aio, ddio, rsio, apiScore ?? 0, asmScore)
-  );
+  const [scoring, setScoring] = useState(() => computeScoring());
+  // scorerOverrides lets the scorer toggle flags on/off independently of the algorithm
+  const [scorerOverrides, setScorerOverrides] = useState({});
 
+  // Re-run algorithm when scores change
   useEffect(() => {
-    const { aio: a, ddio: d, rsio: r } = deriveApplicableFlags(platform, apiScore ?? 0);
-    setConfirmedFlags(autoConfirmFlags(a, d, r, apiScore ?? 0, asmScore));
-  }, [apiScore, asmScore, platform]);
+    const newScoring = computeScoring();
+    setScoring(newScoring);
+    setScorerOverrides({}); // reset manual overrides on new data
+  }, [computeScoring]);
+
+  // Effective confirmed = algorithm result + scorer overrides
+  const effectiveConfirmed = (flagId) => {
+    if (flagId in scorerOverrides) return scorerOverrides[flagId];
+    return scoring.confirmed[flagId] ?? false;
+  };
 
   const toggleFlag = (id) => {
-    setConfirmedFlags((prev) => {
-      const next = { ...prev, [id]: !prev[id] };
-      // Bubble up to parent if provided
+    setScorerOverrides((prev) => {
+      const algoDefault = scoring.confirmed[id] ?? false;
+      const current = id in prev ? prev[id] : algoDefault;
+      const next = { ...prev, [id]: !current };
       onChange?.({
-        confirmed_flags: Object.keys(next).filter((k) => next[k]),
+        confirmed_flags: Object.keys(scoring.scores).filter((k) => (k in next ? next[k] : scoring.confirmed[k])),
+        scores: scoring.scores,
+        severity: scoring.severity,
         aer_mode: aerMode,
         aer_justification: aerJustification,
         aer_category: aerCategory,
@@ -279,7 +213,20 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, onChang
     });
   };
 
-  const confirmedCount = Object.values(confirmedFlags).filter(Boolean).length;
+  // Derive applicable flags (same logic as scoring engine)
+  const youthPlatforms = ["TikTok", "Instagram", "Threads", "Bluesky", "X"];
+  const olderPlatforms = ["Facebook", "YouTube"];
+  let aioRelevantCohorts = ["working_age_adults", "young_adults"];
+  if (youthPlatforms.includes(platform)) aioRelevantCohorts = [...aioRelevantCohorts, "children", "adolescents"];
+  if (olderPlatforms.includes(platform)) aioRelevantCohorts = [...aioRelevantCohorts, "older_adults"];
+  if (platform === "Website") aioRelevantCohorts = ["children", "adolescents", "working_age_adults", "young_adults", "older_adults"];
+
+  const aio = AIO_TRIGGERS.filter((t) => t.cohorts.some((c) => aioRelevantCohorts.includes(c)));
+  const ddio = DDIO_FLAGS;
+  const rsioApplicable = (apiScore ?? 0) >= 30 || (asmScore !== undefined && asmScore < 50);
+  const rsio = rsioApplicable ? RSIO_FLAGS : RSIO_FLAGS.slice(0, 2);
+
+  const confirmedCount = [...aio, ...ddio, ...rsio].filter((f) => effectiveConfirmed(f.id)).length;
 
   return (
     <div className="mt-3 border-t border-slate-200 dark:border-slate-700 pt-3">
@@ -292,7 +239,9 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, onChang
           <AlertTriangle className="w-3.5 h-3.5" />
           SIA Structured Findings
           {confirmedCount > 0 && (
-            <Badge className="ml-1 bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 text-xs px-1.5 py-0">{confirmedCount} confirmed</Badge>
+            <Badge className="ml-1 bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 text-xs px-1.5 py-0">
+              {confirmedCount} confirmed
+            </Badge>
           )}
         </span>
         {open ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -300,10 +249,14 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, onChang
 
       {open && (
         <div className="mt-3 space-y-4">
-          {/* Ethics notice */}
-          <p className="text-xs text-slate-400 dark:text-slate-500 italic">
-            Check each flag that is evidence-triggered for this platform. Checked flags expand the Harm Pathway (HPA) and TRE remediation fixes. SIA findings do not affect ASM or CAS scores.
-          </p>
+          {/* Algorithm notice */}
+          <div className="flex items-start gap-2 p-2 bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-700 rounded-lg">
+            <Info className="w-3.5 h-3.5 text-indigo-500 flex-shrink-0 mt-0.5" />
+            <p className="text-xs text-indigo-700 dark:text-indigo-300">
+              Flags are algorithmically scored using API pressure, ASM regulation quality, detected signals, and platform demographics.
+              Scores ≥ {CONFIRM_THRESHOLD} are auto-confirmed. <strong>Scorers can check or uncheck any flag.</strong>
+            </p>
+          </div>
 
           {/* AER exemption toggle */}
           <div className="flex items-center gap-2">
@@ -352,16 +305,19 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, onChang
                   <p className="text-xs font-bold text-violet-700 dark:text-violet-400 flex items-center gap-1">
                     <Users className="w-3 h-3" /> AIO — Age-Based Impact Triggers
                   </p>
-                  {aio.map((f) => (
-                    <HarmCard
-                      key={f.id}
-                      flag={f}
-                      domain="AIO"
-                      confirmed={!!confirmedFlags[f.id]}
-                      onToggle={toggleFlag}
-                      showTRE={!!confirmedFlags[f.id]}
-                    />
-                  ))}
+                  {aio
+                    .sort((a, b) => (scoring.scores[b.id] ?? 0) - (scoring.scores[a.id] ?? 0))
+                    .map((f) => (
+                      <HarmCard
+                        key={f.id}
+                        flag={f}
+                        domain="AIO"
+                        confirmed={effectiveConfirmed(f.id)}
+                        score={scoring.scores[f.id] ?? 0}
+                        severity={scoring.severity[f.id] ?? "low"}
+                        onToggle={toggleFlag}
+                      />
+                    ))}
                 </div>
               )}
 
@@ -371,16 +327,19 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, onChang
                   <p className="text-xs font-bold text-orange-700 dark:text-orange-400 flex items-center gap-1">
                     <Flag className="w-3 h-3" /> DDIO — Digital Divide Flags
                   </p>
-                  {ddio.map((f) => (
-                    <HarmCard
-                      key={f.id}
-                      flag={f}
-                      domain="DDIO"
-                      confirmed={!!confirmedFlags[f.id]}
-                      onToggle={toggleFlag}
-                      showTRE={!!confirmedFlags[f.id]}
-                    />
-                  ))}
+                  {ddio
+                    .sort((a, b) => (scoring.scores[b.id] ?? 0) - (scoring.scores[a.id] ?? 0))
+                    .map((f) => (
+                      <HarmCard
+                        key={f.id}
+                        flag={f}
+                        domain="DDIO"
+                        confirmed={effectiveConfirmed(f.id)}
+                        score={scoring.scores[f.id] ?? 0}
+                        severity={scoring.severity[f.id] ?? "low"}
+                        onToggle={toggleFlag}
+                      />
+                    ))}
                 </div>
               )}
 
@@ -390,16 +349,19 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, onChang
                   <p className="text-xs font-bold text-rose-700 dark:text-rose-400 flex items-center gap-1">
                     <ShieldAlert className="w-3 h-3" /> RSIO — Racialized Structural Risk Flags
                   </p>
-                  {rsio.map((f) => (
-                    <HarmCard
-                      key={f.id}
-                      flag={f}
-                      domain="RSIO"
-                      confirmed={!!confirmedFlags[f.id]}
-                      onToggle={toggleFlag}
-                      showTRE={!!confirmedFlags[f.id]}
-                    />
-                  ))}
+                  {rsio
+                    .sort((a, b) => (scoring.scores[b.id] ?? 0) - (scoring.scores[a.id] ?? 0))
+                    .map((f) => (
+                      <HarmCard
+                        key={f.id}
+                        flag={f}
+                        domain="RSIO"
+                        confirmed={effectiveConfirmed(f.id)}
+                        score={scoring.scores[f.id] ?? 0}
+                        severity={scoring.severity[f.id] ?? "low"}
+                        onToggle={toggleFlag}
+                      />
+                    ))}
                 </div>
               )}
             </>

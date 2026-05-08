@@ -156,7 +156,13 @@ export default function WebsitePressureCard({ record, onSimulationComplete, onSi
         )}
       </Button>
 
-      <SIAPanelFindings platform="Website" apiScore={api} asmScore={currentAsmScore} />
+      <SIAPanelFindings
+        platform="Website"
+        apiScore={api}
+        asmScore={currentAsmScore}
+        behaviors={lastSimCycle?.behaviors ?? []}
+        crawlerMetrics={metrics}
+      />
 
       {/* Inline simulation result summary */}
       {simulationResults && (() => {
