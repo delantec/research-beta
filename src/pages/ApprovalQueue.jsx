@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
   ClipboardCheck, ArrowRight, AlertCircle, Clock,
-  CheckCircle2, XCircle, Lock, User, RotateCcw, ChevronDown, ChevronUp, Loader2
+  CheckCircle2, XCircle, Lock, User, RotateCcw, ChevronDown, ChevronUp, Loader2, Columns2
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,13 +12,31 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import AssessmentStatusBadge from "@/components/cas/AssessmentStatusBadge";
+import AssessmentComparePanel from "@/components/cas/AssessmentComparePanel";
 import { useToast } from "@/components/ui/use-toast";
 
 export default function ApprovalQueue() {
   const [filter, setFilter] = useState("all");
-  const [expandedReturn, setExpandedReturn] = useState(null); // assessment id
-  const [returnTarget, setReturnTarget] = useState({});   // { [assessmentId]: { email, reason } }
+  const [expandedReturn, setExpandedReturn] = useState(null);
+  const [returnTarget, setReturnTarget] = useState({});
   const [returning, setReturning] = useState(null);
+  const [compareIds, setCompareIds] = useState({ left: null, right: null });
+  const [showCompare, setShowCompare] = useState(false);
+
+  const toggleCompare = (assessmentId) => {
+    setCompareIds((prev) => {
+      if (prev.left === assessmentId) return { ...prev, left: null };
+      if (prev.right === assessmentId) return { ...prev, right: null };
+      if (!prev.left) return { ...prev, left: assessmentId };
+      if (!prev.right) return { ...prev, right: assessmentId };
+      return { left: assessmentId, right: prev.right }; // replace left
+    });
+    setShowCompare(true);
+  };
+
+  const deselect = (side) => {
+    setCompareIds((prev) => ({ ...prev, [side]: null }));
+  };
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -86,16 +104,29 @@ export default function ApprovalQueue() {
       <div className="max-w-5xl mx-auto space-y-6">
 
         {/* Header */}
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-gradient-to-br from-amber-500 to-orange-600 rounded-xl flex items-center justify-center shadow-lg">
-            <ClipboardCheck className="w-5 h-5 text-white" />
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-gradient-to-br from-amber-500 to-orange-600 rounded-xl flex items-center justify-center shadow-lg">
+              <ClipboardCheck className="w-5 h-5 text-white" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Approval Queue</h1>
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                {totalPending} item{totalPending !== 1 ? "s" : ""} requiring Authority action
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Approval Queue</h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              {totalPending} item{totalPending !== 1 ? "s" : ""} requiring Authority action
-            </p>
-          </div>
+          {pendingAssessments.length >= 2 && (
+            <Button
+              variant={showCompare ? "default" : "outline"}
+              size="sm"
+              className={`gap-2 ${showCompare ? "bg-purple-600 hover:bg-purple-700 text-white" : "border-purple-300 text-purple-700 hover:bg-purple-50 dark:border-purple-600 dark:text-purple-300 dark:hover:bg-purple-900/30"}`}
+              onClick={() => setShowCompare((v) => !v)}
+            >
+              <Columns2 className="w-4 h-4" />
+              {showCompare ? "Hide Comparison" : "Compare Assessments"}
+            </Button>
+          )}
         </div>
 
         {/* Summary cards */}
@@ -124,8 +155,21 @@ export default function ApprovalQueue() {
           </Card>
         </div>
 
+        {/* Compare Panel */}
+        {showCompare && (
+          <AssessmentComparePanel
+            leftId={compareIds.left}
+            rightId={compareIds.right}
+            userMap={userMap}
+            onDeselect={(side) => {
+              deselect(side);
+              if (!compareIds.left && !compareIds.right) setShowCompare(false);
+            }}
+          />
+        )}
+
         {/* Filter tabs */}
-        <div className="flex gap-2">
+        <div className="flex gap-2 items-center">
           {[
             { key: "all", label: "All" },
             { key: "certification", label: "Certification Approvals" },
@@ -196,6 +240,18 @@ export default function ApprovalQueue() {
                               )}
                             </div>
                             <div className="flex gap-2 flex-shrink-0">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className={`gap-1 ${compareIds.left === a.id || compareIds.right === a.id
+                                  ? "border-purple-400 bg-purple-50 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300 dark:border-purple-600"
+                                  : "border-slate-300 text-slate-600 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
+                                }`}
+                                onClick={() => { toggleCompare(a.id); }}
+                              >
+                                <Columns2 className="w-3.5 h-3.5" />
+                                {compareIds.left === a.id || compareIds.right === a.id ? "Selected" : "Compare"}
+                              </Button>
                               <Button
                                 size="sm"
                                 variant="outline"
