@@ -72,8 +72,9 @@ export default function PlatformPressureCard({ platform, values, onChange, onSIA
               min={0}
               max={max}
               step={0.5}
-              onValueChange={(v) => handleChange(key, v)}
-              className="w-full"
+              onValueChange={() => {}}
+              disabled
+              className="w-full opacity-70 pointer-events-none"
             />
           </div>
         ))}
