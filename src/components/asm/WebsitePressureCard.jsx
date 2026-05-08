@@ -22,6 +22,9 @@ export default function WebsitePressureCard({ record, onSimulationComplete, onSi
   const [running, setRunning] = useState(false);
   const [cycles] = useState(5);
 
+  const lastSimCycle = simulationResults?.[0]?.cycles?.slice(-1)[0];
+  const currentAsmScore = lastSimCycle?.asm_score;
+
   const api = calculateAPI(values);
   const risk = API_RISK_LEVEL(api);
 
@@ -153,7 +156,7 @@ export default function WebsitePressureCard({ record, onSimulationComplete, onSi
         )}
       </Button>
 
-      <SIAPanelFindings platform="Website" apiScore={api} />
+      <SIAPanelFindings platform="Website" apiScore={api} asmScore={currentAsmScore} />
 
       {/* Inline simulation result summary */}
       {simulationResults && (() => {

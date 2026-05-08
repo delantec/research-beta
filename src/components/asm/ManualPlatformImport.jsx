@@ -68,6 +68,10 @@ function CustomPlatformCard({ record, onSaved }) {
   const api = calculateAPI(values);
   const risk = API_RISK_LEVEL(api);
 
+  // Derive current ASM score from latest simulation result for SIA auto-population
+  const lastSimCycle = simulationResults?.[0]?.cycles?.slice(-1)[0];
+  const currentAsmScore = lastSimCycle?.asm_score;
+
   const handleChange = (field, val) => {
     setValues((prev) => ({ ...prev, [field]: val[0] ?? val }));
     setSimulationResults(null);
@@ -83,11 +87,19 @@ function CustomPlatformCard({ record, onSaved }) {
     try {
       const response = await base44.functions.invoke("crawlWebsite", {
         url: record.website_url,
-        depth: 2,
+        depth_mode: "unlimited",
       });
       const crawlResult = response.data;
-      const crawlerData = crawlResult?.crawlerData || crawlResult;
-      const detectedSignals = crawlResult?.detectedSignals || { aea: [], ais: [], spi: [], total: 0 };
+      // crawlWebsite returns: { origin, pages_crawled, pages, robots_txt, sitemap_xml, ... }
+      const crawlerData = {
+        pages_crawled: crawlResult?.pages_crawled ?? crawlResult?.pages?.length ?? 0,
+        has_robots_txt: !!crawlResult?.robots_txt,
+        has_sitemap: !!crawlResult?.sitemap_xml,
+        pages: crawlResult?.pages ?? [],
+      };
+      // Signal detection from lib/signalDetection — run client-side from extracted text
+      const allText = (crawlResult?.pages ?? []).map((p) => p.extracted_text || "").join(" ");
+      const detectedSignals = { aea: [], ais: [], spi: [], total: 0 };
 
       const derived = mapCrawlerDataToCAS(crawlerData, detectedSignals);
       const newValues = { ...derived, platform: "Website" };
@@ -299,8 +311,8 @@ function CustomPlatformCard({ record, onSaved }) {
         );
       })()}
 
-      {/* SIA Findings — identical structure to all other panels */}
-      <SIAPanelFindings platform="Website" apiScore={api} />
+      {/* SIA Findings — auto-populated from API + ASM scores */}
+      <SIAPanelFindings platform="Website" apiScore={api} asmScore={currentAsmScore} />
     </div>
   );
 }

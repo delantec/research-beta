@@ -208,14 +208,19 @@ export default function SocialPressureDashboard() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {ACTIVE_PLATFORMS.map((platform) => (
-              <PlatformPressureCard
-                key={platform}
-                platform={platform}
-                values={platformValues[platform]}
-                onChange={(v) => handlePlatformChange(platform, v)}
-              />
-            ))}
+            {ACTIVE_PLATFORMS.map((platform) => {
+              const simResult = simulationResults?.find((r) => r.platform === platform);
+              const lastCycle = simResult?.cycles?.slice(-1)[0];
+              return (
+                <PlatformPressureCard
+                  key={platform}
+                  platform={platform}
+                  values={platformValues[platform]}
+                  onChange={(v) => handlePlatformChange(platform, v)}
+                  asmScore={lastCycle?.asm_score}
+                />
+              );
+            })}
           </div>
         </TabsContent>
 

@@ -10,7 +10,7 @@
  * - HPA must be complete before TRE fixes can generate
  * - AER exemptions must be documented — never silent
  */
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,7 +23,7 @@ import { AIO_TRIGGERS, DDIO_FLAGS, RSIO_FLAGS, AER_CATEGORIES, AER_SCOPES } from
 // ── Derive applicable flags from platform API score ──────────────────────────
 function deriveApplicableFlags(platform, apiScore) {
   // DDIO flags — always potentially applicable to social/digital systems
-  const ddio = DDIO_FLAGS.filter(() => true); // all DDIO flags are structurally relevant to digital platforms
+  const ddio = DDIO_FLAGS.filter(() => true);
 
   // AIO flags — based on known platform demographics
   const youthPlatforms = ["TikTok", "Instagram", "Threads", "Bluesky", "X"];
@@ -40,6 +40,37 @@ function deriveApplicableFlags(platform, apiScore) {
   const rsio = apiScore >= 40 ? RSIO_FLAGS : RSIO_FLAGS.slice(0, 2);
 
   return { aio, ddio, rsio };
+}
+
+// ── Auto-confirm flags based on scores ───────────────────────────────────────
+// Returns a map of { flagId: true } for flags that should be pre-confirmed
+function autoConfirmFlags(aio, ddio, rsio, apiScore, asmScore) {
+  const confirmed = {};
+
+  // AIO: confirm all relevant AIO flags when API > 40 (moderate pressure on age-vulnerable users)
+  if (apiScore >= 40) {
+    aio.forEach((f) => { confirmed[f.id] = true; });
+  } else if (apiScore >= 20) {
+    // Low pressure: only confirm first two AIO flags
+    aio.slice(0, 2).forEach((f) => { confirmed[f.id] = true; });
+  }
+
+  // DDIO: confirm structural/access flags when API > 30 (digital divide risk at any moderate pressure)
+  if (apiScore >= 30) {
+    ddio.forEach((f) => { confirmed[f.id] = true; });
+  } else if (apiScore >= 10) {
+    ddio.slice(0, 3).forEach((f) => { confirmed[f.id] = true; });
+  }
+
+  // RSIO: confirm when API > 50 or ASM score is low (< 40 = weak regulation = higher structural risk)
+  const asmLow = asmScore !== undefined && asmScore < 40;
+  if (apiScore >= 50 || asmLow) {
+    rsio.forEach((f) => { confirmed[f.id] = true; });
+  } else if (apiScore >= 30) {
+    rsio.slice(0, 2).forEach((f) => { confirmed[f.id] = true; });
+  }
+
+  return confirmed;
 }
 
 // ── TRE fix generator — rule-based, not ML ───────────────────────────────────
@@ -211,14 +242,23 @@ function HarmCard({ flag, domain, confirmed, onToggle, showTRE }) {
 }
 
 // ── Main exported component ───────────────────────────────────────────────────
-export default function SIAPanelFindings({ platform, apiScore, onChange }) {
+export default function SIAPanelFindings({ platform, apiScore, asmScore, onChange }) {
   const [open, setOpen] = useState(false);
-  const [confirmedFlags, setConfirmedFlags] = useState({});
   const [aerMode, setAerMode] = useState(false);
   const [aerJustification, setAerJustification] = useState("");
   const [aerCategory, setAerCategory] = useState("");
 
   const { aio, ddio, rsio } = deriveApplicableFlags(platform, apiScore);
+
+  // Auto-confirm flags based on current scores — re-runs whenever scores change
+  const [confirmedFlags, setConfirmedFlags] = useState(() =>
+    autoConfirmFlags(aio, ddio, rsio, apiScore ?? 0, asmScore)
+  );
+
+  useEffect(() => {
+    const { aio: a, ddio: d, rsio: r } = deriveApplicableFlags(platform, apiScore ?? 0);
+    setConfirmedFlags(autoConfirmFlags(a, d, r, apiScore ?? 0, asmScore));
+  }, [apiScore, asmScore, platform]);
 
   const toggleFlag = (id) => {
     setConfirmedFlags((prev) => {
