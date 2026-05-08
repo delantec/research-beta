@@ -15,7 +15,7 @@ import {
   Play, RefreshCw
 } from "lucide-react";
 import { AIO_TRIGGERS, DDIO_FLAGS, RSIO_FLAGS, AER_CATEGORIES } from "@/lib/siaRegistry";
-import { scoreSIAFlags, SEVERITY_LABELS, CONFIRM_THRESHOLD } from "@/lib/siaScoring";
+import { scoreSIAFlags, SEVERITY_LABELS, CONFIRM_THRESHOLD, SOCIAL_PLATFORMS } from "@/lib/siaScoring";
 
 // ── TRE fix generator — rule-based ───────────────────────────────────────────
 function generateTREFixes(flagId) {
@@ -213,7 +213,6 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, behavio
   };
 
   // Derive applicable flags (same logic as scoring engine)
-   const SOCIAL_PLATFORMS = ["TikTok", "Instagram", "Threads", "Bluesky", "X", "Reddit", "Twitch", "YouTube", "Facebook"];
    const olderPlatforms = ["Facebook", "YouTube", "Reddit", "Bluesky", "X"];
    let aioRelevantCohorts = ["working_age_adults", "young_adults"];
    if (SOCIAL_PLATFORMS.includes(platform)) aioRelevantCohorts = [...aioRelevantCohorts, "children", "adolescents"];

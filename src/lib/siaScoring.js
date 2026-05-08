@@ -20,7 +20,7 @@ import { AIO_TRIGGERS, DDIO_FLAGS, RSIO_FLAGS } from "@/lib/siaRegistry";
 export const CONFIRM_THRESHOLD = 40;
 
 // All social media platforms for consistent scoring across all flags
-const SOCIAL_PLATFORMS = ["TikTok", "Instagram", "Threads", "Bluesky", "X", "Reddit", "Twitch", "YouTube", "Facebook"];
+export const SOCIAL_PLATFORMS = ["TikTok", "Instagram", "Threads", "Bluesky", "X", "Reddit", "Twitch", "YouTube", "Facebook"];
 
 /**
  * Platform demographic profile — used to weight age-related flags.
