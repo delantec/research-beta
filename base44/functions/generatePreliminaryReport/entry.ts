@@ -1,3 +1,10 @@
+/**
+ * CAS API Architecture: ON-DEMAND ONLY
+ * - Triggered exclusively by assessor user action
+ * - Fetches all data in real time within the active assessment session
+ * - No background jobs, scheduled polling, or auto-refresh
+ * - Supports CAS point-in-time evaluation
+ */
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
 Deno.serve(async (req) => {

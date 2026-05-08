@@ -1,3 +1,10 @@
+/**
+ * CAS API Architecture: ON-DEMAND ONLY
+ * - Triggered exclusively by user action (manual crawl initiation)
+ * - Returns normalized data only — no raw HTML bulk storage
+ * - Result passed directly into the active assessment session
+ * - No background polling, scheduled refresh, or persistent raw response storage
+ */
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
 const MAX_PAGES = 200;
@@ -195,8 +202,6 @@ Deno.serve(async (req) => {
         url: currentUrl,
         status: res.status,
         depth,
-        html_snippet: html.slice(0, 5000),
-        full_html: html,
         extracted_text: extractedText,
         content_length: html.length,
       });

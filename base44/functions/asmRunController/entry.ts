@@ -88,7 +88,7 @@ Deno.serve(async (req) => {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
-    const { action, run_id, run_data, annotation } = await req.json();
+    const { action, run_id, run_data, annotation, signals: incomingSignals } = await req.json();
 
     // CREATE a new run
     if (action === "create") {
@@ -108,17 +108,9 @@ Deno.serve(async (req) => {
     if (!run) return Response.json({ error: "Run not found" }, { status: 404 });
 
     if (action === "start" || action === "resume") {
-      // Generate mock observable signals based on target category
-      const signals = {
-        content_frequency: 40 + Math.random() * 50,
-        amplification_factor: 3 + Math.random() * 7,
-        emotional_intensity: 3 + Math.random() * 7,
-        engagement_velocity: 3 + Math.random() * 7,
-        churn_rate: 1 + Math.random() * 5,
-        overload_events: Math.floor(Math.random() * 8),
-        feedback_depth: 2 + Math.random() * 6,
-        withdrawal_signals: Math.floor(Math.random() * 6),
-      };
+      // Signals must be provided by the scorer at the time of the run request.
+      // No synthetic or randomly generated data — CAS point-in-time evaluation only.
+      const signals = incomingSignals || (run.collected_signals ? JSON.parse(run.collected_signals) : {});
 
       const sensitivity = {};
       if (run.sensitivity_parameters) {

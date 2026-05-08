@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Globe, Loader2, CheckCircle2, FileText, Link2, AlertTriangle,
-  RefreshCw, ChevronDown, ChevronUp, Lock, Eye, EyeOff, Image, Code
+  RefreshCw, ChevronDown, ChevronUp, Lock, Eye, EyeOff
 } from "lucide-react";
 import { runSignalDetection } from "@/lib/signalDetection";
 import { useToast } from "@/components/ui/use-toast";
@@ -42,39 +42,18 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
   const [usernameField, setUsernameField] = useState('');
   const [passwordField, setPasswordField] = useState('');
 
-  // Page viewer
   const [expandedPage, setExpandedPage] = useState(null);
-  const [pageView, setPageView] = useState('text'); // 'text' | 'html'
 
+  // Data is stored inline as normalized JSON — parse directly, no remote fetch
   useEffect(() => {
     if (assessment.crawler_data) {
-      const loadData = async () => {
-        try {
-          if (assessment.crawler_data.startsWith('http')) {
-            const res = await fetch(assessment.crawler_data);
-            setCrawlerData(await res.json());
-          } else {
-            setCrawlerData(JSON.parse(assessment.crawler_data));
-          }
-        } catch { /* ignore */ }
-      };
-      loadData();
+      try { setCrawlerData(JSON.parse(assessment.crawler_data)); } catch { /* ignore */ }
     }
   }, [assessment.crawler_data]);
 
   useEffect(() => {
     if (assessment.detected_signals) {
-      const loadSignals = async () => {
-        try {
-          if (assessment.detected_signals.startsWith('http')) {
-            const res = await fetch(assessment.detected_signals);
-            setSignals(await res.json());
-          } else {
-            setSignals(JSON.parse(assessment.detected_signals));
-          }
-        } catch { /* ignore */ }
-      };
-      loadSignals();
+      try { setSignals(JSON.parse(assessment.detected_signals)); } catch { /* ignore */ }
     }
   }, [assessment.detected_signals]);
 
@@ -103,24 +82,28 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
 
       const detectedSignals = runSignalDetection(crawlResult.pages || []);
 
-      const crawlerDataJson = JSON.stringify({
+      // Normalize crawl result to internal schema — store only derived signals,
+      // no raw API responses. Supports CAS point-in-time evaluation.
+      const normalizedCrawlerData = {
         origin: crawlResult.origin,
         pages_crawled: crawlResult.pages_crawled,
         depth_mode: crawlResult.depth_mode,
         login_status: crawlResult.login_status,
         has_robots_txt: !!crawlResult.robots_txt,
         has_sitemap: !!crawlResult.sitemap_xml,
-        pages: crawlResult.pages,
-      });
-
-      const [crawlerRes, signalsRes] = await Promise.all([
-        base44.integrations.Core.UploadFile({ file: new File([crawlerDataJson], 'crawler_data.json', { type: 'application/json' }) }),
-        base44.integrations.Core.UploadFile({ file: new File([JSON.stringify(detectedSignals)], 'detected_signals.json', { type: 'application/json' }) }),
-      ]);
+        crawled_at: new Date().toISOString(),
+        pages: (crawlResult.pages || []).map(p => ({
+          url: p.url,
+          status: p.status,
+          depth: p.depth,
+          extracted_text: p.extracted_text,
+          content_length: p.content_length,
+        })),
+      };
 
       await base44.entities.Assessment.update(assessment.id, {
-        crawler_data: crawlerRes.file_url,
-        detected_signals: signalsRes.file_url,
+        crawler_data: JSON.stringify(normalizedCrawlerData),
+        detected_signals: JSON.stringify(detectedSignals),
       });
 
       const casParams = mapCrawlerDataToCAS(
@@ -305,27 +288,10 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
                 </button>
 
                 {expandedPage === i && (
-                  <div className="border-t border-slate-200 dark:border-slate-700">
-                    {/* View toggle */}
-                    <div className="flex gap-1 p-3 pb-0">
-                      <button
-                        onClick={() => setPageView('text')}
-                        className={`flex items-center gap-1 px-3 py-1.5 text-xs rounded-lg font-medium transition-colors ${pageView === 'text' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}`}
-                      >
-                        <FileText className="w-3 h-3" /> Extracted Text
-                      </button>
-                      <button
-                        onClick={() => setPageView('html')}
-                        className={`flex items-center gap-1 px-3 py-1.5 text-xs rounded-lg font-medium transition-colors ${pageView === 'html' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}`}
-                      >
-                        <Code className="w-3 h-3" /> HTML
-                      </button>
-                    </div>
-                    <div className="p-3">
-                      <pre className="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900 rounded-lg p-3 overflow-x-auto whitespace-pre-wrap break-all max-h-60">
-                        {pageView === 'html' ? (page.full_html || page.html_snippet || 'No HTML captured') : (page.extracted_text || 'No text extracted')}
-                      </pre>
-                    </div>
+                  <div className="border-t border-slate-200 dark:border-slate-700 p-3">
+                    <pre className="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900 rounded-lg p-3 overflow-x-auto whitespace-pre-wrap break-all max-h-60">
+                      {page.extracted_text || 'No text extracted'}
+                    </pre>
                   </div>
                 )}
               </div>

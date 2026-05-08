@@ -15,6 +15,14 @@
  *   R06 — Decision Consistency: same assessor yields identical score totals on ≥3 assessments
  */
 
+/**
+ * CAS API Architecture: ON-DEMAND ONLY
+ * - Triggered exclusively by admin user action in the Algorithm Detection dashboard
+ * - Reads audit data in real time; writes flags only for the current detection run
+ * - No background jobs, no scheduled polling, no auto-triggered detection
+ * - The entity automation (triggerAlgorithmDetectionOnAssessment) has been archived
+ *   to enforce this constraint — detection must be explicitly initiated by a user
+ */
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
 const RULE_VERSION = '1.0.0';
