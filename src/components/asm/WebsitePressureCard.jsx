@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Play, Globe, Loader2 } from "lucide-react";
 import { calculateAPI, API_RISK_LEVEL, ASM_REGULATION_LEVEL, BEHAVIOR_LABELS, runCASSimulation } from "@/lib/casASM";
 import { useToast } from "@/components/ui/use-toast";
+import SIAPanelFindings from "@/components/sia/SIAPanelFindings";
 
 export default function WebsitePressureCard({ record, onSimulationComplete, onSimulationResults }) {
   const { toast } = useToast();
@@ -151,6 +152,8 @@ export default function WebsitePressureCard({ record, onSimulationComplete, onSi
           <><Play className="w-4 h-4 mr-2" /> Run CAS Simulation</>
         )}
       </Button>
+
+      <SIAPanelFindings platform="Website" apiScore={api} />
 
       {/* Inline simulation result summary */}
       {simulationResults && (() => {

@@ -3,12 +3,13 @@ import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/use-toast";
-import { Play, Save, RotateCcw, Info, Globe } from "lucide-react";
+import { Play, Save, RotateCcw, Info, Globe, Plus } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import PlatformPressureCard from "@/components/asm/PlatformPressureCard";
 import ASMDiagnosticPanel from "@/components/asm/ASMDiagnosticPanel";
 import WebsitePressureCard from "@/components/asm/WebsitePressureCard";
 import WebsiteASMReport from "@/components/asm/WebsiteASMReport";
+import ManualPlatformImport, { CustomPlatformCard } from "@/components/asm/ManualPlatformImport";
 import { generateRandomPlatformValues, getZeroPlatformValues, calculateAPI, runCASSimulation } from "@/lib/casASM";
 
 const ACTIVE_PLATFORMS = ["X", "Instagram", "TikTok", "Reddit", "YouTube", "Facebook", "Threads", "Bluesky"];
@@ -24,12 +25,15 @@ export default function SocialPressureDashboard() {
   const [saving, setSaving] = useState(false);
   const [snapshotLabel, setSnapshotLabel] = useState("");
   const [websiteRecords, setWebsiteRecords] = useState([]);
+  const [customRecords, setCustomRecords] = useState([]);
   const [websiteSimResults, setWebsiteSimResults] = useState({}); // keyed by record.id
 
   const loadWebsiteRecords = async () => {
     try {
       const records = await base44.entities.SocialPressureInput.filter({ platform: "Website" });
-      setWebsiteRecords(records || []);
+      // Separate crawler-derived from manually imported (manual imports have snapshot_label="manual-import")
+      setWebsiteRecords((records || []).filter((r) => r.snapshot_label !== "manual-import"));
+      setCustomRecords((records || []).filter((r) => r.snapshot_label === "manual-import"));
     } catch (e) {
       console.error("Failed to load website records", e);
     }
@@ -151,6 +155,15 @@ export default function SocialPressureDashboard() {
               </span>
             )}
           </TabsTrigger>
+          <TabsTrigger value="custom">
+            <Plus className="w-3 h-3 mr-1" />
+            Custom Platforms
+            {customRecords.length > 0 && (
+              <span className="ml-1 bg-emerald-600 text-white text-xs rounded-full px-1.5 py-0.5 leading-none">
+                {customRecords.length}
+              </span>
+            )}
+          </TabsTrigger>
           <TabsTrigger value="diagnostics">ASM Diagnostics</TabsTrigger>
         </TabsList>
 
@@ -203,6 +216,26 @@ export default function SocialPressureDashboard() {
                 onChange={(v) => handlePlatformChange(platform, v)}
               />
             ))}
+          </div>
+        </TabsContent>
+
+        {/* Custom / manually imported platforms */}
+        <TabsContent value="custom" className="mt-4">
+          <div className="space-y-4">
+            <ManualPlatformImport onImported={loadWebsiteRecords} />
+            {customRecords.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-12 text-center text-slate-400 dark:text-slate-500">
+                <Plus className="w-10 h-10 mb-3 opacity-30" />
+                <p className="text-sm font-medium">No custom platforms yet.</p>
+                <p className="text-xs mt-1">Add any platform, portal, or website above to generate a full ASM + SIA panel.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                {customRecords.map((record) => (
+                  <CustomPlatformCard key={record.id} record={record} onSaved={loadWebsiteRecords} />
+                ))}
+              </div>
+            )}
           </div>
         </TabsContent>
 

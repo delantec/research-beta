@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useState } from "react";
 import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
 import { calculateAPI, API_RISK_LEVEL } from "@/lib/casASM";
+import SIAPanelFindings from "@/components/sia/SIAPanelFindings";
 
 const PLATFORM_ICONS = {
   X: "𝕏",
@@ -14,9 +15,15 @@ const PLATFORM_ICONS = {
   Bluesky: "🦋",
 };
 
-export default function PlatformPressureCard({ platform, values, onChange }) {
+export default function PlatformPressureCard({ platform, values, onChange, onSIAChange }) {
+  const [siaFindings, setSIAFindings] = useState(null);
   const api = calculateAPI(values);
   const risk = API_RISK_LEVEL(api);
+
+  const handleSIAChange = (findings) => {
+    setSIAFindings(findings);
+    onSIAChange?.({ platform, findings });
+  };
 
   const handleChange = (field, val) => onChange({ ...values, [field]: val[0] ?? val });
 
@@ -70,6 +77,8 @@ export default function PlatformPressureCard({ platform, values, onChange }) {
           </div>
         ))}
       </div>
+
+      <SIAPanelFindings platform={platform} apiScore={api} onChange={handleSIAChange} />
     </div>
   );
 }
