@@ -12,7 +12,7 @@ import WebsiteASMReport from "@/components/asm/WebsiteASMReport";
 import ManualPlatformImport, { CustomPlatformCard } from "@/components/asm/ManualPlatformImport";
 import { generateRandomPlatformValues, getZeroPlatformValues, calculateAPI, runCASSimulation } from "@/lib/casASM";
 
-const ACTIVE_PLATFORMS = ["X", "Instagram", "TikTok", "Reddit", "YouTube", "Facebook", "Threads", "Bluesky"];
+const ACTIVE_PLATFORMS = ["X", "Instagram", "TikTok", "Reddit", "YouTube", "Facebook", "Threads", "Bluesky", "Twitch"];
 
 const buildRandomState = () =>
   Object.fromEntries(ACTIVE_PLATFORMS.map((p) => [p, { ...generateRandomPlatformValues(p), platform: p }]));

@@ -28,9 +28,10 @@ const PLATFORM_PROFILES = {
   X:         { hasChildren: false, hasAdolescents: true,  hasOlderAdults: true,  isClosedEcosystem: false, highAlgo: true  },
   Threads:   { hasChildren: false, hasAdolescents: true,  hasOlderAdults: false, isClosedEcosystem: true,  highAlgo: true  },
   Bluesky:   { hasChildren: false, hasAdolescents: false, hasOlderAdults: false, isClosedEcosystem: false, highAlgo: false },
-  Reddit:    { hasChildren: false, hasAdolescents: true,  hasOlderAdults: false, isClosedEcosystem: false, highAlgo: false },
+  Reddit:    { hasChildren: false, hasAdolescents: true,  hasOlderAdults: true,  isClosedEcosystem: false, highAlgo: false },
   YouTube:   { hasChildren: true,  hasAdolescents: true,  hasOlderAdults: true,  isClosedEcosystem: true,  highAlgo: true  },
   Facebook:  { hasChildren: false, hasAdolescents: false, hasOlderAdults: true,  isClosedEcosystem: true,  highAlgo: true  },
+  Twitch:    { hasChildren: false, hasAdolescents: true,  hasOlderAdults: false, isClosedEcosystem: true,  highAlgo: true  },
   Website:   { hasChildren: true,  hasAdolescents: true,  hasOlderAdults: true,  isClosedEcosystem: false, highAlgo: false },
 };
 
@@ -113,8 +114,8 @@ function scoreAIOFlag(flagId, api, asmScore, behaviors, crawlerMetrics, platform
     }
     case "AIO-Y1": {
       // Always-On Norm — young adults, continuous alerts
-      // High for X, TikTok, Instagram, Threads
-      const platformRelevance = (platform === "X" || platform === "TikTok" || platform === "Instagram" || platform === "Threads") ? 1.0 : 0.4;
+      // High for X, TikTok, Instagram, Threads, Reddit, Twitch
+      const platformRelevance = (platform === "X" || platform === "TikTok" || platform === "Instagram" || platform === "Threads" || platform === "Reddit" || platform === "Twitch") ? 1.0 : 0.4;
       const algoBoost = profile.highAlgo ? 15 : 0;
       const feedbackBoost = behaviors?.includes("muting") ? 10 : 0; // muting = system IS too loud
       flagScore = (apiContrib + asmInverse + algoBoost + feedbackBoost) * platformRelevance;
@@ -161,7 +162,7 @@ function scoreDDIOFlag(flagId, api, asmScore, behaviors, crawlerMetrics, platfor
     }
     case "DD-1B": {
       // High-Bandwidth — video/real-time platforms
-      const videoPlatforms = ["YouTube", "TikTok", "Instagram"];
+      const videoPlatforms = ["YouTube", "TikTok", "Instagram", "Twitch"];
       const relevance = videoPlatforms.includes(platform) ? 1.0 : isWebOrPortal ? 0.5 : 0.3;
       const signalBoost = clamp(norm(aeaSignals, 20) * 0.2, 0, 20);
       flagScore = (apiContrib + asmInverse + signalBoost) * relevance;
@@ -253,7 +254,7 @@ function scoreRSIOFlag(flagId, api, asmScore, behaviors, crawlerMetrics, platfor
     case "RSIO-R2": {
       // Surveillance-Weighted — monitoring over assistance
       // Relevant for all platforms with algorithmic systems
-      const algoRelevance = (platform === "X" || platform === "TikTok" || platform === "Facebook" || platform === "Website") ? 1.0 : 0.6;
+      const algoRelevance = (platform === "X" || platform === "TikTok" || platform === "Facebook" || platform === "Reddit" || platform === "Twitch" || platform === "Website") ? 1.0 : 0.6;
       const aeaBoost = clamp(norm(aeaSignals, 20) * 0.15, 0, 15);
       flagScore = (apiContrib + asmInverse + spiContrib + withdrawal + pressureBoost + aeaBoost) * algoRelevance;
       break;
@@ -294,8 +295,8 @@ export function scoreSIAFlags({ platform, api = 0, asmScore, behaviors = [], cra
   const severity = {};
 
   // Derive applicable AIO flags for this platform
-  const youthPlatforms = ["TikTok", "Instagram", "Threads", "Bluesky", "X"];
-  const olderPlatforms = ["Facebook", "YouTube"];
+  const youthPlatforms = ["TikTok", "Instagram", "Threads", "Bluesky", "X", "Reddit", "Twitch"];
+  const olderPlatforms = ["Facebook", "YouTube", "Reddit"];
   let aioRelevantCohorts = ["working_age_adults", "young_adults"];
   if (youthPlatforms.includes(platform)) aioRelevantCohorts = [...aioRelevantCohorts, "children", "adolescents"];
   if (olderPlatforms.includes(platform)) aioRelevantCohorts = [...aioRelevantCohorts, "older_adults"];

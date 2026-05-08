@@ -13,6 +13,7 @@
         "Facebook",
         "Threads",
         "Bluesky",
+        "Twitch",
         "Website"
       ],
       "description": "Social media platform or website acting as external CAS subsystem"
