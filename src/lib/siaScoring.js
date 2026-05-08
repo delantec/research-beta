@@ -296,11 +296,12 @@ export function scoreSIAFlags({ platform, api = 0, asmScore, behaviors = [], cra
   const severity = {};
 
   // Derive applicable AIO flags for this platform
-   const olderPlatforms = ["Facebook", "YouTube", "Reddit", "Bluesky", "X"];
-   let aioRelevantCohorts = ["working_age_adults", "young_adults"];
-   if (SOCIAL_PLATFORMS.includes(platform)) aioRelevantCohorts = [...aioRelevantCohorts, "children", "adolescents"];
-   if (olderPlatforms.includes(platform)) aioRelevantCohorts = [...aioRelevantCohorts, "older_adults"];
-  if (platform === "Website") aioRelevantCohorts = ["children", "adolescents", "working_age_adults", "young_adults", "older_adults"];
+    const olderPlatforms = ["Facebook", "YouTube", "X"];
+    let aioRelevantCohorts = ["working_age_adults", "young_adults"];
+    if (SOCIAL_PLATFORMS.includes(platform)) aioRelevantCohorts = [...aioRelevantCohorts, "children", "adolescents"];
+    if (olderPlatforms.includes(platform)) aioRelevantCohorts = [...aioRelevantCohorts, "older_adults"];
+    if (platform === "Reddit") aioRelevantCohorts = [...aioRelevantCohorts, "adolescents", "older_adults"];
+   if (platform === "Website") aioRelevantCohorts = ["children", "adolescents", "working_age_adults", "young_adults", "older_adults"];
 
   const applicableAIO = AIO_TRIGGERS.filter((t) => t.cohorts.some((c) => aioRelevantCohorts.includes(c)));
 

@@ -213,10 +213,11 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, behavio
   };
 
   // Derive applicable flags (same logic as scoring engine)
-  const olderPlatforms = ["Facebook", "YouTube", "Reddit", "Bluesky", "X"];
+  const olderPlatforms = ["Facebook", "YouTube", "X"];
   let aioRelevantCohorts = ["working_age_adults", "young_adults"];
   if (SOCIAL_PLATFORMS.includes(platform)) aioRelevantCohorts = [...aioRelevantCohorts, "children", "adolescents"];
   if (olderPlatforms.includes(platform)) aioRelevantCohorts = [...aioRelevantCohorts, "older_adults"];
+  if (platform === "Reddit") aioRelevantCohorts = [...aioRelevantCohorts, "adolescents", "older_adults"];
   if (platform === "Website") aioRelevantCohorts = ["children", "adolescents", "working_age_adults", "young_adults", "older_adults"];
 
   const aio = AIO_TRIGGERS.filter((t) => t.cohorts.some((c) => aioRelevantCohorts.includes(c)));
