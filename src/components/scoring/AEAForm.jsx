@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -52,13 +52,18 @@ const ALL_QUESTIONS = DIMENSIONS.flatMap((dim, di) =>
 );
 
 export default function AEAForm({ assessmentId, assessorEmail, existingScore, onSaved }) {
-  const [scores, setScores] = useState(() => {
-    if (existingScore?.scores) {
-      return JSON.parse(existingScore.scores);
-    }
-    return Object.fromEntries(ALL_QUESTIONS.map((q) => [q.idx, null]));
-  });
+  const [scores, setScores] = useState(() =>
+    Object.fromEntries(ALL_QUESTIONS.map((q) => [q.idx, null]))
+  );
+  const initialized = useRef(false);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (existingScore?.scores && !initialized.current) {
+      initialized.current = true;
+      setScores(JSON.parse(existingScore.scores));
+    }
+  }, [existingScore]);
   const { toast } = useToast();
 
   const setScore = (idx, val) => setScores((s) => ({ ...s, [idx]: val }));

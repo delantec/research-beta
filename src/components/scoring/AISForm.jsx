@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,12 +24,20 @@ const QUESTIONS = [
 ];
 
 export default function AISForm({ assessmentId, assessorEmail, existingScore, onSaved }) {
-  const [scores, setScores] = useState(() => {
-    if (existingScore?.scores) return JSON.parse(existingScore.scores);
-    return Object.fromEntries(QUESTIONS.map((_, i) => [i, null]));
-  });
-  const [burdenGroup, setBurdenGroup] = useState(existingScore?.highest_burden_group || "");
+  const [scores, setScores] = useState(() =>
+    Object.fromEntries(QUESTIONS.map((_, i) => [i, null]))
+  );
+  const [burdenGroup, setBurdenGroup] = useState("");
+  const initialized = useRef(false);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (existingScore && !initialized.current) {
+      initialized.current = true;
+      if (existingScore.scores) setScores(JSON.parse(existingScore.scores));
+      if (existingScore.highest_burden_group) setBurdenGroup(existingScore.highest_burden_group);
+    }
+  }, [existingScore]);
   const { toast } = useToast();
 
   const setScore = (idx, val) => setScores((s) => ({ ...s, [idx]: val }));

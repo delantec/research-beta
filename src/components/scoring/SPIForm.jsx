@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,11 +25,18 @@ const ITEMS = [
 ];
 
 export default function SPIForm({ assessmentId, assessorEmail, existingScore, onSaved }) {
-  const [scores, setScores] = useState(() => {
-    if (existingScore?.scores) return JSON.parse(existingScore.scores);
-    return Object.fromEntries(ITEMS.map((_, i) => [i, null]));
-  });
+  const [scores, setScores] = useState(() =>
+    Object.fromEntries(ITEMS.map((_, i) => [i, null]))
+  );
+  const initialized = useRef(false);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (existingScore?.scores && !initialized.current) {
+      initialized.current = true;
+      setScores(JSON.parse(existingScore.scores));
+    }
+  }, [existingScore]);
   const { toast } = useToast();
 
   const setScore = (idx, val) => setScores((s) => ({ ...s, [idx]: val }));
