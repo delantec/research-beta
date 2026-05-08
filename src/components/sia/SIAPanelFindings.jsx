@@ -12,10 +12,11 @@ import { Button } from "@/components/ui/button";
 import {
   Users, Flag, ShieldAlert, Wrench, ChevronDown, ChevronUp,
   MinusCircle, CheckCircle2, AlertTriangle, FileText, Info,
-  Play, RefreshCw
+  Play, RefreshCw, Lock, ClipboardCheck
 } from "lucide-react";
 import { AIO_TRIGGERS, DDIO_FLAGS, RSIO_FLAGS, AER_CATEGORIES } from "@/lib/siaRegistry";
 import { scoreSIAFlags, SEVERITY_LABELS, CONFIRM_THRESHOLD, SOCIAL_PLATFORMS } from "@/lib/siaScoring";
+import { base44 } from "@/api/base44Client";
 
 // ── TRE fix generator — rule-based ───────────────────────────────────────────
 function generateTREFixes(flagId) {
@@ -164,7 +165,7 @@ function HarmCard({ flag, domain, confirmed, score, severity, onToggle }) {
 }
 
 // ── Main exported component ───────────────────────────────────────────────────
-export default function SIAPanelFindings({ platform, apiScore, asmScore, behaviors, crawlerMetrics, onChange }) {
+export default function SIAPanelFindings({ platform, apiScore, asmScore, behaviors, crawlerMetrics, assessmentId, onChange }) {
   const [open, setOpen] = useState(false);
   const [aerMode, setAerMode] = useState(false);
   const [aerJustification, setAerJustification] = useState("");
@@ -172,6 +173,8 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, behavio
   const [hasRun, setHasRun] = useState(false);
   const [scoring, setScoring] = useState(null);
   const [scorerOverrides, setScorerOverrides] = useState({});
+  const [aerHoldSubmitted, setAerHoldSubmitted] = useState(false);
+  const [aerHoldLoading, setAerHoldLoading] = useState(false);
 
   const runAnalysis = useCallback((e) => {
     if (e) {
@@ -214,6 +217,38 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, behavio
       });
       return next;
     });
+  };
+
+  // Detect if ALL scored flags are "low" severity → AER exemption required
+  const allFlagsLow = scoring
+    ? Object.values(scoring.severity).every((s) => s === "low")
+    : false;
+
+  // Submit AER hold for Authority manual review
+  const submitAERHold = async () => {
+    if (!aerJustification.trim() || !aerCategory) return;
+    setAerHoldLoading(true);
+    try {
+      const user = await base44.auth.me();
+      await base44.entities.SIARecord.create({
+        assessment_id: assessmentId ?? "unlinked",
+        assessor_email: user?.email ?? "unknown",
+        mode: "B_exempt",
+        aer_entries: JSON.stringify([{
+          platform,
+          category: aerCategory,
+          justification: aerJustification,
+          all_flags_low: true,
+          submitted_at: new Date().toISOString(),
+        }]),
+        status: "in_progress",
+      });
+      setAerHoldSubmitted(true);
+      onChange?.({ aer_hold: true, aer_category: aerCategory, aer_justification: aerJustification });
+    } catch (err) {
+      console.error("AER hold submission failed:", err);
+    }
+    setAerHoldLoading(false);
   };
 
   // Derive applicable flags (same logic as scoring engine)
@@ -327,25 +362,65 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, behavio
             </p>
           </div>
 
-          {/* AER exemption toggle */}
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setAerMode((v) => !v)}
-              className={`px-2 py-1 rounded text-xs font-semibold border transition-colors ${
-                aerMode
-                  ? "bg-amber-100 border-amber-400 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
-                  : "border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 hover:border-amber-400"
-              }`}
-            >
-              <MinusCircle className="w-3 h-3 inline mr-1" />
-              {aerMode ? "AER Exemption Active" : "Apply AER Exemption"}
-            </button>
-            {aerMode && (
-              <span className="text-xs text-amber-600 dark:text-amber-400">Document reason below — exemption must never be silent</span>
-            )}
-          </div>
+          {/* ALL-LOW banner — AER exemption mandatory */}
+          {allFlagsLow && !aerHoldSubmitted && (
+            <div className="flex items-start gap-2 p-3 bg-amber-50 dark:bg-amber-900/20 border-2 border-amber-400 dark:border-amber-600 rounded-lg">
+              <AlertTriangle className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
+              <div className="flex-1 space-y-2">
+                <p className="text-xs font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wide">
+                  AER Exemption Required
+                </p>
+                <p className="text-xs text-amber-700 dark:text-amber-400">
+                  All SIA flags scored <strong>Low</strong> for <strong>{platform}</strong>. An AER (Assessment Exemption Record) must be applied and this report will be held for mandatory Authority sign-off before the assessment can be completed.
+                </p>
+                <button
+                  onClick={() => { setAerMode(true); setOpen(true); }}
+                  className="px-3 py-1.5 rounded text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-white transition-colors"
+                >
+                  <MinusCircle className="w-3 h-3 inline mr-1" />
+                  Apply AER Exemption Now
+                </button>
+              </div>
+            </div>
+          )}
 
-          {aerMode && (
+          {/* AER hold confirmed state */}
+          {aerHoldSubmitted && (
+            <div className="flex items-start gap-2 p-3 bg-rose-50 dark:bg-rose-900/20 border-2 border-rose-400 dark:border-rose-600 rounded-lg">
+              <Lock className="w-4 h-4 text-rose-500 flex-shrink-0 mt-0.5" />
+              <div>
+                <p className="text-xs font-bold text-rose-700 dark:text-rose-300 uppercase tracking-wide">
+                  Assessment Held — Pending Authority Sign-Off
+                </p>
+                <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">
+                  This SIA report has been submitted under AER Mode B (Exempt). An Authority must manually review and sign off before this assessment can proceed to completion.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* AER exemption toggle (manual, always available) */}
+          {!allFlagsLow && (
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setAerMode((v) => !v)}
+                className={`px-2 py-1 rounded text-xs font-semibold border transition-colors ${
+                  aerMode
+                    ? "bg-amber-100 border-amber-400 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
+                    : "border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 hover:border-amber-400"
+                }`}
+              >
+                <MinusCircle className="w-3 h-3 inline mr-1" />
+                {aerMode ? "AER Exemption Active" : "Apply AER Exemption"}
+              </button>
+              {aerMode && (
+                <span className="text-xs text-amber-600 dark:text-amber-400">Document reason below — exemption must never be silent</span>
+              )}
+            </div>
+          )}
+
+          {/* AER form — shown when aerMode active (all-low mandatory or manual) */}
+          {aerMode && !aerHoldSubmitted && (
             <div className="space-y-2 p-2 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg">
               <select
                 value={aerCategory}
@@ -363,10 +438,20 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, behavio
                 onChange={(e) => setAerJustification(e.target.value)}
                 className="text-xs min-h-[60px]"
               />
+              {allFlagsLow && (
+                <button
+                  onClick={submitAERHold}
+                  disabled={aerHoldLoading || !aerJustification.trim() || !aerCategory}
+                  className="w-full py-1.5 rounded text-xs font-semibold bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white transition-colors flex items-center justify-center gap-1"
+                >
+                  <ClipboardCheck className="w-3 h-3" />
+                  {aerHoldLoading ? "Submitting…" : "Submit & Hold for Authority Review"}
+                </button>
+              )}
             </div>
           )}
 
-          {!aerMode && (
+          {!aerMode && !aerHoldSubmitted && (
             <>
               {/* AIO */}
               {aio.length > 0 && (
