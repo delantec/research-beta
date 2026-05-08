@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import {
   ShieldCheck, Microscope, Building2, Eye,
   ClipboardList, FileCheck2, Clock, AlertCircle,
-  ArrowRight, PlusCircle
+  ArrowRight, PlusCircle, RotateCcw
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -46,6 +46,7 @@ export default function CasDashboard() {
     pending: assessments.filter((a) => a.status === "pending_approval").length,
     certified: assessments.filter((a) => a.status === "certified").length,
     in_progress: assessments.filter((a) => ["in_review", "scoring"].includes(a.status)).length,
+    returned: assessments.filter((a) => a.status === "returned" && a.assessor_email === user?.email).length,
   };
 
   const recent = assessments.slice(0, 5);
@@ -103,25 +104,48 @@ export default function CasDashboard() {
           ))}
         </div>
 
-        {/* Role-specific callout */}
-        {canApprove(user.role) && stats.pending > 0 && (
-          <Card className="border-amber-200 bg-amber-50 shadow-md">
-            <CardContent className="flex items-center gap-4 p-5">
-              <AlertCircle className="w-6 h-6 text-amber-600 flex-shrink-0" />
-              <div className="flex-1">
-                <p className="font-semibold text-amber-800">
-                  {stats.pending} assessment{stats.pending > 1 ? "s" : ""} awaiting your approval
-                </p>
-                <p className="text-sm text-amber-600">Review and issue CAS certification decisions</p>
-              </div>
-              <Link to="/assessments">
-                <Button size="sm" className="bg-amber-600 hover:bg-amber-700 text-white">
-                  Review <ArrowRight className="w-4 h-4 ml-1" />
-                </Button>
-              </Link>
-            </CardContent>
-          </Card>
-        )}
+        {/* Alerts section */}
+        <div className="space-y-3">
+          {/* Authority alert: pending approvals */}
+          {canApprove(user.role) && stats.pending > 0 && (
+            <Card className="border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 shadow-md">
+              <CardContent className="flex items-center gap-4 p-5">
+                <AlertCircle className="w-6 h-6 text-amber-600 flex-shrink-0" />
+                <div className="flex-1">
+                  <p className="font-semibold text-amber-800 dark:text-amber-300">
+                    {stats.pending} assessment{stats.pending > 1 ? "s" : ""} waiting in your Approval Queue
+                  </p>
+                  <p className="text-sm text-amber-600 dark:text-amber-400">Review and issue CAS certification decisions</p>
+                </div>
+                <Link to="/approval-queue">
+                  <Button size="sm" className="bg-amber-600 hover:bg-amber-700 text-white">
+                    Go to Queue <ArrowRight className="w-4 h-4 ml-1" />
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Assessor alert: returned assessments */}
+          {user.role === "assessor" && stats.returned > 0 && (
+            <Card className="border-indigo-200 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-900/20 shadow-md">
+              <CardContent className="flex items-center gap-4 p-5">
+                <RotateCcw className="w-6 h-6 text-indigo-600 dark:text-indigo-400 flex-shrink-0" />
+                <div className="flex-1">
+                  <p className="font-semibold text-indigo-800 dark:text-indigo-300">
+                    {stats.returned} assessment{stats.returned > 1 ? "s" : ""} returned to you for resubmission
+                  </p>
+                  <p className="text-sm text-indigo-600 dark:text-indigo-400">The Authority has sent these back with feedback — please review and resubmit</p>
+                </div>
+                <Link to="/assessor-queue">
+                  <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700 text-white">
+                    View Queue <ArrowRight className="w-4 h-4 ml-1" />
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
+          )}
+        </div>
 
         {/* Recent Assessments */}
         <Card className="border-none shadow-xl">

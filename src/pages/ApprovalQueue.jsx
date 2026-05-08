@@ -1,18 +1,26 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
   ClipboardCheck, ArrowRight, AlertCircle, Clock,
-  CheckCircle2, XCircle, Lock, Filter
+  CheckCircle2, XCircle, Lock, User, RotateCcw, ChevronDown, ChevronUp, Loader2
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import AssessmentStatusBadge from "@/components/cas/AssessmentStatusBadge";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function ApprovalQueue() {
   const [filter, setFilter] = useState("all");
+  const [expandedReturn, setExpandedReturn] = useState(null); // assessment id
+  const [returnTarget, setReturnTarget] = useState({});   // { [assessmentId]: { email, reason } }
+  const [returning, setReturning] = useState(null);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const { data: assessments = [], isLoading: loadingAssessments } = useQuery({
     queryKey: ["approval-queue-assessments"],
@@ -24,7 +32,44 @@ export default function ApprovalQueue() {
     queryFn: () => base44.entities.SIARecord.filter({ mode: "B_exempt", status: "in_progress" }, "-created_date", 50),
   });
 
+  const { data: users = [] } = useQuery({
+    queryKey: ["all-users"],
+    queryFn: () => base44.entities.User.list(),
+  });
+
+  // Build a map of email → full_name for quick lookup
+  const userMap = Object.fromEntries(users.map((u) => [u.email, u.full_name || u.email]));
+  const assessorUsers = users.filter((u) => u.role === "assessor" || u.role === "user");
+
   const pendingAssessments = assessments.filter((a) => a.status === "pending_approval");
+
+  const handleReturn = async (assessmentId) => {
+    const { email, reason } = returnTarget[assessmentId] || {};
+    if (!email || !reason?.trim()) return;
+    setReturning(assessmentId);
+    try {
+      await base44.entities.Assessment.update(assessmentId, {
+        status: "returned",
+        returned_reason: reason,
+        returned_at: new Date().toISOString(),
+        assessor_email: email,
+        authority_decision: "pending",
+      });
+      await base44.functions.invoke("logAction", {
+        action: "returned_to_assessor",
+        entity_type: "Assessment",
+        entity_id: assessmentId,
+        details: JSON.stringify({ reason, assessor_email: email, timestamp: new Date().toISOString() }),
+      });
+      toast({ title: "Assessment Returned", description: `Returned to ${userMap[email] || email} for resubmission.` });
+      queryClient.invalidateQueries({ queryKey: ["approval-queue-assessments"] });
+      setExpandedReturn(null);
+    } catch (err) {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    } finally {
+      setReturning(null);
+    }
+  };
 
   // Enrich SIA holds with assessment info
   const siaHoldsEnriched = siaHolds.map((s) => {
@@ -122,36 +167,105 @@ export default function ApprovalQueue() {
                     </CardContent>
                   </Card>
                 ) : (
-                  pendingAssessments.map((a) => (
-                    <Card key={a.id} className="border border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-900/10 shadow-sm hover:shadow-md transition-shadow">
-                      <CardContent className="p-4">
-                        <div className="flex items-start justify-between gap-4">
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 mb-1">
-                              <AlertCircle className="w-4 h-4 text-amber-500 flex-shrink-0" />
-                              <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">
-                                {a.system_product_name}
+                  pendingAssessments.map((a) => {
+                    const isExpanded = expandedReturn === a.id;
+                    const target = returnTarget[a.id] || {};
+                    return (
+                      <Card key={a.id} className="border border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-900/10 shadow-sm hover:shadow-md transition-shadow">
+                        <CardContent className="p-4 space-y-3">
+                          <div className="flex items-start justify-between gap-4">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 mb-1">
+                                <AlertCircle className="w-4 h-4 text-amber-500 flex-shrink-0" />
+                                <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+                                  {a.system_product_name}
+                                </p>
+                                <AssessmentStatusBadge status={a.status} />
+                              </div>
+                              <p className="text-sm text-slate-500 dark:text-slate-400">
+                                {a.organization_name} · {a.assessment_type}
                               </p>
-                              <AssessmentStatusBadge status={a.status} />
+                              {a.assessor_email && (
+                                <p className="text-xs text-slate-400 dark:text-slate-500 mt-1 flex items-center gap-1">
+                                  <User className="w-3 h-3" />
+                                  Submitted by: <span className="font-semibold text-slate-600 dark:text-slate-300">{userMap[a.assessor_email] || a.assessor_email}</span>
+                                  {userMap[a.assessor_email] && userMap[a.assessor_email] !== a.assessor_email && (
+                                    <span className="text-slate-400">({a.assessor_email})</span>
+                                  )}
+                                </p>
+                              )}
                             </div>
-                            <p className="text-sm text-slate-500 dark:text-slate-400">
-                              {a.organization_name} · {a.assessment_type}
-                            </p>
-                            {a.assessor_email && (
-                              <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
-                                Assessor: {a.assessor_email}
-                              </p>
-                            )}
+                            <div className="flex gap-2 flex-shrink-0">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="border-indigo-300 text-indigo-700 hover:bg-indigo-50 dark:border-indigo-600 dark:text-indigo-300 dark:hover:bg-indigo-900/30 gap-1"
+                                onClick={() => setExpandedReturn(isExpanded ? null : a.id)}
+                              >
+                                <RotateCcw className="w-3.5 h-3.5" />
+                                Return
+                                {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                              </Button>
+                              <Link to={`/assessment/${a.id}`}>
+                                <Button size="sm" className="bg-amber-600 hover:bg-amber-700 text-white gap-1">
+                                  Review <ArrowRight className="w-3.5 h-3.5" />
+                                </Button>
+                              </Link>
+                            </div>
                           </div>
-                          <Link to={`/assessment/${a.id}`} className="flex-shrink-0">
-                            <Button size="sm" className="bg-amber-600 hover:bg-amber-700 text-white gap-1">
-                              Review <ArrowRight className="w-3.5 h-3.5" />
-                            </Button>
-                          </Link>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))
+
+                          {/* Inline Return Panel */}
+                          {isExpanded && (
+                            <div className="border-t border-amber-200 dark:border-amber-700 pt-3 space-y-3">
+                              <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wide flex items-center gap-1">
+                                <RotateCcw className="w-3.5 h-3.5 text-indigo-500" /> Return to Assessor
+                              </p>
+                              <div>
+                                <label className="text-xs text-slate-500 dark:text-slate-400 mb-1 block">Select Assessor to Return To</label>
+                                <Select
+                                  value={target.email || a.assessor_email || ""}
+                                  onValueChange={(val) => setReturnTarget((prev) => ({ ...prev, [a.id]: { ...prev[a.id], email: val } }))}
+                                >
+                                  <SelectTrigger className="h-8 text-sm">
+                                    <SelectValue placeholder="Select assessor…" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {users.length === 0 && (
+                                      <SelectItem value="_loading" disabled>Loading users…</SelectItem>
+                                    )}
+                                    {users.map((u) => (
+                                      <SelectItem key={u.email} value={u.email}>
+                                        {u.full_name || u.email} {u.full_name ? `(${u.email})` : ""}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              <div>
+                                <label className="text-xs text-slate-500 dark:text-slate-400 mb-1 block">Reason / Feedback (required)</label>
+                                <Textarea
+                                  rows={2}
+                                  placeholder="Explain what needs to be addressed before resubmission…"
+                                  value={target.reason || ""}
+                                  onChange={(e) => setReturnTarget((prev) => ({ ...prev, [a.id]: { ...prev[a.id], reason: e.target.value } }))}
+                                  className="text-sm"
+                                />
+                              </div>
+                              <Button
+                                size="sm"
+                                disabled={!target.email || !target.reason?.trim() || returning === a.id}
+                                onClick={() => handleReturn(a.id)}
+                                className="bg-indigo-600 hover:bg-indigo-700 text-white gap-1 w-full"
+                              >
+                                {returning === a.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
+                                Send Back to Assessor
+                              </Button>
+                            </div>
+                          )}
+                        </CardContent>
+                      </Card>
+                    );
+                  })
                 )}
               </section>
             )}
@@ -203,8 +317,9 @@ export default function ApprovalQueue() {
                                   "{aerEntry.justification}"
                                 </p>
                               )}
-                              <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
-                                Assessor: {s.assessor_email}
+                              <p className="text-xs text-slate-400 dark:text-slate-500 mt-1 flex items-center gap-1">
+                                <User className="w-3 h-3" />
+                                Assessor: <span className="font-semibold text-slate-600 dark:text-slate-300">{userMap[s.assessor_email] || s.assessor_email}</span>
                               </p>
                             </div>
                             {s._assessment && (
