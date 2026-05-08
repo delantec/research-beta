@@ -163,7 +163,7 @@ function HarmCard({ flag, domain, confirmed, score, severity, onToggle }) {
 
 // ── Main exported component ───────────────────────────────────────────────────
 export default function SIAPanelFindings({ platform, apiScore, asmScore, behaviors, crawlerMetrics, onChange }) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const [aerMode, setAerMode] = useState(false);
   const [aerJustification, setAerJustification] = useState("");
   const [aerCategory, setAerCategory] = useState("");
