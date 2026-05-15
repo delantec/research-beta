@@ -199,9 +199,43 @@ Deno.serve(async (req) => {
 
     // ── 4. CERTIFICATION ──
     addSectionHeader('4. CAS Certification');
+
+    // Calculate certification tier from scores
+    const aeaTotal = scores.find(s => s.form_type === 'AEA')?.total ?? null;
+    const aisTotal = scores.find(s => s.form_type === 'AIS')?.total ?? null;
+    const spiTotal = scores.find(s => s.form_type === 'SPI')?.total ?? null;
+
+    const TIERS = ["Bronze", "Silver", "Gold", "Platinum"];
+    const TIER_THRESHOLDS = {
+      Bronze:   { aea: 0,   ais: 0,  spi: 0  },
+      Silver:   { aea: 1.5, ais: 10, spi: 7  },
+      Gold:     { aea: 2.5, ais: 18, spi: 10 },
+      Platinum: { aea: 3.5, ais: 22, spi: 13 },
+    };
+    const blockedTiers = new Set();
+    if (aeaTotal !== null && aeaTotal > 3.5) { blockedTiers.add("Gold"); blockedTiers.add("Platinum"); }
+    if (aisTotal !== null && aisTotal > 25) { blockedTiers.add("Platinum"); }
+    if (spiTotal !== null && spiTotal < 7) { blockedTiers.add("Silver"); blockedTiers.add("Gold"); blockedTiers.add("Platinum"); }
+    let eligibleTier = null;
+    if (aeaTotal !== null && aisTotal !== null && spiTotal !== null) {
+      for (const tier of TIERS) {
+        if (blockedTiers.has(tier)) continue;
+        const t = TIER_THRESHOLDS[tier];
+        if (aeaTotal >= t.aea && aisTotal >= t.ais && spiTotal >= t.spi) eligibleTier = tier;
+      }
+    }
+
     addField('Status', assessment.status.replace(/_/g, ' ').toUpperCase());
     addField('Authority Decision', (assessment.authority_decision || 'N/A').toUpperCase());
     addField('License Status', (assessment.license_status || 'N/A').toUpperCase());
+    if (eligibleTier) {
+      checkNewPage();
+      doc.setFontSize(13); doc.setFont(undefined, 'bold');
+      doc.setTextColor(79, 70, 229);
+      doc.text(`CAS Certification Tier: ${eligibleTier.toUpperCase()}`, margin, y); y += 8;
+      doc.setTextColor(0, 0, 0);
+      if (aeaTotal !== null) { doc.setFontSize(9); doc.setFont(undefined, 'normal'); doc.text(`AEA Score: ${aeaTotal}  |  AIS Score: ${aisTotal}  |  SPI Score: ${spiTotal}`, margin + 5, y); y += 7; }
+    }
     if (assessment.certification_issued_at) {
       addField('Issued At', new Date(assessment.certification_issued_at).toLocaleDateString());
       const validUntil = new Date(new Date(assessment.certification_issued_at).setFullYear(new Date(assessment.certification_issued_at).getFullYear() + 2));
