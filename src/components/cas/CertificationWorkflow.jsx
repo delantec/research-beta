@@ -38,7 +38,7 @@ export default function CertificationWorkflow({
   const eligibleTier = getEligibleTier(aeaTotal, aisTotal, spiTotal);
 
   const allEthicsChecked = Object.values(ethicsChecked).every(Boolean);
-  const canSubmit = isAssessor && isOwnAssessment && allScored && allEthicsChecked && eligibleTier && (assessment.status === "scoring" || assessment.status === "returned");
+  const canSubmit = (isAssessor || isAuthority) && isOwnAssessment && allScored && allEthicsChecked && eligibleTier && (assessment.status === "scoring" || assessment.status === "returned");
 
   const logAction = async (action, details) => {
     await base44.functions.invoke("logAction", {
@@ -53,18 +53,37 @@ export default function CertificationWorkflow({
     if (!canSubmit) return;
     setSaving(true);
     try {
-      await base44.entities.Assessment.update(assessment.id, {
-        status: "pending_approval",
-        authority_decision: "pending",
-      });
-      await logAction("submitted_for_approval", {
-        organization: assessment.organization_name,
-        eligible_tier: eligibleTier,
-        aea_total: aeaTotal,
-        ais_total: aisTotal,
-        spi_total: spiTotal,
-      });
-      toast({ title: "Submitted for approval", description: "CAS Authority has been notified." });
+      // Admins are auto-approved immediately; non-admins go to pending_approval queue
+      if (isAuthority) {
+        await base44.entities.Assessment.update(assessment.id, {
+          status: "certified",
+          authority_decision: "approved",
+          license_status: "active",
+          certification_issued_at: new Date().toISOString(),
+        });
+        await logAction("auto_approved_certification", {
+          organization: assessment.organization_name,
+          eligible_tier: eligibleTier,
+          aea_total: aeaTotal,
+          ais_total: aisTotal,
+          spi_total: spiTotal,
+          reason: "Admin assessor — auto-approved",
+        });
+        toast({ title: "Certification Approved", description: "Auto-approved as admin assessor." });
+      } else {
+        await base44.entities.Assessment.update(assessment.id, {
+          status: "pending_approval",
+          authority_decision: "pending",
+        });
+        await logAction("submitted_for_approval", {
+          organization: assessment.organization_name,
+          eligible_tier: eligibleTier,
+          aea_total: aeaTotal,
+          ais_total: aisTotal,
+          spi_total: spiTotal,
+        });
+        toast({ title: "Submitted for approval", description: "CAS Authority has been notified." });
+      }
       onRefresh?.();
     } catch (err) {
       toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -267,8 +286,8 @@ export default function CertificationWorkflow({
     }
   }
 
-  // ─── Assessor submission flow ───────────────────────────────────────────────
-  if (!isAssessor || !isOwnAssessment) return null;
+  // ─── Assessor / Admin submission flow ──────────────────────────────────────
+  if ((!isAssessor && !isAuthority) || !isOwnAssessment) return null;
 
   return (
     <div className="space-y-6">
