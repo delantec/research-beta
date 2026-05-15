@@ -28,7 +28,9 @@ export default function CertificationWorkflow({
 
   const isAssessor = user?.role === "assessor";
   const isAuthority = user?.role === "admin";
-  const isOwnAssessment = assessment.assessor_email === user?.email;
+  // Admins own any assessment they created (assessor_email may not be set)
+  const isOwnAssessment = assessment.assessor_email === user?.email ||
+    (isAuthority && (!assessment.assessor_email || assessment.created_by === user?.email));
 
   const aeaTotal = aeaScore?.total ?? null;
   const aisTotal = aisScore?.total ?? null;
