@@ -132,102 +132,127 @@ CAS Scoring:
       ? new Date(new Date(assessment.certification_issued_at).setFullYear(new Date(assessment.certification_issued_at).getFullYear() + 2)).toLocaleDateString()
       : 'N/A';
 
-    const rawDocs = await base44.integrations.Core.InvokeLLM({
-      prompt: `You are a CAS (Cognitive Accessibility Standards) document generator. Generate comprehensive, professional documents that include ALL assessment data provided.
-
-Assessment Details:
-- Organization: ${assessment.organization_name}
-- System: ${assessment.system_product_name}
-- URL: ${assessment.primary_url}
-- Assessment Type: ${assessment.assessment_type}
-- System Type: ${assessment.system_type}
-- Status: ${assessment.status}
-- Authority Decision: ${assessment.authority_decision}
-- Certified: ${isCertified}
-- Certification Date: ${validFrom}
-- Validity Period: ${validFrom} to ${validUntil}
-- Assessor: ${assessment.assessor_email || 'N/A'}
-- Liaison: ${assessment.liaison_name} (${assessment.liaison_email})
-- Scope: ${assessment.scope_description}
-- Included: ${assessment.included_components}
-- Excluded: ${assessment.excluded_components}
-- Authority Notes: ${assessment.authority_notes || 'None'}
-
-${prelimSection}
+    const context = `
+Organization: ${assessment.organization_name}
+System: ${assessment.system_product_name} (${assessment.system_type})
+URL: ${assessment.primary_url}
+Assessment Type: ${assessment.assessment_type}
+Status: ${assessment.status} | Authority Decision: ${assessment.authority_decision}
+Certified: ${isCertified} | Certification Date: ${validFrom} | Valid Until: ${validUntil}
+Assessor: ${assessment.assessor_email || 'N/A'} | Liaison: ${assessment.liaison_name} (${assessment.liaison_email})
+Scope: ${assessment.scope_description}
+Included: ${assessment.included_components}
+Excluded: ${assessment.excluded_components}
+Authority Notes: ${assessment.authority_notes || 'None'}
 
 ${scoresSection}
-
 ${siaSection}
-
 ${asmSection}
+${prelimSection}`;
 
-Generate three comprehensive documents. Each document must incorporate ALL of the above data:
+    // Generate all three documents in parallel
+    const [complianceRaw, certRaw, roadmapRaw] = await Promise.all([
+      base44.integrations.Core.InvokeLLM({
+        model: 'gpt_5_4',
+        prompt: `You are a CAS (Cognitive Accessibility Standards) compliance expert. Generate a detailed CAS Compliance Report for the following assessment. Be specific, reference actual scores and findings. Do NOT use placeholders.
 
-1. CAS Compliance Report — include:
-   - Executive summary referencing preliminary findings, scores, and SIA results
-   - Detailed findings per domain (AEA, AIS, SPI) with actual scores
-   - Full SIA section summarizing AIO, DDIO, RSIO findings and TRE fixes
-   - ASM Scorer results if available
-   - Preliminary report key findings
-   - Scope limits, ethics disclaimer, validity
+${context}
 
-2. CAS Certification Statement — formal declaration (only if certified=true, otherwise note not yet issued). Include score summary and SIA status.
-
-3. CAS Improvement Roadmap — actionable recommendations organized by domain (AEA, AIS, SPI, SIA). Reference actual findings from scores, signals, and SIA flags.
-
-Be specific to this organization and system. Reference actual data points, not generic placeholders.`,
-      response_json_schema: {
-        type: 'object',
-        properties: {
-          compliance_report: {
-            type: 'object',
-            properties: {
-              title: { type: 'string' },
-              summary: { type: 'string' },
-              scope_limits: { type: 'string' },
-              findings: { type: 'string' },
-              preliminary_findings: { type: 'string' },
-              scores_summary: { type: 'string' },
-              sia_section: { type: 'string' },
-              asm_section: { type: 'string' },
-              ethics_disclaimer: { type: 'string' },
-              validity: { type: 'string' },
-            },
-          },
-          certification_statement: {
-            type: 'object',
-            properties: {
-              title: { type: 'string' },
-              body: { type: 'string' },
-              scope_limits: { type: 'string' },
-              ethics_disclaimer: { type: 'string' },
-              valid_from: { type: 'string' },
-              valid_until: { type: 'string' },
-            },
-          },
-          improvement_roadmap: {
-            type: 'object',
-            properties: {
-              title: { type: 'string' },
-              overview: { type: 'string' },
-              aea_recommendations: { type: 'array', items: { type: 'string' } },
-              ais_recommendations: { type: 'array', items: { type: 'string' } },
-              spi_recommendations: { type: 'array', items: { type: 'string' } },
-              sia_recommendations: { type: 'array', items: { type: 'string' } },
-              asm_recommendations: { type: 'array', items: { type: 'string' } },
-              ethics_disclaimer: { type: 'string' },
-              validity: { type: 'string' },
-            },
+Generate a comprehensive CAS Compliance Report with:
+- summary: 3-4 paragraph executive summary referencing the actual scores, preliminary findings, and SIA results
+- scope_limits: what was and wasn't assessed
+- findings: detailed findings per domain (AEA score=${aeaScore?.total ?? 'N/A'}, AIS score=${aisScore?.total ?? 'N/A'}, SPI score=${spiScore?.total ?? 'N/A'})
+- scores_summary: concise narrative of the AEA/AIS/SPI scores and what they mean
+- sia_section: narrative summarizing the SIA findings (AIO, DDIO, RSIO flags and TRE fixes)
+- asm_section: narrative of ASM Scorer results if available
+- preliminary_findings: key takeaways from the preliminary crawl/signal scan
+- ethics_disclaimer: standard CAS ethics disclaimer
+- validity: validity period statement`,
+        response_json_schema: {
+          type: 'object',
+          properties: {
+            title: { type: 'string' },
+            summary: { type: 'string' },
+            scope_limits: { type: 'string' },
+            findings: { type: 'string' },
+            preliminary_findings: { type: 'string' },
+            scores_summary: { type: 'string' },
+            sia_section: { type: 'string' },
+            asm_section: { type: 'string' },
+            ethics_disclaimer: { type: 'string' },
+            validity: { type: 'string' },
           },
         },
-      },
-    });
+      }),
+      base44.integrations.Core.InvokeLLM({
+        model: 'gpt_5_4',
+        prompt: `You are a CAS (Cognitive Accessibility Standards) certification authority. Generate a formal CAS Certification Statement for the following assessment.
 
-    // Normalize keys in case LLM returned different casing or aliases
+${context}
+
+${isCertified ? 'This assessment IS certified. Write a formal certification declaration.' : 'This assessment is NOT yet certified. Note that certification has not yet been issued.'}
+
+Generate a CAS Certification Statement with:
+- title: formal document title
+- body: full formal certification statement (2-3 paragraphs), referencing organization, system, scores, and validity period
+- scope_limits: what the certification covers
+- ethics_disclaimer: standard ethics disclaimer
+- valid_from: "${validFrom}"
+- valid_until: "${validUntil}"`,
+        response_json_schema: {
+          type: 'object',
+          properties: {
+            title: { type: 'string' },
+            body: { type: 'string' },
+            scope_limits: { type: 'string' },
+            ethics_disclaimer: { type: 'string' },
+            valid_from: { type: 'string' },
+            valid_until: { type: 'string' },
+          },
+        },
+      }),
+      base44.integrations.Core.InvokeLLM({
+        model: 'gpt_5_4',
+        prompt: `You are a CAS (Cognitive Accessibility Standards) improvement advisor. Generate a detailed, actionable CAS Improvement Roadmap for the following assessment. Each recommendation must be specific to this organization and reference actual findings.
+
+${context}
+
+Generate a CAS Improvement Roadmap with at least 3-5 specific recommendations per domain:
+- overview: 1-2 paragraph overview of the improvement priorities
+- aea_recommendations: array of specific actionable items for AEA (Attention Exposure Assessment, score=${aeaScore?.total ?? 'N/A'})
+- ais_recommendations: array of specific actionable items for AIS (Attention Inequity Score, score=${aisScore?.total ?? 'N/A'})
+- spi_recommendations: array of specific actionable items for SPI (Safeguard & Protection Index, score=${spiScore?.total ?? 'N/A'})
+- sia_recommendations: array of specific items based on SIA flags (AIO, DDIO, RSIO findings)
+- asm_recommendations: array of items for ASM Scorer improvements
+- ethics_disclaimer: standard ethics disclaimer
+- validity: validity statement`,
+        response_json_schema: {
+          type: 'object',
+          properties: {
+            title: { type: 'string' },
+            overview: { type: 'string' },
+            aea_recommendations: { type: 'array', items: { type: 'string' } },
+            ais_recommendations: { type: 'array', items: { type: 'string' } },
+            spi_recommendations: { type: 'array', items: { type: 'string' } },
+            sia_recommendations: { type: 'array', items: { type: 'string' } },
+            asm_recommendations: { type: 'array', items: { type: 'string' } },
+            ethics_disclaimer: { type: 'string' },
+            validity: { type: 'string' },
+          },
+        },
+      }),
+    ]);
+
+    const rawDocs = {
+      compliance_report: complianceRaw,
+      certification_statement: certRaw,
+      improvement_roadmap: roadmapRaw,
+    };
+
     const docs = {
-      compliance_report: rawDocs.compliance_report || rawDocs['CAS Compliance Report'] || {},
-      certification_statement: rawDocs.certification_statement || rawDocs['Certification Statement'] || {},
-      improvement_roadmap: rawDocs.improvement_roadmap || rawDocs['Improvement Roadmap'] || {},
+      compliance_report: rawDocs.compliance_report || {},
+      certification_statement: rawDocs.certification_statement || {},
+      improvement_roadmap: rawDocs.improvement_roadmap || {},
     };
 
     // Build raw data snapshot
