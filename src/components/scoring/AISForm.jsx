@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
-import { Save, Loader2, Info } from "lucide-react";
+import { Save, Loader2, Info, Sparkles } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 
 const QUESTIONS = [
@@ -30,6 +30,8 @@ export default function AISForm({ assessmentId, assessorEmail, existingScore, on
   const [burdenGroup, setBurdenGroup] = useState("");
   const initialized = useRef(false);
   const [saving, setSaving] = useState(false);
+  const [autoScoring, setAutoScoring] = useState(false);
+  const [autoRationale, setAutoRationale] = useState(null);
 
   useEffect(() => {
     if (existingScore && !initialized.current) {
@@ -41,6 +43,23 @@ export default function AISForm({ assessmentId, assessorEmail, existingScore, on
   const { toast } = useToast();
 
   const setScore = (idx, val) => setScores((s) => ({ ...s, [idx]: val }));
+
+  const handleAutoScore = async () => {
+    setAutoScoring(true);
+    setAutoRationale(null);
+    try {
+      const res = await base44.functions.invoke("autoScoreAssessment", { assessment_id: assessmentId, form_type: "AIS" });
+      const { scores: newScores, highest_burden_group, rationale } = res.data?.result || {};
+      if (newScores) setScores(newScores);
+      if (highest_burden_group) setBurdenGroup(highest_burden_group);
+      if (rationale) setAutoRationale(rationale);
+      toast({ title: "AIS Auto-Scored", description: "Review scores and save when ready." });
+    } catch (err) {
+      toast({ title: "Auto-score failed", description: err.message, variant: "destructive" });
+    } finally {
+      setAutoScoring(false);
+    }
+  };
 
   const allAnswered = QUESTIONS.every((_, i) => scores[i] !== null && scores[i] !== undefined);
   const total = allAnswered ? QUESTIONS.reduce((sum, _, i) => sum + scores[i], 0) : null;
@@ -82,6 +101,18 @@ export default function AISForm({ assessmentId, assessorEmail, existingScore, on
 
   return (
     <div className="space-y-6">
+      {/* AI Auto-Score Banner */}
+      <div className="flex items-start justify-between gap-3 p-3 bg-violet-50 dark:bg-violet-900/20 border border-violet-200 dark:border-violet-700 rounded-lg">
+        <div className="flex items-start gap-2 flex-1">
+          <Sparkles className="w-4 h-4 text-violet-600 dark:text-violet-400 mt-0.5 flex-shrink-0" />
+          <div className="text-sm text-violet-700 dark:text-violet-300">
+            {autoRationale ? <span><strong>AI Rationale:</strong> {autoRationale}</span> : <span><strong>Auto-Score:</strong> AI analyzes the system to complete all 12 AIS questions and identify the highest-burden group.</span>}
+          </div>
+        </div>
+        <Button size="sm" onClick={handleAutoScore} disabled={autoScoring} className="bg-violet-600 hover:bg-violet-700 text-white text-xs h-8 flex-shrink-0">
+          {autoScoring ? <><Loader2 className="w-3 h-3 animate-spin mr-1" />Scoring...</> : <><Sparkles className="w-3 h-3 mr-1" />Auto-Score</>}
+        </Button>
+      </div>
       <div className="flex items-start gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg text-sm text-blue-700 dark:text-blue-300">
         <Info className="w-4 h-4 mt-0.5 flex-shrink-0" />
         Score each question 0–5. Totals are calculated automatically. The platform does not interpret scores.

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
-import { Save, Loader2, Info } from "lucide-react";
+import { Save, Loader2, Info, Sparkles } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 
 const DIMENSIONS = [
@@ -57,6 +57,8 @@ export default function AEAForm({ assessmentId, assessorEmail, existingScore, on
   );
   const initialized = useRef(false);
   const [saving, setSaving] = useState(false);
+  const [autoScoring, setAutoScoring] = useState(false);
+  const [autoRationale, setAutoRationale] = useState(null);
 
   useEffect(() => {
     if (existingScore?.scores && !initialized.current) {
@@ -67,6 +69,22 @@ export default function AEAForm({ assessmentId, assessorEmail, existingScore, on
   const { toast } = useToast();
 
   const setScore = (idx, val) => setScores((s) => ({ ...s, [idx]: val }));
+
+  const handleAutoScore = async () => {
+    setAutoScoring(true);
+    setAutoRationale(null);
+    try {
+      const res = await base44.functions.invoke("autoScoreAssessment", { assessment_id: assessmentId, form_type: "AEA" });
+      const { scores: newScores, rationale } = res.data?.result || {};
+      if (newScores) setScores(newScores);
+      if (rationale) setAutoRationale(rationale);
+      toast({ title: "AEA Auto-Scored", description: "Review scores and save when ready." });
+    } catch (err) {
+      toast({ title: "Auto-score failed", description: err.message, variant: "destructive" });
+    } finally {
+      setAutoScoring(false);
+    }
+  };
 
   const dimAverages = DIMENSIONS.map((_, di) => {
     const qs = ALL_QUESTIONS.filter((q) => q.dim === di);
@@ -118,6 +136,18 @@ export default function AEAForm({ assessmentId, assessorEmail, existingScore, on
 
   return (
     <div className="space-y-6">
+      {/* AI Auto-Score Banner */}
+      <div className="flex items-start justify-between gap-3 p-3 bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-700 rounded-lg">
+        <div className="flex items-start gap-2 flex-1">
+          <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400 mt-0.5 flex-shrink-0" />
+          <div className="text-sm text-indigo-700 dark:text-indigo-300">
+            {autoRationale ? <span><strong>AI Rationale:</strong> {autoRationale}</span> : <span><strong>Auto-Score:</strong> AI analyzes the crawled system using the official ASM framework to complete all 16 questions.</span>}
+          </div>
+        </div>
+        <Button size="sm" onClick={handleAutoScore} disabled={autoScoring} className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs h-8 flex-shrink-0">
+          {autoScoring ? <><Loader2 className="w-3 h-3 animate-spin mr-1" />Scoring...</> : <><Sparkles className="w-3 h-3 mr-1" />Auto-Score</>}
+        </Button>
+      </div>
       {/* Notice */}
       <div className="flex items-start gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg text-sm text-blue-700 dark:text-blue-300">
         <Info className="w-4 h-4 mt-0.5 flex-shrink-0" />
