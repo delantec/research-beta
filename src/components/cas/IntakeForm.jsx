@@ -28,6 +28,8 @@ const INITIAL = {
   excluded_components: "",
   liaison_name: "",
   liaison_email: "",
+  institutional_email: "",
+  institutional_affiliation: "",
 };
 
 const REQUIRED = Object.keys(INITIAL);
@@ -39,7 +41,8 @@ export default function IntakeForm({ onSuccess }) {
 
   const set = (field, val) => setForm((f) => ({ ...f, [field]: val }));
 
-  const isComplete = REQUIRED.every((k) => form[k] && String(form[k]).trim().length > 0);
+  const isComplete = REQUIRED.every((k) => form[k] && String(form[k]).trim().length > 0) &&
+    (form.assessment_type !== "Research" || (form.institutional_email.trim() && form.institutional_affiliation.trim()));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -111,6 +114,17 @@ export default function IntakeForm({ onSuccess }) {
         <Field label="Institutional Liaison Email" required>
           <Input placeholder="email@organization.org" type="email" value={form.liaison_email} onChange={(e) => set("liaison_email", e.target.value)} />
         </Field>
+
+        {form.assessment_type === "Research" && (
+          <>
+            <Field label="Institutional Email" required>
+              <Input placeholder="researcher@institution.edu" type="email" value={form.institutional_email} onChange={(e) => set("institutional_email", e.target.value)} />
+            </Field>
+            <Field label="Institutional Affiliation" required>
+              <Input placeholder="e.g. University of Cambridge" value={form.institutional_affiliation} onChange={(e) => set("institutional_affiliation", e.target.value)} />
+            </Field>
+          </>
+        )}
       </div>
 
       <Field label="Scope Description" required>
