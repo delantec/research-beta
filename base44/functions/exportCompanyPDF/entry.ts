@@ -510,31 +510,23 @@ function buildSummaryPage(builder, assessments, runs, pressureRecords, exportCom
 
 // ─── CAS Assessments ─────────────────────────────────────────────────────────
 
-async function buildAssessmentSections(builder, assessments, base44SDK) {
+function buildAssessmentSections(builder, assessments, enrichments) {
   if (!assessments.length) return;
 
   builder.addPage('CAS Assessments');
   builder.registerSection('CAS Assessment Records', `${assessments.length} assessment(s)`);
-
   builder.sectionBanner('SECTION I — CAS Assessment Records', [50, 68, 185]);
   builder.spacer(4);
 
   for (let i = 0; i < assessments.length; i++) {
     const a = assessments[i];
-
-    let scores = [];
-    let evidence = [];
-    try { scores = await base44SDK.asServiceRole.entities.Score.filter({ assessment_id: a.id }); } catch (_) {}
-    try { evidence = await base44SDK.asServiceRole.entities.Evidence.filter({ assessment_id: a.id }); } catch (_) {}
+    const { scores, evidence, siaRecords, outputDocs, prelim, signals } = enrichments[i];
 
     builder.checkY(20, 'CAS Assessments');
-
-    builder.recordBanner(
-      `Assessment ${i + 1}: ${a.organization_name} — ${a.system_product_name}`,
-      [58, 74, 185]
-    );
+    builder.recordBanner(`Assessment ${i + 1}: ${a.organization_name} — ${a.system_product_name}`, [58, 74, 185]);
     builder.spacer(3);
 
+    // ── Basic Info ──
     builder.heading3('Organization & System Information');
     builder.labelValue('Organization', a.organization_name);
     builder.labelValue('System / Product', a.system_product_name);
@@ -557,42 +549,263 @@ async function buildAssessmentSections(builder, assessments, base44SDK) {
     if (a.excluded_components) builder.labelValue('Excluded Components', a.excluded_components);
     builder.spacer(3);
 
-    if (a.authority_notes) {
-      builder.calloutBox('CAS Authority Notes', a.authority_notes, [248, 245, 255], [110, 70, 190]);
+    if (a.authority_notes) builder.calloutBox('CAS Authority Notes', a.authority_notes, [248, 245, 255], [110, 70, 190]);
+
+    // ── Preliminary Report ──
+    if (prelim) {
+      builder.addPage('Preliminary Report');
+      builder.registerSection('Preliminary Assessment Report', a.organization_name);
+      builder.sectionBanner('Preliminary Assessment Report', [38, 90, 145]);
+      builder.spacer(3);
+      builder.labelValue('Generated', fmtDateTime(prelim.generated_at));
+      builder.labelValue('Pages Scanned', String(prelim.pages_scanned || '—'));
+      if (prelim.executive_summary) {
+        builder.heading3('Executive Summary');
+        builder.body(prelim.executive_summary, 3);
+        builder.spacer(2);
+      }
+      if (signals) {
+        const allSignals = [...(signals.aea || []), ...(signals.ais || []), ...(signals.spi || [])];
+        if (allSignals.length > 0) {
+          builder.heading3(`Detected Signals (${allSignals.length})`);
+          allSignals.forEach(s => {
+            builder.checkY(12, 'Preliminary Report');
+            builder.body(`[${s.cas_domain}] ${s.signal}`, 3, [50, 80, 160]);
+            if (s.description) builder.body(s.description, 8, [80, 88, 108]);
+            builder.spacer(1);
+          });
+        }
+      }
+      if (prelim.next_steps) { builder.heading3('Next Steps'); builder.body(prelim.next_steps, 3); }
+      builder.spacer(3);
     }
 
+    // ── Scoring ──
     if (scores.length > 0) {
-      builder.heading3('Scoring Records');
+      builder.addPage('CAS Scoring');
+      builder.registerSection('CAS Scoring — AEA / AIS / SPI', a.organization_name);
+      builder.sectionBanner('CAS Scoring — AEA / AIS / SPI', [70, 55, 180]);
+      builder.spacer(3);
       scores.forEach(sc => {
-        builder.checkY(14, 'CAS Assessments');
-        builder.labelValue('Form', sc.form_type);
-        builder.labelValue('Total Score', sc.total != null ? String(sc.total) : '—');
-        builder.labelValue('Assessed by', sc.assessor_email);
+        builder.checkY(14, 'CAS Scoring');
+        builder.heading3(`${sc.form_type} — Total Score: ${sc.total ?? '—'}`);
+        builder.labelValue('Assessor', sc.assessor_email);
         builder.labelValue('Date', fmtDate(sc.saved_at));
+        if (sc.highest_burden_group) builder.labelValue('Highest Burden Group', sc.highest_burden_group);
+        if (sc.dimension_averages) {
+          try {
+            const dims = JSON.parse(sc.dimension_averages);
+            Object.entries(dims).forEach(([k, v]) => builder.scoreBar(cap(k), v, 5));
+          } catch (_) {}
+        }
+        builder.spacer(3);
+      });
+      if (outputDocs?.compliance_report?.scores_summary) {
+        builder.heading3('Scores Narrative');
+        builder.body(outputDocs.compliance_report.scores_summary, 3);
+      }
+    }
+
+    // ── Certification ──
+    builder.addPage('Certification');
+    builder.registerSection('CAS Certification', a.organization_name);
+    builder.sectionBanner('CAS Certification', [30, 120, 80]);
+    builder.spacer(3);
+    builder.labelValue('Status', cap(a.status));
+    builder.labelValue('Authority Decision', cap(a.authority_decision));
+    builder.labelValue('License Status', cap(a.license_status));
+    if (a.certification_issued_at) {
+      builder.labelValue('Issued At', fmtDate(a.certification_issued_at));
+      const validUntil = new Date(new Date(a.certification_issued_at).setFullYear(new Date(a.certification_issued_at).getFullYear() + 2));
+      builder.labelValue('Valid Until', validUntil.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }));
+    }
+    if (a.authority_notes) { builder.heading3('Authority Notes'); builder.body(a.authority_notes, 3); }
+    if (outputDocs?.certification_statement?.body) {
+      builder.heading3('Formal Certification Statement');
+      builder.body(outputDocs.certification_statement.body, 3);
+    }
+    builder.spacer(3);
+
+    // ── SIA ──
+    if (siaRecords.length > 0) {
+      builder.addPage('SIA Report');
+      builder.registerSection('Sociological Impact Assessment (SIA)', a.organization_name);
+      builder.sectionBanner('Sociological Impact Assessment (SIA)', [140, 50, 120]);
+      builder.spacer(3);
+
+      siaRecords.forEach(sia => {
+        builder.labelValue('Mode', sia.mode === 'A_include' ? 'Mode A — Include SIA' : 'Mode B — Exempt SIA');
+        builder.labelValue('Status', cap(sia.status));
+        builder.labelValue('Assessor', sia.assessor_email);
+        if (sia.completed_at) builder.labelValue('Finalized', fmtDate(sia.completed_at));
+        builder.spacer(3);
+
+        try {
+          if (sia.aer_entries) {
+            const aer = JSON.parse(sia.aer_entries);
+            if (aer.length > 0) {
+              builder.heading3(`AER Exemption Records (${aer.length})`);
+              aer.forEach(e => {
+                builder.checkY(10, 'SIA Report');
+                builder.body(`${e.scope} — Category ${e.category}`, 3, [120, 60, 160]);
+                if (e.justification) builder.body(e.justification, 8);
+                builder.spacer(1);
+              });
+            }
+          }
+
+          if (sia.aio_findings) {
+            const aio = JSON.parse(sia.aio_findings);
+            const triggers = aio?.triggers || [];
+            if (triggers.length > 0) {
+              builder.heading3(`AIO — Age-Indexed Impact Triggers (${triggers.length})`);
+              if (aio.primary_cohort) builder.labelValue('Primary Cohort', aio.primary_cohort);
+              triggers.forEach(t => {
+                builder.checkY(18, 'SIA Report');
+                builder.body(`[${t.id || t.trigger_id}] ${t.label || ''}`, 3, [60, 80, 180]);
+                if (t.rationale) builder.body(`Rationale: ${t.rationale}`, 8, [80, 88, 108]);
+                const hpa = t.hpa_override || t.hpa;
+                if (hpa) {
+                  if (hpa.design_feature) builder.body(`Design Feature: ${hpa.design_feature}`, 8);
+                  if (hpa.structural_vulnerability) builder.body(`Structural Vulnerability: ${hpa.structural_vulnerability}`, 8);
+                  if (hpa.likely_harm_outcome) builder.body(`Likely Harm: ${hpa.likely_harm_outcome}`, 8, [160, 60, 60]);
+                }
+                builder.spacer(2);
+              });
+            }
+          }
+
+          if (sia.ddio_flags) {
+            const ddio = JSON.parse(sia.ddio_flags);
+            if (ddio.length > 0) {
+              builder.heading3(`DDIO — Digital Divide Flags (${ddio.length})`);
+              ddio.forEach(f => {
+                builder.checkY(18, 'SIA Report');
+                builder.body(`[${f.id || f.flag_id}] ${f.label || ''}`, 3, [60, 120, 80]);
+                if (f.rationale) builder.body(`Rationale: ${f.rationale}`, 8, [80, 88, 108]);
+                const hpa = f.hpa_override || f.hpa;
+                if (hpa) {
+                  if (hpa.design_feature) builder.body(`Design Feature: ${hpa.design_feature}`, 8);
+                  if (hpa.structural_vulnerability) builder.body(`Structural Vulnerability: ${hpa.structural_vulnerability}`, 8);
+                  if (hpa.likely_harm_outcome) builder.body(`Likely Harm: ${hpa.likely_harm_outcome}`, 8, [160, 60, 60]);
+                }
+                builder.spacer(2);
+              });
+            }
+          }
+
+          if (sia.rsio_flags) {
+            const rsio = JSON.parse(sia.rsio_flags);
+            if (rsio.length > 0) {
+              builder.heading3(`RSIO — Racialized Structural Risk (${rsio.length})`);
+              rsio.forEach(f => {
+                builder.checkY(18, 'SIA Report');
+                builder.body(`[${f.id || f.flag_id}] ${f.label || ''}`, 3, [160, 80, 40]);
+                if (f.rationale) builder.body(`Rationale: ${f.rationale}`, 8, [80, 88, 108]);
+                const hpa = f.hpa_override || f.hpa;
+                if (hpa) {
+                  if (hpa.design_feature) builder.body(`Design Feature: ${hpa.design_feature}`, 8);
+                  if (hpa.structural_vulnerability) builder.body(`Structural Vulnerability: ${hpa.structural_vulnerability}`, 8);
+                  if (hpa.likely_harm_outcome) builder.body(`Likely Harm: ${hpa.likely_harm_outcome}`, 8, [160, 60, 60]);
+                }
+                builder.spacer(2);
+              });
+            }
+          }
+
+          if (sia.hpa_entries) {
+            const hpa = JSON.parse(sia.hpa_entries);
+            if (hpa.length > 0) {
+              builder.heading3(`HPA Harm Ledger (${hpa.length} entries)`);
+              hpa.forEach(h => {
+                builder.checkY(18, 'SIA Report');
+                builder.body(`[${h.id}] ${h.label || ''}`, 3, [100, 50, 140]);
+                if (h.design_feature) builder.body(`Design: ${h.design_feature}`, 8);
+                if (h.structural_vulnerability) builder.body(`Vulnerability: ${h.structural_vulnerability}`, 8);
+                if (h.likely_harm_outcome) builder.body(`Harm: ${h.likely_harm_outcome}`, 8, [160, 60, 60]);
+                builder.spacer(2);
+              });
+            }
+          }
+
+          if (sia.tre_fixes) {
+            const tre = JSON.parse(sia.tre_fixes);
+            if (tre.length > 0) {
+              builder.heading3(`TRE — Required Institutional Fixes (${tre.length})`);
+              tre.forEach(f => {
+                builder.checkY(22, 'SIA Report');
+                builder.body(f.finding_id || f.hpa_ref || '—', 3, [50, 80, 160]);
+                if (f.l1 || f.l1_design_fix) builder.body(`L1 — Immediate Design Fix: ${f.l1 || f.l1_design_fix}`, 8);
+                if (f.l2 || f.l2_structural_fix) builder.body(`L2 — Structural Redesign: ${f.l2 || f.l2_structural_fix}`, 8);
+                if (f.l3 || f.l3_governance_fix) builder.body(`L3 — Governance & Policy: ${f.l3 || f.l3_governance_fix}`, 8);
+                builder.spacer(2);
+              });
+            }
+          }
+
+          if (outputDocs?.compliance_report?.sia_section) {
+            builder.heading3('SIA Narrative');
+            builder.body(outputDocs.compliance_report.sia_section, 3);
+          }
+        } catch (_) {}
+      });
+    }
+
+    // ── Compliance Report ──
+    if (outputDocs?.compliance_report) {
+      builder.addPage('Compliance Report');
+      builder.registerSection('CAS Compliance Report', a.organization_name);
+      builder.sectionBanner('CAS Compliance Report', [28, 90, 90]);
+      builder.spacer(3);
+      if (outputDocs.compliance_report.summary) builder.body(outputDocs.compliance_report.summary, 3);
+      if (outputDocs.compliance_report.scope_limits) { builder.heading3('Scope Limits'); builder.body(outputDocs.compliance_report.scope_limits, 3); }
+      if (outputDocs.compliance_report.findings) { builder.heading3('Findings'); builder.body(outputDocs.compliance_report.findings, 3); }
+      if (outputDocs.compliance_report.validity) builder.labelValue('Validity', outputDocs.compliance_report.validity);
+      if (outputDocs.compliance_report.ethics_disclaimer) { builder.heading3('Ethics Disclaimer'); builder.body(outputDocs.compliance_report.ethics_disclaimer, 3, [100, 108, 128]); }
+      builder.spacer(3);
+    }
+
+    // ── Improvement Roadmap ──
+    if (outputDocs?.improvement_roadmap) {
+      builder.addPage('Improvement Roadmap');
+      builder.registerSection('CAS Improvement Roadmap', a.organization_name);
+      builder.sectionBanner('CAS Improvement Roadmap', [185, 90, 28]);
+      builder.spacer(3);
+      if (outputDocs.improvement_roadmap.overview) builder.body(outputDocs.improvement_roadmap.overview, 3);
+      builder.spacer(2);
+      const domains = [
+        { label: 'AEA Recommendations', items: outputDocs.improvement_roadmap.aea_recommendations },
+        { label: 'AIS Recommendations', items: outputDocs.improvement_roadmap.ais_recommendations },
+        { label: 'SPI Recommendations', items: outputDocs.improvement_roadmap.spi_recommendations },
+        { label: 'SIA Recommendations', items: outputDocs.improvement_roadmap.sia_recommendations },
+        { label: 'ASM Recommendations', items: outputDocs.improvement_roadmap.asm_recommendations },
+      ];
+      domains.forEach(({ label, items }) => {
+        if (!items || items.length === 0) return;
+        builder.heading3(label);
+        items.forEach((item, idx) => { builder.checkY(8, 'Improvement Roadmap'); builder.body(`${idx + 1}. ${item}`, 5); });
         builder.spacer(2);
       });
     }
 
+    // ── Evidence ──
     if (evidence.length > 0) {
-      builder.heading3(`Supporting Evidence (${evidence.length} files)`);
-      evidence.forEach(ev => {
-        builder.checkY(8, 'CAS Assessments');
-        builder.body(`• ${ev.file_name || 'Unnamed'} — ${ev.evidence_type} / ${ev.cas_domain}`, 4);
-        if (ev.assessor_notes) builder.body(`Notes: ${ev.assessor_notes}`, 8, [105, 112, 145]);
-      });
-      builder.spacer(2);
-    }
-
-    builder.attributionBlock(
-      builder.exportedByName,
-      a.assessor_email || builder.exportedByEmail,
-      'CAS Accredited Assessor'
-    );
-
-    if (i < assessments.length - 1) {
-      builder.divider([185, 192, 222]);
+      builder.addPage('Evidence');
+      builder.registerSection(`Supporting Evidence`, `${evidence.length} file(s)`);
+      builder.sectionBanner('Supporting Evidence', [100, 115, 140]);
       builder.spacer(3);
+      evidence.forEach(ev => {
+        builder.checkY(10, 'Evidence');
+        builder.body(`${ev.file_name || 'Unnamed'} — ${ev.evidence_type} / ${ev.cas_domain}`, 3, [50, 60, 100]);
+        if (ev.assessor_notes) builder.body(`Notes: ${ev.assessor_notes}`, 8, [100, 108, 128]);
+        builder.labelValue('Uploaded', fmtDate(ev.uploaded_at));
+        builder.spacer(2);
+      });
     }
+
+    builder.attributionBlock(a.assessor_email || builder.exportedByName, a.assessor_email || builder.exportedByEmail, 'CAS Accredited Assessor');
+
+    if (i < assessments.length - 1) { builder.divider([185, 192, 222]); builder.spacer(3); }
   }
 }
 
@@ -680,6 +893,11 @@ function buildRunSections(builder, runs) {
           builder.body(rpt.attention_environment, 3);
           builder.spacer(2);
         }
+        if (rpt.overall_assessment) {
+          builder.heading3('Overall Assessment');
+          builder.body(rpt.overall_assessment, 3);
+          builder.spacer(2);
+        }
         if ((rpt.dangers || []).length > 0) {
           builder.heading3('Identified Risks & Dangers', [165, 48, 48]);
           builder.bulletList(rpt.dangers, [155, 48, 48]);
@@ -688,6 +906,19 @@ function buildRunSections(builder, runs) {
         if ((rpt.stable_conditions || []).length > 0) {
           builder.heading3('Stable & Acceptable Conditions', [35, 128, 75]);
           builder.bulletList(rpt.stable_conditions, [35, 118, 68]);
+          builder.spacer(2);
+        }
+        if ((rpt.recommendations || []).length > 0) {
+          builder.heading3('Recommendations');
+          builder.bulletList(rpt.recommendations);
+          builder.spacer(2);
+        }
+        if ((rpt.collected_signals || []).length > 0) {
+          builder.heading3(`Collected Signals (${rpt.collected_signals.length})`);
+          rpt.collected_signals.slice(0, 20).forEach(s => {
+            builder.checkY(8, 'ASM Observation Runs');
+            builder.body(`• [${s.type || s.category || '—'}] ${s.description || s.value || JSON.stringify(s)}`, 4, [80, 88, 120]);
+          });
           builder.spacer(2);
         }
       } catch (_) {}
@@ -816,6 +1047,22 @@ Deno.serve(async (req) => {
         : Promise.resolve([]),
     ]);
 
+    // Fetch all enrichment data for each assessment in parallel
+    const assessmentEnrichments = await Promise.all(assessments.map(async (a) => {
+      const [scores, evidence, siaRecords] = await Promise.all([
+        base44SDK.asServiceRole.entities.Score.filter({ assessment_id: a.id }).catch(() => []),
+        base44SDK.asServiceRole.entities.Evidence.filter({ assessment_id: a.id }).catch(() => []),
+        base44SDK.asServiceRole.entities.SIARecord.filter({ assessment_id: a.id }).catch(() => []),
+      ]);
+      let outputDocs = null;
+      try { if (a.output_documents) outputDocs = JSON.parse(a.output_documents); } catch (_) {}
+      let prelim = null;
+      try { if (a.preliminary_report) prelim = JSON.parse(a.preliminary_report); } catch (_) {}
+      let signals = null;
+      try { if (a.detected_signals) signals = JSON.parse(a.detected_signals); } catch (_) {}
+      return { scores, evidence, siaRecords, outputDocs, prelim, signals };
+    }));
+
     // Fetch & decode logo, detect real dimensions
     let logoBase64 = null;
     let logoDims = null;
@@ -855,7 +1102,7 @@ Deno.serve(async (req) => {
     const tocPageIndex = builder.pageNum;
 
     buildSummaryPage(builder, assessments, runs, pressureRecords, exportComments);
-    await buildAssessmentSections(builder, assessments, base44SDK);
+    buildAssessmentSections(builder, assessments, assessmentEnrichments);
     buildRunSections(builder, runs);
     buildAPISections(builder, pressureRecords);
     builder._drawFooter(); // final page footer
