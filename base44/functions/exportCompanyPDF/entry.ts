@@ -614,6 +614,43 @@ function buildAssessmentSections(builder, assessments, enrichments) {
     builder.labelValue('Status', cap(a.status));
     builder.labelValue('Authority Decision', cap(a.authority_decision));
     builder.labelValue('License Status', cap(a.license_status));
+    
+    // Calculate certification tier
+    const aeaTotal = scores.find(s => s.form_type === 'AEA')?.total ?? null;
+    const aisTotal = scores.find(s => s.form_type === 'AIS')?.total ?? null;
+    const spiTotal = scores.find(s => s.form_type === 'SPI')?.total ?? null;
+    const TIERS = ["Bronze", "Silver", "Gold", "Platinum"];
+    const TIER_THRESHOLDS = {
+      Bronze:   { aea: 0,   ais: 0,  spi: 0  },
+      Silver:   { aea: 1.5, ais: 10, spi: 7  },
+      Gold:     { aea: 2.5, ais: 18, spi: 10 },
+      Platinum: { aea: 3.5, ais: 22, spi: 13 },
+    };
+    const blockedTiers = new Set();
+    if (aeaTotal !== null && aeaTotal > 3.5) { blockedTiers.add("Gold"); blockedTiers.add("Platinum"); }
+    if (aisTotal !== null && aisTotal > 25) { blockedTiers.add("Platinum"); }
+    if (spiTotal !== null && spiTotal < 7) { blockedTiers.add("Silver"); blockedTiers.add("Gold"); blockedTiers.add("Platinum"); }
+    let eligibleTier = null;
+    if (aeaTotal !== null && aisTotal !== null && spiTotal !== null) {
+      for (const tier of TIERS) {
+        if (blockedTiers.has(tier)) continue;
+        const t = TIER_THRESHOLDS[tier];
+        if (aeaTotal >= t.aea && aisTotal >= t.ais && spiTotal >= t.spi) eligibleTier = tier;
+      }
+    }
+    
+    if (eligibleTier) {
+      builder.checkY(10, 'Certification');
+      builder.heading3(`CERTIFICATION TIER: ${eligibleTier.toUpperCase()}`);
+      const tierColors = { Bronze: [184, 134, 11], Silver: [192, 192, 192], Gold: [255, 215, 0], Platinum: [229, 228, 226] };
+      const tierColor = tierColors[eligibleTier] || [100, 100, 100];
+      builder.scoreBar('CAS Certification Class', eligibleTier, 5, tierColor);
+      builder.labelValue('AEA Score', aeaTotal != null ? aeaTotal.toString() : '—');
+      builder.labelValue('AIS Score', aisTotal != null ? aisTotal.toString() : '—');
+      builder.labelValue('SPI Score', spiTotal != null ? spiTotal.toString() : '—');
+      builder.spacer(3);
+    }
+    
     if (a.certification_issued_at) {
       builder.labelValue('Issued At', fmtDate(a.certification_issued_at));
       const validUntil = new Date(new Date(a.certification_issued_at).setFullYear(new Date(a.certification_issued_at).getFullYear() + 2));
