@@ -97,7 +97,7 @@ export default function IntakeForm({ onSuccess }) {
           <Select value={form.assessment_type} onValueChange={(v) => set("assessment_type", v)}>
             <SelectTrigger><SelectValue placeholder="Select type..." /></SelectTrigger>
             <SelectContent>
-              {["Pilot", "Certification", "Reassessment"].map((t) => (
+              {["Pilot", "Certification", "Reassessment", "Research"].map((t) => (
                 <SelectItem key={t} value={t}>{t}</SelectItem>
               ))}
             </SelectContent>
