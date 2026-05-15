@@ -41,8 +41,13 @@ export default function IntakeForm({ onSuccess }) {
 
   const set = (field, val) => setForm((f) => ({ ...f, [field]: val }));
 
-  const isComplete = REQUIRED.every((k) => form[k] && String(form[k]).trim().length > 0) &&
-    (form.assessment_type !== "Research" || (form.institutional_email.trim() && form.institutional_affiliation.trim()));
+  const isComplete = (() => {
+    const requiredFields = form.assessment_type === "Research" 
+      ? REQUIRED.filter(k => k !== "liaison_name" && k !== "liaison_email")
+      : REQUIRED;
+    return requiredFields.every((k) => form[k] && String(form[k]).trim().length > 0) &&
+      (form.assessment_type !== "Research" || (form.institutional_email.trim() && form.institutional_affiliation.trim()));
+  })();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -107,13 +112,17 @@ export default function IntakeForm({ onSuccess }) {
           </Select>
         </Field>
 
-        <Field label="Institutional Liaison Name" required>
-          <Input placeholder="Full name" value={form.liaison_name} onChange={(e) => set("liaison_name", e.target.value)} />
-        </Field>
+        {form.assessment_type !== "Research" && (
+          <>
+            <Field label="Institutional Liaison Name" required>
+              <Input placeholder="Full name" value={form.liaison_name} onChange={(e) => set("liaison_name", e.target.value)} />
+            </Field>
 
-        <Field label="Institutional Liaison Email" required>
-          <Input placeholder="email@organization.org" type="email" value={form.liaison_email} onChange={(e) => set("liaison_email", e.target.value)} />
-        </Field>
+            <Field label="Institutional Liaison Email" required>
+              <Input placeholder="email@organization.org" type="email" value={form.liaison_email} onChange={(e) => set("liaison_email", e.target.value)} />
+            </Field>
+          </>
+        )}
 
         {form.assessment_type === "Research" && (
           <>
