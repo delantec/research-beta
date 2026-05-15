@@ -3,7 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Save, Loader2, CheckCircle2, FileText } from "lucide-react";
+import { Save, Loader2, CheckCircle2, FileText, Sparkles, RefreshCw } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import SIAActivation from "./SIAActivation";
 import AERPanel from "./AERPanel";
@@ -22,9 +22,43 @@ export default function SIAModule({ assessmentId, assessorEmail, existingRecord,
   const [rsioFlags, setRsioFlags] = useState(() => existingRecord?.rsio_flags ? JSON.parse(existingRecord.rsio_flags) : []);
   const [treFixes, setTreFixes] = useState(() => existingRecord?.tre_fixes ? JSON.parse(existingRecord.tre_fixes) : []);
   const [saving, setSaving] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [autoSummary, setAutoSummary] = useState(null);
   const [activeTab, setActiveTab] = useState("aer");
   const initialized = useRef(false);
   const { toast } = useToast();
+
+  const handleAutoAnalyze = async () => {
+    setAnalyzing(true);
+    setAutoSummary(null);
+    try {
+      const res = await base44.functions.invoke("autoSIAAnalysis", { assessment_id: assessmentId });
+      const analysis = res.data?.analysis;
+      if (!analysis) throw new Error("No analysis returned");
+
+      // Apply results to state
+      if (analysis.mode) setMode(analysis.mode);
+      if (analysis.aer_entries) setAerEntries(analysis.aer_entries);
+      if (analysis.aio_findings) setAioFindings(analysis.aio_findings);
+      if (analysis.ddio_flags) setDdioFlags(analysis.ddio_flags);
+      if (analysis.rsio_flags) setRsioFlags(analysis.rsio_flags);
+      if (analysis.tre_fixes) setTreFixes(analysis.tre_fixes);
+      if (analysis.summary) setAutoSummary(analysis.summary);
+
+      // Auto-navigate to first relevant tab
+      if (analysis.mode === "A_include") {
+        setActiveTab("aio");
+      } else {
+        setActiveTab("aer");
+      }
+
+      toast({ title: "AI Analysis Complete", description: `SIA auto-completed — ${analysis.severity || "unknown"} severity. Review and save.` });
+    } catch (err) {
+      toast({ title: "Analysis failed", description: err.message, variant: "destructive" });
+    } finally {
+      setAnalyzing(false);
+    }
+  };
 
   useEffect(() => {
     if (existingRecord && !initialized.current) {
@@ -92,9 +126,33 @@ export default function SIAModule({ assessmentId, assessorEmail, existingRecord,
   const isExemptMode = mode === "B_exempt";
   const canFinalize = mode && (isExemptMode ? aerEntries.length > 0 : true);
 
-  // Not yet activated
+  // Not yet activated — show activation with AI option
   if (!mode) {
-    return <SIAActivation onSelect={handleModeSelect} />;
+    return (
+      <div className="space-y-4">
+        {/* AI Auto-Analyze Banner */}
+        <div className="p-4 rounded-xl border border-indigo-200 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-900/20">
+          <div className="flex items-start gap-3">
+            <Sparkles className="w-5 h-5 text-indigo-600 dark:text-indigo-400 mt-0.5 flex-shrink-0" />
+            <div className="flex-1">
+              <p className="text-sm font-semibold text-indigo-800 dark:text-indigo-200">AI-Powered SIA Auto-Analysis</p>
+              <p className="text-xs text-indigo-600 dark:text-indigo-400 mt-0.5">
+                Automatically evaluate AIO, DDIO, RSIO, TRE, and AER sections using the permanent ASM/CAS framework documents. All scoring follows the official algorithm.
+              </p>
+              <Button
+                className="mt-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs h-8 gap-1"
+                size="sm"
+                onClick={handleAutoAnalyze}
+                disabled={analyzing}
+              >
+                {analyzing ? <><Loader2 className="w-3 h-3 animate-spin" /> Analyzing with AI...</> : <><Sparkles className="w-3 h-3" /> Auto-Analyze SIA</>}
+              </Button>
+            </div>
+          </div>
+        </div>
+        <SIAActivation onSelect={handleModeSelect} />
+      </div>
+    );
   }
 
   const tabs = isExemptMode
@@ -112,6 +170,19 @@ export default function SIAModule({ assessmentId, assessorEmail, existingRecord,
 
   return (
     <div className="space-y-4">
+      {/* AI Auto-Analyze Banner */}
+      {autoSummary && (
+        <div className="p-3 rounded-xl border border-indigo-200 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-900/20">
+          <div className="flex items-start gap-2">
+            <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400 mt-0.5 flex-shrink-0" />
+            <div>
+              <p className="text-xs font-semibold text-indigo-800 dark:text-indigo-200">AI Analysis Summary</p>
+              <p className="text-xs text-indigo-700 dark:text-indigo-300 mt-0.5">{autoSummary}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Mode badge */}
       <div className={`flex items-center justify-between p-3 rounded-xl border ${isExemptMode ? "bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-700" : "bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-700"}`}>
         <div className="flex items-center gap-2">
@@ -121,6 +192,9 @@ export default function SIAModule({ assessmentId, assessorEmail, existingRecord,
           </span>
         </div>
         <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={handleAutoAnalyze} disabled={analyzing} className="text-indigo-600 border-indigo-300 hover:bg-indigo-50 dark:text-indigo-400 dark:border-indigo-600">
+            {analyzing ? <><Loader2 className="w-3 h-3 animate-spin" /> Analyzing...</> : <><RefreshCw className="w-3 h-3" /> Re-Analyze</>}
+          </Button>
           <Button variant="outline" size="sm" onClick={() => handleSave(false)} disabled={saving}>
             {saving ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : <Save className="w-3 h-3 mr-1" />}
             Save
