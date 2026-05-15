@@ -20,7 +20,17 @@ Deno.serve(async (req) => {
     if (!assessment) return Response.json({ error: 'Assessment not found' }, { status: 404 });
 
     // Use LLM to generate a structured preliminary assessment document
-    const crawlData = assessment.crawler_data ? JSON.parse(assessment.crawler_data) : null;
+    // crawler_data may be a file URL (new) or inline JSON (legacy)
+    let crawlData = null;
+    if (assessment.crawler_data) {
+      const val = assessment.crawler_data.trim();
+      if (val.startsWith('http')) {
+        const crawlRes = await fetch(val);
+        crawlData = await crawlRes.json();
+      } else {
+        crawlData = JSON.parse(val);
+      }
+    }
     const signals = assessment.detected_signals ? JSON.parse(assessment.detected_signals) : null;
 
     const siaRecords = await base44.entities.SIARecord.filter({ assessment_id });
@@ -49,6 +59,9 @@ Generate a structured preliminary assessment document for:
 - URL: ${assessment.primary_url}
 - Assessment Type: ${assessment.assessment_type}
 - Pages Scanned: ${crawlData?.pages_crawled ?? 'N/A'}
+- Has robots.txt: ${crawlData?.has_robots_txt ?? 'N/A'}
+- Has sitemap.xml: ${crawlData?.has_sitemap ?? 'N/A'}
+- Crawled Pages Sample: ${crawlData?.pages ? JSON.stringify(crawlData.pages.slice(0, 20)) : 'N/A'}
 - Scope: ${assessment.scope_description}
 
 Detected Signals:

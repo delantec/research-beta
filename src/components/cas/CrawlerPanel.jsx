@@ -44,10 +44,17 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
 
   const [expandedPage, setExpandedPage] = useState(null);
 
-  // Data is stored inline as normalized JSON — parse directly, no remote fetch
+  // crawler_data may be a file URL (new) or inline JSON (legacy) — handle both
   useEffect(() => {
-    if (assessment.crawler_data) {
-      try { setCrawlerData(JSON.parse(assessment.crawler_data)); } catch { /* ignore */ }
+    if (!assessment.crawler_data) return;
+    const val = assessment.crawler_data.trim();
+    if (val.startsWith('http')) {
+      fetch(val)
+        .then(r => r.json())
+        .then(setCrawlerData)
+        .catch(() => {});
+    } else {
+      try { setCrawlerData(JSON.parse(val)); } catch { /* ignore */ }
     }
   }, [assessment.crawler_data]);
 
@@ -91,6 +98,8 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
         login_status: crawlResult.login_status,
         has_robots_txt: !!crawlResult.robots_txt,
         has_sitemap: !!crawlResult.sitemap_xml,
+        robots_txt: crawlResult.robots_txt || null,
+        sitemap_xml: crawlResult.sitemap_xml || null,
         crawled_at: new Date().toISOString(),
         pages: (crawlResult.pages || []).map(p => ({
           url: p.url,
@@ -101,8 +110,13 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
         })),
       };
 
+      // Upload full crawler data as a file to avoid entity field size limits
+      const crawlerBlob = new Blob([JSON.stringify(normalizedCrawlerData)], { type: 'application/json' });
+      const crawlerFile = new File([crawlerBlob], 'crawler_data.json', { type: 'application/json' });
+      const { file_url: crawlerFileUrl } = await base44.integrations.Core.UploadFile({ file: crawlerFile });
+
       await base44.entities.Assessment.update(assessment.id, {
-        crawler_data: JSON.stringify(normalizedCrawlerData),
+        crawler_data: crawlerFileUrl,
         detected_signals: JSON.stringify(detectedSignals),
       });
 

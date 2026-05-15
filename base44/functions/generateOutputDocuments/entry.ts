@@ -19,6 +19,18 @@ Deno.serve(async (req) => {
     const assessment = await base44.entities.Assessment.get(assessment_id);
     if (!assessment) return Response.json({ error: 'Assessment not found' }, { status: 404 });
 
+    // Resolve crawler_data — may be a file URL (new) or inline JSON (legacy)
+    let crawlData = null;
+    if (assessment.crawler_data) {
+      const val = assessment.crawler_data.trim();
+      if (val.startsWith('http')) {
+        const crawlRes = await fetch(val);
+        crawlData = await crawlRes.json();
+      } else {
+        crawlData = JSON.parse(val);
+      }
+    }
+
     const scores = await base44.entities.Score.filter({ assessment_id });
     const aeaScore = scores.find((s) => s.form_type === 'AEA');
     const aisScore = scores.find((s) => s.form_type === 'AIS');
