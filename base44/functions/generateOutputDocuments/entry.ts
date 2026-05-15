@@ -132,7 +132,7 @@ CAS Scoring:
       ? new Date(new Date(assessment.certification_issued_at).setFullYear(new Date(assessment.certification_issued_at).getFullYear() + 2)).toLocaleDateString()
       : 'N/A';
 
-    const docs = await base44.integrations.Core.InvokeLLM({
+    const rawDocs = await base44.integrations.Core.InvokeLLM({
       prompt: `You are a CAS (Cognitive Accessibility Standards) document generator. Generate comprehensive, professional documents that include ALL assessment data provided.
 
 Assessment Details:
@@ -222,6 +222,13 @@ Be specific to this organization and system. Reference actual data points, not g
         },
       },
     });
+
+    // Normalize keys in case LLM returned different casing or aliases
+    const docs = {
+      compliance_report: rawDocs.compliance_report || rawDocs['CAS Compliance Report'] || {},
+      certification_statement: rawDocs.certification_statement || rawDocs['Certification Statement'] || {},
+      improvement_roadmap: rawDocs.improvement_roadmap || rawDocs['Improvement Roadmap'] || {},
+    };
 
     // Build raw data snapshot
     const rawSnapshot = {
