@@ -25,6 +25,7 @@ export default function SIAModule({ assessmentId, assessorEmail, existingRecord,
   const [analyzing, setAnalyzing] = useState(false);
   const [autoSummary, setAutoSummary] = useState(null);
   const [activeTab, setActiveTab] = useState("aer");
+  const [analysisKey, setAnalysisKey] = useState(0);
   const initialized = useRef(false);
   const { toast } = useToast();
 
@@ -36,14 +37,55 @@ export default function SIAModule({ assessmentId, assessorEmail, existingRecord,
       const analysis = res.data?.analysis;
       if (!analysis) throw new Error("No analysis returned");
 
+      // Normalize AI response — map trigger_id/flag_id → id so panels can read it
+      const normalizeFlags = (arr) =>
+        (arr || []).map((f) => ({ ...f, id: f.flag_id || f.trigger_id || f.id }));
+
+      const normalizeAIO = (findings) => {
+        if (!findings) return null;
+        return {
+          ...findings,
+          triggers: (findings.triggers || []).map((t) => ({
+            ...t,
+            id: t.trigger_id || t.id,
+            hpa: t.hpa || {},
+          })),
+        };
+      };
+
+      // Normalize TRE fixes — map hpa_ref to finding_id format panels expect
+      // TREPanel uses IDs like: hpa-aio-AIO-A1, hpa-ddio-DD-1A, hpa-rsio-RSIO-R1
+      const normalizeTRE = (fixes) =>
+        (fixes || []).map((f) => {
+          const ref = f.hpa_ref || f.finding_id || "";
+          let findingId = f.finding_id;
+          if (!findingId) {
+            if (ref.startsWith("AIO-")) findingId = `hpa-aio-${ref}`;
+            else if (ref.startsWith("DD-")) findingId = `hpa-ddio-${ref}`;
+            else if (ref.startsWith("RSIO-")) findingId = `hpa-rsio-${ref}`;
+            else findingId = `hpa-${ref}`;
+          }
+          return {
+            finding_id: findingId,
+            hpa_ref: ref,
+            harm_summary: f.harm_summary,
+            l1: f.l1_design_fix || f.l1 || "",
+            l2: f.l2_structural_fix || f.l2 || "",
+            l3: f.l3_governance_fix || f.l3 || "",
+          };
+        });
+
       // Apply results to state
       if (analysis.mode) setMode(analysis.mode);
-      if (analysis.aer_entries) setAerEntries(analysis.aer_entries);
-      if (analysis.aio_findings) setAioFindings(analysis.aio_findings);
-      if (analysis.ddio_flags) setDdioFlags(analysis.ddio_flags);
-      if (analysis.rsio_flags) setRsioFlags(analysis.rsio_flags);
-      if (analysis.tre_fixes) setTreFixes(analysis.tre_fixes);
+      if (analysis.aer_entries) setAerEntries(normalizeFlags(analysis.aer_entries));
+      if (analysis.aio_findings) setAioFindings(normalizeAIO(analysis.aio_findings));
+      if (analysis.ddio_flags) setDdioFlags(normalizeFlags(analysis.ddio_flags));
+      if (analysis.rsio_flags) setRsioFlags(normalizeFlags(analysis.rsio_flags));
+      if (analysis.tre_fixes) setTreFixes(normalizeTRE(analysis.tre_fixes));
       if (analysis.summary) setAutoSummary(analysis.summary);
+
+      // Increment key to force panels to remount with fresh props
+      setAnalysisKey((k) => k + 1);
 
       // Auto-navigate to first relevant tab
       if (analysis.mode === "A_include") {
@@ -217,6 +259,7 @@ export default function SIAModule({ assessmentId, assessorEmail, existingRecord,
         {/* AIO */}
         <TabsContent value="aio" className="mt-4">
           <AIOPanel
+            key={`aio-${analysisKey}`}
             findings={aioFindings}
             onChange={setAioFindings}
           />
@@ -225,6 +268,7 @@ export default function SIAModule({ assessmentId, assessorEmail, existingRecord,
         {/* DDIO */}
         <TabsContent value="ddio" className="mt-4">
           <DDIOPanel
+            key={`ddio-${analysisKey}`}
             flags={ddioFlags}
             onChange={setDdioFlags}
           />
@@ -233,6 +277,7 @@ export default function SIAModule({ assessmentId, assessorEmail, existingRecord,
         {/* RSIO */}
         <TabsContent value="rsio" className="mt-4">
           <RSIOPanel
+            key={`rsio-${analysisKey}`}
             flags={rsioFlags}
             onChange={setRsioFlags}
           />
@@ -241,6 +286,7 @@ export default function SIAModule({ assessmentId, assessorEmail, existingRecord,
         {/* TRE */}
         <TabsContent value="tre" className="mt-4">
           <TREPanel
+            key={`tre-${analysisKey}`}
             aioFindings={aioFindings}
             ddioFlags={ddioFlags}
             rsioFlags={rsioFlags}
