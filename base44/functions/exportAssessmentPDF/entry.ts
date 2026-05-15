@@ -447,8 +447,10 @@ Deno.serve(async (req) => {
     }
 
     const pdfBytes = doc.output('arraybuffer');
-    const blob = new Blob([pdfBytes], { type: 'application/pdf' });
-    const fileUrl = URL.createObjectURL(blob);
+    const pdfFile = new File([pdfBytes], `CAS-Assessment-${assessmentId}.pdf`, { type: 'application/pdf' });
+    const uploadResult = await base44.integrations.Core.UploadFile({ file: pdfFile });
+    const fileUrl = uploadResult?.file_url || uploadResult?.url;
+    if (!fileUrl) return Response.json({ error: 'Failed to upload PDF' }, { status: 500 });
     return Response.json({ fileUrl });
   } catch (error) {
     console.error('Error exporting assessment:', error);
