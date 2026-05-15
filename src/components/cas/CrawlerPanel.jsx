@@ -91,29 +91,8 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
 
       // Normalize crawl result to internal schema — store only derived signals,
       // no raw API responses. Supports CAS point-in-time evaluation.
-      const normalizedCrawlerData = {
-        origin: crawlResult.origin,
-        pages_crawled: crawlResult.pages_crawled,
-        depth_mode: crawlResult.depth_mode,
-        login_status: crawlResult.login_status,
-        has_robots_txt: !!crawlResult.robots_txt,
-        has_sitemap: !!crawlResult.sitemap_xml,
-        robots_txt: crawlResult.robots_txt || null,
-        sitemap_xml: crawlResult.sitemap_xml || null,
-        crawled_at: new Date().toISOString(),
-        pages: (crawlResult.pages || []).map(p => ({
-          url: p.url,
-          status: p.status,
-          depth: p.depth,
-          extracted_text: p.extracted_text,
-          content_length: p.content_length,
-        })),
-      };
-
-      // Upload full crawler data as a file to avoid entity field size limits
-      const crawlerBlob = new Blob([JSON.stringify(normalizedCrawlerData)], { type: 'application/json' });
-      const crawlerFile = new File([crawlerBlob], 'crawler_data.json', { type: 'application/json' });
-      const { file_url: crawlerFileUrl } = await base44.integrations.Core.UploadFile({ file: crawlerFile });
+      // Backend already uploaded the data and returns the file URL
+      const crawlerFileUrl = crawlResult.crawler_file_url;
 
       await base44.entities.Assessment.update(assessment.id, {
         crawler_data: crawlerFileUrl,
@@ -121,7 +100,7 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
       });
 
       const casParams = mapCrawlerDataToCAS(
-        { pages_crawled: crawlResult.pages_crawled, has_robots_txt: !!crawlResult.robots_txt, has_sitemap: !!crawlResult.sitemap_xml, pages: crawlResult.pages },
+        { pages_crawled: crawlResult.pages_crawled, has_robots_txt: crawlResult.has_robots_txt, has_sitemap: crawlResult.has_sitemap, pages: crawlResult.pages },
         detectedSignals
       );
       const api = calculateAPI(casParams);

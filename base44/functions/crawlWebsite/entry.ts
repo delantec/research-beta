@@ -214,13 +214,33 @@ Deno.serve(async (req) => {
       }
     }
 
+    const normalizedCrawlerData = {
+      origin,
+      pages_crawled: pages.length,
+      depth_mode,
+      login_status: loginStatus,
+      has_robots_txt: !!robotsTxt,
+      has_sitemap: !!sitemapXml,
+      robots_txt: robotsTxt || null,
+      sitemap_xml: sitemapXml || null,
+      crawled_at: new Date().toISOString(),
+      pages,
+    };
+
+    // Upload full crawler data to file storage to avoid entity field size limits
+    const jsonStr = JSON.stringify(normalizedCrawlerData);
+    const fileObj = new File([jsonStr], 'crawler_data.json', { type: 'application/json' });
+    const uploadResult = await base44.integrations.Core.UploadFile({ file: fileObj });
+    const crawlerFileUrl = uploadResult.file_url;
+
     return Response.json({
       origin,
       pages_crawled: pages.length,
       depth_mode,
       login_status: loginStatus,
-      robots_txt: robotsTxt,
-      sitemap_xml: sitemapXml ? sitemapXml.slice(0, 5000) : null,
+      has_robots_txt: !!robotsTxt,
+      has_sitemap: !!sitemapXml,
+      crawler_file_url: crawlerFileUrl,
       pages,
     });
   } catch (error) {
