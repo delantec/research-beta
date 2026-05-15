@@ -1,6 +1,9 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 import { jsPDF } from 'npm:jspdf@4.0.0';
 
+// Permanent hardcoded cover logo — always used on the cover page
+const COVER_LOGO_URL = "https://media.base44.com/images/public/69e7e05147c3ed137eb5a82b/1f51b906c_SUPERLOGO.png";
+
 // ─── Constants ────────────────────────────────────────────────────────────────
 const PAGE_W = 210;       // mm (A4)
 const PAGE_H = 297;
@@ -338,70 +341,74 @@ class PDFBuilder {
 // ─── Cover Page ───────────────────────────────────────────────────────────────
 
 async function buildCoverPage(builder) {
-  const { doc, logoBase64, logoDims, companyName, exportedByName, exportedByEmail, exportDate } = builder;
+  const { doc, companyName, exportedByName, exportedByEmail, exportDate } = builder;
 
-  // Background gradient effect via two rects
+  // Fetch the hardcoded cover logo
+  let coverLogoBase64 = null;
+  let coverLogoDims = null;
+  try {
+    const imgRes = await fetch(COVER_LOGO_URL);
+    if (imgRes.ok) {
+      const buf = await imgRes.arrayBuffer();
+      const uint8 = new Uint8Array(buf);
+      let bin = '';
+      const CHUNK = 8192;
+      for (let i = 0; i < uint8.length; i += CHUNK) {
+        bin += String.fromCharCode(...uint8.subarray(i, i + CHUNK));
+      }
+      coverLogoBase64 = btoa(bin);
+      coverLogoDims = await getImageDimensions(coverLogoBase64);
+      if (!coverLogoDims) coverLogoDims = { width: 826, height: 1024 }; // portrait fallback
+    }
+  } catch (_) {}
+
+  // Dark background — full page
   doc.setFillColor(14, 20, 50);
   doc.rect(0, 0, PAGE_W, PAGE_H, 'F');
-  doc.setFillColor(22, 30, 72);
-  doc.rect(0, PAGE_H * 0.55, PAGE_W, PAGE_H * 0.45, 'F');
 
-  // Accent strip
-  doc.setFillColor(75, 95, 220);
-  doc.rect(0, PAGE_H * 0.52, PAGE_W, 2.5, 'F');
-
-  // ── Logo — aspect-ratio correct, centered, fills page proportionally ──
-  if (logoBase64 && logoDims) {
+  // ── Cover logo — fills upper ~60% of page, aspect-ratio preserved ──
+  if (coverLogoBase64 && coverLogoDims) {
     try {
-      const maxW = 140;  // Most of the page width
-      const maxH = 80;   // Generous height for proportional fit
+      const maxW = PAGE_W - 20;   // nearly full width
+      const maxH = PAGE_H * 0.60; // upper 60% of page
+      const aspect = coverLogoDims.width / coverLogoDims.height;
       let w = maxW;
-      let h = w * (logoDims.height / logoDims.width);
-      if (h > maxH) { h = maxH; w = h * (logoDims.width / logoDims.height); }
-      const fmt = builder._logoFormat();
-      doc.addImage(logoBase64, fmt, PAGE_W / 2 - w / 2, 20, w, h, undefined, 'FAST');
+      let h = w / aspect;
+      if (h > maxH) { h = maxH; w = h * aspect; }
+      // Center horizontally, start near top
+      const x = (PAGE_W - w) / 2;
+      const y = 8;
+      doc.addImage(coverLogoBase64, 'PNG', x, y, w, h, undefined, 'FAST');
     } catch (_) {}
-  } else {
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(13);
-    doc.setTextColor(110, 135, 255);
-    doc.text('ASM', PAGE_W / 2, 50, { align: 'center' });
   }
 
-  // Brand labels
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
-  doc.setTextColor(130, 148, 210);
-  doc.text('Cognitive Attentional Standard', PAGE_W / 2, 72, { align: 'center' });
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
-  doc.setTextColor(100, 118, 185);
-  doc.text('Attention Safeguard Model — Comprehensive Evaluation Report', PAGE_W / 2, 79, { align: 'center' });
+  // Accent strip below image area
+  doc.setFillColor(75, 95, 220);
+  doc.rect(0, PAGE_H * 0.62, PAGE_W, 1.5, 'F');
 
   // Company name
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(24);
+  doc.setFontSize(22);
   doc.setTextColor(238, 242, 255);
-  const nameLines = doc.splitTextToSize(companyName, PAGE_W - 44);
-  let cy = 104;
+  const nameLines = doc.splitTextToSize(companyName, PAGE_W - 40);
+  let cy = PAGE_H * 0.66;
   nameLines.forEach(line => {
     doc.text(line, PAGE_W / 2, cy, { align: 'center' });
-    cy += 13;
+    cy += 12;
   });
 
   // Thin rule
   doc.setDrawColor(75, 95, 220);
-  doc.setLineWidth(0.5);
-  doc.line(MARGIN + 25, cy + 4, PAGE_W - MARGIN - 25, cy + 4);
+  doc.setLineWidth(0.4);
+  doc.line(MARGIN + 20, cy + 3, PAGE_W - MARGIN - 20, cy + 3);
 
   // Metadata
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(155, 165, 210);
-  doc.text(`Export Date: ${exportDate}`, PAGE_W / 2, cy + 13, { align: 'center' });
-  doc.text(`Prepared by: ${exportedByName}`, PAGE_W / 2, cy + 20, { align: 'center' });
-  doc.text(exportedByEmail, PAGE_W / 2, cy + 27, { align: 'center' });
+  doc.text(`Export Date: ${exportDate}`, PAGE_W / 2, cy + 11, { align: 'center' });
+  doc.text(`Prepared by: ${exportedByName}`, PAGE_W / 2, cy + 18, { align: 'center' });
+  doc.text(exportedByEmail, PAGE_W / 2, cy + 25, { align: 'center' });
 
   // Footer note
   doc.setFont('helvetica', 'italic');
