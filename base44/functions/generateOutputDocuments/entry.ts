@@ -283,46 +283,13 @@ Be specific to this organization and system. Reference actual data points, not g
     };
     const fullJson = JSON.stringify(fullPayload);
 
-    // Upload via multipart form using fetch directly to base44 media API
-    const appId = Deno.env.get('BASE44_APP_ID');
-    const form = new FormData();
-    form.append('file', new Blob([fullJson], { type: 'application/json' }), `output_docs_${assessment_id}.json`);
-
-    const mediaRes = await fetch(
-      `https://base44.app/api/apps/${appId}/files/mp/public/${appId}/output_docs_${assessment_id}_${Date.now()}.json`,
-      {
-        method: 'POST',
-        body: form,
-      }
-    );
-
-    let docsUrl = null;
-    if (mediaRes.ok) {
-      const mediaJson = await mediaRes.json();
-      docsUrl = mediaJson?.file_url || mediaJson?.url;
-    }
+    // Upload via base44 UploadFile integration
+    const fileObj = new File([fullJson], `output_docs_${assessment_id}_${Date.now()}.json`, { type: 'application/json' });
+    const uploadResult = await base44.integrations.Core.UploadFile({ file: fileObj });
+    const docsUrl = uploadResult?.file_url || uploadResult?.url || null;
 
     if (!docsUrl) {
-      // Fallback: store compact version inline
-      const compact = {
-        compliance_report: {
-          title: docs.compliance_report?.title,
-          summary: docs.compliance_report?.summary,
-          findings: docs.compliance_report?.findings,
-          scores_summary: docs.compliance_report?.scores_summary,
-          preliminary_findings: docs.compliance_report?.preliminary_findings,
-          sia_section: docs.compliance_report?.sia_section,
-          asm_section: docs.compliance_report?.asm_section,
-          validity: docs.compliance_report?.validity,
-        },
-        certification_statement: docs.certification_statement,
-        improvement_roadmap: docs.improvement_roadmap,
-        generated_at: new Date().toISOString(),
-      };
-      await base44.entities.Assessment.update(assessment_id, {
-        output_documents: JSON.stringify(compact),
-      });
-      return Response.json({ documents: docs });
+      return Response.json({ error: 'Failed to upload output documents file.' }, { status: 500 });
     }
 
     // Store just the URL in the DB field
@@ -333,7 +300,7 @@ Be specific to this organization and system. Reference actual data points, not g
       }),
     });
 
-    return Response.json({ documents: docs });
+    return Response.json({ documents: docs, _raw: rawSnapshot });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
