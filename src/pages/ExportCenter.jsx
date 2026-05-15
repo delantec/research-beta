@@ -52,6 +52,8 @@ export default function ExportCenter() {
     allPressure.forEach((p) => {
       if (p.website_label) names.add(p.website_label);
       if (p.website_url) names.add(p.website_url);
+      if (p.platform) names.add(p.platform);
+      if (p.snapshot_label) names.add(p.snapshot_label);
     });
     return Array.from(names).sort((a, b) => a.localeCompare(b));
   }, [allAssessments, allRuns, allPressure]);
@@ -83,7 +85,8 @@ export default function ExportCenter() {
       (p) =>
         p.website_label?.toLowerCase().includes(q) ||
         p.website_url?.toLowerCase().includes(q) ||
-        p.snapshot_label?.toLowerCase().includes(q)
+        p.snapshot_label?.toLowerCase().includes(q) ||
+        p.platform?.toLowerCase().includes(q)
     );
 
     setResults({ matchedAssessments, matchedRuns, matchedPressure, query: search.trim() });
