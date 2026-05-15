@@ -30,7 +30,8 @@
       "enum": [
         "Pilot",
         "Certification",
-        "Reassessment"
+        "Reassessment",
+        "Research"
       ],
       "description": "Type of assessment"
     },
