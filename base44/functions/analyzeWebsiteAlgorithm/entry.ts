@@ -11,28 +11,21 @@ const MAX_PAGES = 15;
 const MAX_CRAWL_MS = 45000;
 const CONFIRM_THRESHOLD = 40;
 
-// ── SIA Registry (inlined from lib/siaRegistry for Deno) ────────────────────
-
 const AIO_TRIGGERS = [
   { id: "AIO-A1", label: "Developmental Pressure & Social Urgency", cohorts: ["adolescents"],
     trigger: "Urgency language + social visibility (streaks, 'missed,' rankings)",
-    design_assumption: "Emotional regulation under pressure",
     hpa: { design_feature: "Urgency + social signals", structural_vulnerability: "Developmental sensitivity to social pressure", likely_harm_outcome: "Anxiety, compulsive engagement, punitive exposure" } },
   { id: "AIO-A2", label: "Executive Function & Time-Autonomy Assumption", cohorts: ["children", "adolescents"],
     trigger: "Strict deadlines, no recovery, no adult mediation",
-    design_assumption: "Full control over time",
     hpa: { design_feature: "Time-critical requirements", structural_vulnerability: "Limited autonomy and scheduling control", likely_harm_outcome: "Unavoidable non-compliance, sanction exposure" } },
   { id: "AIO-O1", label: "Memory Load & Interface Density", cohorts: ["older_adults"],
     trigger: "Dense UI, multi-step workflows, recall-dependent tasks",
-    design_assumption: "Stable working memory",
     hpa: { design_feature: "High cognitive and memory load", structural_vulnerability: "Age-related memory change", likely_harm_outcome: "Errors, exclusion, administrative failure" } },
   { id: "AIO-O2", label: "Speed Norm & Reaction Time Bias", cohorts: ["older_adults"],
     trigger: "Timeouts, fast confirmations",
-    design_assumption: "Uniform reaction speed",
     hpa: { design_feature: "Speed-normed interaction", structural_vulnerability: "Reduced reaction speed", likely_harm_outcome: "Task failure, loss of access" } },
   { id: "AIO-Y1", label: "Always-On Availability Norm", cohorts: ["young_adults"],
     trigger: "After-hours alerts, continuous availability",
-    design_assumption: "Continuous attention supply",
     hpa: { design_feature: "Persistent engagement expectation", structural_vulnerability: "Precarious labor & social dependency", likely_harm_outcome: "Burnout, stress normalization" } },
 ];
 
@@ -77,8 +70,6 @@ const RSIO_FLAGS = [
     hpa: { design_feature: "Penalty-weighted automation", structural_vulnerability: "High institutional dependency", likely_harm_outcome: "Compounding disadvantage" } },
 ];
 
-// ── SIA Scoring ────────────────────────────────────────────────────────────────
-
 function norm(val, max) { return Math.min(100, Math.max(0, (val / max) * 100)); }
 function clamp(val, min = 0, max = 100) { return Math.min(max, Math.max(min, val)); }
 
@@ -89,7 +80,7 @@ function getSIASeverity(score) {
   return "low";
 }
 
-function scoreSIAFlags({ platform, api = 0, crawlerMetrics = {} }) {
+function scoreSIAFlags({ api = 0, crawlerMetrics = {} }) {
   const aeaSignals = crawlerMetrics.aea_signals ?? 0;
   const aisSignals = crawlerMetrics.ais_signals ?? 0;
   const spiSignals = crawlerMetrics.spi_signals ?? 0;
@@ -98,7 +89,6 @@ function scoreSIAFlags({ platform, api = 0, crawlerMetrics = {} }) {
 
   const apiContrib = norm(api, 100) * 0.3;
   const baseFloor = 12;
-
   const scores = {};
   const confirmed = {};
   const severity = {};
@@ -149,8 +139,6 @@ function scoreSIAFlags({ platform, api = 0, crawlerMetrics = {} }) {
 
   return { scores, confirmed, severity };
 }
-
-// ── Crawl helpers ─────────────────────────────────────────────────────────────
 
 async function safeFetch(url, timeoutMs = 10000) {
   const controller = new AbortController();
@@ -217,9 +205,7 @@ function extractMetaSignals(html, url) {
   };
 }
 
-// ── Fairness computation ──────────────────────────────────────────────────────
-
-function computeFairnessFromSIA(siaResults, overallRiskScore) {
+function computeFairnessFromSIA(siaResults) {
   const groups = [
     { id: "children", label: "Children (≤12)", flagIds: ["AIO-A2"] },
     { id: "adolescents", label: "Adolescents (13–17)", flagIds: ["AIO-A1", "AIO-A2"] },
@@ -242,6 +228,7 @@ function computeFairnessFromSIA(siaResults, overallRiskScore) {
       confirmed_flags: confirmedCount,
       total_flags: group.flagIds.length,
       severity,
+      // Include flag_details so the UI can render them
       flag_details: group.flagIds.map(id => ({
         flag_id: id,
         score: siaResults.scores[id] ?? 0,
@@ -252,8 +239,6 @@ function computeFairnessFromSIA(siaResults, overallRiskScore) {
   });
 }
 
-// ── AlgorithmFlag records from SIA results ───────────────────────────────────
-
 function buildAlgorithmFlags(siaResults, assessmentId, websiteUrl, actorEmail) {
   const flags = [];
   const allFlags = [...AIO_TRIGGERS, ...DDIO_FLAGS, ...RSIO_FLAGS];
@@ -263,16 +248,15 @@ function buildAlgorithmFlags(siaResults, assessmentId, websiteUrl, actorEmail) {
     const score = siaResults.scores[flag.id] ?? 0;
     if (!siaResults.confirmed[flag.id]) continue;
 
-    const riskScore = score;
-    const riskTier = riskScore >= 80 ? 'critical' : riskScore >= 60 ? 'high' : riskScore >= 35 ? 'medium' : 'low';
+    const riskTier = score >= 80 ? 'critical' : score >= 60 ? 'high' : score >= 35 ? 'medium' : 'low';
 
     flags.push({
       actor_email: actorEmail,
       actor_role: 'assessor',
       flag_type: 'policy_violation',
-      risk_score: riskScore,
+      risk_score: score,
       risk_tier: riskTier,
-      confidence: Math.round(60 + riskScore * 0.3),
+      confidence: Math.round(60 + score * 0.3),
       reason_codes: JSON.stringify([
         `SIA Flag ${flag.id}: ${flag.label}`,
         `Trigger: ${flag.trigger}`,
@@ -301,8 +285,6 @@ function buildAlgorithmFlags(siaResults, assessmentId, websiteUrl, actorEmail) {
 
   return flags;
 }
-
-// ── Main handler ──────────────────────────────────────────────────────────────
 
 Deno.serve(async (req) => {
   try {
@@ -381,7 +363,7 @@ Deno.serve(async (req) => {
       aggregatedSignals[key] = { detected: count > 0, pages_affected: count };
     }
 
-    // Derive crawler metrics for SIA scoring
+    // Derive crawler metrics
     let detectedSignals = null;
     if (assessment.detected_signals) {
       try { detectedSignals = JSON.parse(assessment.detected_signals); } catch { detectedSignals = null; }
@@ -390,11 +372,9 @@ Deno.serve(async (req) => {
     const aisCount = detectedSignals?.ais?.length ?? 0;
     const spiCount = detectedSignals?.spi?.length ?? 0;
 
-    // Structural signal boosts
     const structuralUrgency = (aggregatedSignals.has_urgency_language?.detected ? 1 : 0) + (aggregatedSignals.has_countdown_timer?.detected ? 1 : 0);
     const structuralBurden = (aggregatedSignals.has_push_notifications?.detected ? 1 : 0) + (aggregatedSignals.has_infinite_scroll?.detected ? 1 : 0) + (aggregatedSignals.has_variable_reward?.detected ? 1 : 0);
 
-    // Synthetic API score
     const syntheticAPI = Math.min(100, (aeaCount * 5) + (aisCount * 8) + (spiCount * 6) + (structuralUrgency * 10) + (structuralBurden * 8));
 
     const crawlerMetrics = {
@@ -403,17 +383,11 @@ Deno.serve(async (req) => {
       spi_signals: spiCount,
       total_signals: aeaCount + aisCount + spiCount,
       pages_crawled: pages.length,
-      has_robots_txt: false,
-      has_sitemap: false,
     };
 
-    // Run SIA scoring
-    const siaResults = scoreSIAFlags({ platform: 'Website', api: syntheticAPI, crawlerMetrics });
+    const siaResults = scoreSIAFlags({ api: syntheticAPI, crawlerMetrics });
+    const fairnessBreakdown = computeFairnessFromSIA(siaResults);
 
-    // Compute fairness breakdown
-    const fairnessBreakdown = computeFairnessFromSIA(siaResults, syntheticAPI);
-
-    // Build all SIA flag objects
     const allSIAFlags = [...AIO_TRIGGERS, ...DDIO_FLAGS, ...RSIO_FLAGS].map(flag => ({
       flag_id: flag.id,
       label: flag.label,
@@ -425,16 +399,14 @@ Deno.serve(async (req) => {
       hpa: flag.hpa,
     }));
 
-    // Persist algorithm flags
     const algorithmFlags = buildAlgorithmFlags(siaResults, assessmentId, normalizedUrl, user.email);
     for (const flag of algorithmFlags) {
       await base44.asServiceRole.entities.AlgorithmFlag.create(flag);
     }
 
-    // Build text sample for LLM
     const textSample = pages.slice(0, 8).map(p => `[${p.url}]\n${p.text}`).join('\n\n---\n\n');
 
-    // LLM analysis — declared before the call to avoid ReferenceError
+    // LLM analysis with safe fallback
     let llmResult = {
       overall_risk_score: syntheticAPI,
       risk_tier: syntheticAPI >= 75 ? 'critical' : syntheticAPI >= 50 ? 'high' : syntheticAPI >= 25 ? 'medium' : 'low',
@@ -457,7 +429,7 @@ Deno.serve(async (req) => {
 7. Data collection dark patterns
 8. Social pressure mechanisms (urgency, scarcity, social proof manipulation)
 
-We ran automated structural signal detection and found these patterns across ${pages.length} pages:
+Automated structural signal detection found these patterns across ${pages.length} pages:
 ${JSON.stringify(aggregatedSignals, null, 2)}
 
 SIA Sociological Impact scan found ${algorithmFlags.length} confirmed flags with a synthetic API score of ${syntheticAPI}/100.
@@ -469,7 +441,7 @@ Provide a thorough expert analysis. Be specific and cite evidence from the conte
         response_json_schema: {
           type: 'object',
           properties: {
-            overall_risk_score: { type: 'number', description: 'Overall algorithmic manipulation risk score 0–100' },
+            overall_risk_score: { type: 'number' },
             risk_tier: { type: 'string', enum: ['low', 'medium', 'high', 'critical'] },
             executive_summary: { type: 'string' },
             detected_patterns: {
@@ -490,7 +462,7 @@ Provide a thorough expert analysis. Be specific and cite evidence from the conte
             attention_burden_assessment: {
               type: 'object',
               properties: {
-                score: { type: 'number', description: '0–100, higher = more burden' },
+                score: { type: 'number' },
                 primary_contributors: { type: 'array', items: { type: 'string' } },
                 narrative: { type: 'string' }
               },
@@ -515,11 +487,10 @@ Provide a thorough expert analysis. Be specific and cite evidence from the conte
       console.error('LLM analysis failed, using structural fallback:', llmError.message);
     }
 
-    // ── ASM Scoring ────────────────────────────────────────────────────────────
+    // ASM Scoring
     const asmSafeguardFreq = Math.min(10, (syntheticAPI / 100) * 10);
     const asmVolatility = Math.min(10, (structuralBurden * 1.5 + structuralUrgency) / 2);
     const asmRecovery = Math.max(0, 10 - (syntheticAPI / 100) * 8);
-
     const safeguardEffectiveness = syntheticAPI > 0 ? (asmSafeguardFreq / 10) * (syntheticAPI / 100) * 20 : 0;
     const stabilityBonus = (1 - asmVolatility / 10) * 25;
     const recoveryContribution = (asmRecovery / 10) * 30;
@@ -535,14 +506,34 @@ Provide a thorough expert analysis. Be specific and cite evidence from the conte
     if (syntheticAPI >= 70) triggeredBehaviors.push("disengagement");
     if (syntheticAPI >= 85) triggeredBehaviors.push("withdrawal");
 
-    const reportData = {
-      ...llmResult,
+    // Build compact report — keep flag_details for fairness panel rendering
+    const compactReport = {
+      overall_risk_score: llmResult.overall_risk_score,
+      risk_tier: llmResult.risk_tier,
+      executive_summary: llmResult.executive_summary,
+      pages_crawled: pages.length,
+      website_url: normalizedUrl,
+      organization_name: assessment.organization_name,
+      assessment_id: assessmentId,
+      analyzed_at: new Date().toISOString(),
+      attention_burden_assessment: llmResult.attention_burden_assessment,
+      detected_patterns: (llmResult.detected_patterns || []).slice(0, 10).map(p => ({
+        pattern_name: p.pattern_name,
+        category: p.category,
+        severity: p.severity,
+        description: p.description ? p.description.slice(0, 300) : "",
+        affected_pages: p.affected_pages,
+      })),
+      recommendations: (llmResult.recommendations || []).slice(0, 10),
       structural_signals: aggregatedSignals,
       sia_scoring: {
         synthetic_api_score: syntheticAPI,
-        flags: allSIAFlags,
         confirmed_flag_count: algorithmFlags.length,
         algorithm_flags_created: algorithmFlags.length,
+        flags: allSIAFlags.map(f => ({
+          flag_id: f.flag_id, label: f.label, category: f.category,
+          score: f.score, confirmed: f.confirmed, severity: f.severity,
+        })),
       },
       asm_scoring: {
         synthetic_api_score: syntheticAPI,
@@ -552,57 +543,16 @@ Provide a thorough expert analysis. Be specific and cite evidence from the conte
         attention_load_volatility: Math.round(asmVolatility * 10) / 10,
         recovery_score: Math.round(asmRecovery * 10) / 10,
       },
+      // Keep full fairness_breakdown including flag_details for UI rendering
       fairness_breakdown: fairnessBreakdown,
-      pages_crawled: pages.length,
-      website_url: normalizedUrl,
-      organization_name: assessment.organization_name,
-      assessment_id: assessmentId,
-      analyzed_at: new Date().toISOString(),
     };
 
-    // Compact report for storage (entity field size limits)
-    const compactReport = {
-      overall_risk_score: reportData.overall_risk_score,
-      risk_tier: reportData.risk_tier,
-      executive_summary: reportData.executive_summary,
-      pages_crawled: reportData.pages_crawled,
-      website_url: reportData.website_url,
-      organization_name: reportData.organization_name,
-      assessment_id: reportData.assessment_id,
-      analyzed_at: reportData.analyzed_at,
-      attention_burden_assessment: reportData.attention_burden_assessment,
-      detected_patterns: (reportData.detected_patterns || []).slice(0, 10).map(p => ({
-        pattern_name: p.pattern_name,
-        category: p.category,
-        severity: p.severity,
-        description: p.description ? p.description.slice(0, 300) : "",
-        affected_pages: p.affected_pages,
-      })),
-      recommendations: (reportData.recommendations || []).slice(0, 10),
-      structural_signals: reportData.structural_signals,
-      sia_scoring: {
-        synthetic_api_score: reportData.sia_scoring?.synthetic_api_score,
-        confirmed_flag_count: reportData.sia_scoring?.confirmed_flag_count,
-        algorithm_flags_created: reportData.sia_scoring?.algorithm_flags_created,
-        flags: (reportData.sia_scoring?.flags || []).map(f => ({
-          flag_id: f.flag_id, label: f.label, category: f.category,
-          score: f.score, confirmed: f.confirmed, severity: f.severity,
-        })),
-      },
-      asm_scoring: reportData.asm_scoring,
-      fairness_breakdown: (reportData.fairness_breakdown || []).map(g => ({
-        group_id: g.group_id, group_label: g.group_label,
-        avg_sia_score: g.avg_sia_score, confirmed_flags: g.confirmed_flags,
-        total_flags: g.total_flags, severity: g.severity,
-      })),
-    };
-
-    // Auto-save report to assessment
+    // Auto-save to assessment
     await base44.asServiceRole.entities.Assessment.update(assessmentId, {
       algorithm_detection_report: JSON.stringify(compactReport),
     });
 
-    return Response.json({ success: true, report: reportData });
+    return Response.json({ success: true, report: compactReport });
 
   } catch (error) {
     console.error('analyzeWebsiteAlgorithm error:', error);

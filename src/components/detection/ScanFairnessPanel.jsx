@@ -18,7 +18,6 @@ export default function ScanFairnessPanel({ fairnessBreakdown = [] }) {
   if (!fairnessBreakdown || fairnessBreakdown.length === 0) return null;
 
   const highRiskGroups = fairnessBreakdown.filter(g => g.severity === "high");
-  const moderateGroups = fairnessBreakdown.filter(g => g.severity === "moderate");
 
   return (
     <Card className="border-none shadow-xl">
@@ -37,7 +36,7 @@ export default function ScanFairnessPanel({ fairnessBreakdown = [] }) {
         {fairnessBreakdown.map(group => (
           <div
             key={group.group_id}
-            className={`p-4 rounded-xl border ${SEVERITY_COLORS[group.severity]}`}
+            className={`p-4 rounded-xl border ${SEVERITY_COLORS[group.severity] || SEVERITY_COLORS.low}`}
           >
             <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
               <div className="flex items-center gap-2">
@@ -50,8 +49,8 @@ export default function ScanFairnessPanel({ fairnessBreakdown = [] }) {
                 <span className="font-semibold text-sm text-slate-800 dark:text-slate-100">{group.group_label}</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${SEVERITY_BADGE[group.severity]}`}>
-                  {group.severity.toUpperCase()}
+                <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${SEVERITY_BADGE[group.severity] || SEVERITY_BADGE.low}`}>
+                  {(group.severity || "low").toUpperCase()}
                 </span>
                 <span className="text-xs text-slate-500 dark:text-slate-400">
                   Avg SIA: {group.avg_sia_score}/100
@@ -70,18 +69,20 @@ export default function ScanFairnessPanel({ fairnessBreakdown = [] }) {
               />
             </div>
 
-            {/* Flag breakdown */}
-            <div className="flex flex-wrap gap-2">
-              {group.flag_details.map(fd => (
-                <span
-                  key={fd.flag_id}
-                  className={`text-xs px-2 py-0.5 rounded-full font-mono font-semibold ${fd.confirmed ? "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300" : "bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400"}`}
-                  title={`Score: ${fd.score} · ${fd.severity}`}
-                >
-                  {fd.flag_id}: {fd.score}
-                </span>
-              ))}
-            </div>
+            {/* Flag breakdown — safely handle missing flag_details */}
+            {group.flag_details && group.flag_details.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {group.flag_details.map(fd => (
+                  <span
+                    key={fd.flag_id}
+                    className={`text-xs px-2 py-0.5 rounded-full font-mono font-semibold ${fd.confirmed ? "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300" : "bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400"}`}
+                    title={`Score: ${fd.score} · ${fd.severity}`}
+                  >
+                    {fd.flag_id}: {fd.score}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
         ))}
       </CardContent>
