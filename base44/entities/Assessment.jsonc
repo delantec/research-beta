@@ -131,6 +131,10 @@
     "output_documents": {
       "type": "string",
       "description": "JSON string of auto-generated output documents (compliance report, certification statement, improvement roadmap)"
+    },
+    "algorithm_detection_report": {
+      "type": "string",
+      "description": "JSON string of the website algorithm/manipulation detection report"
     }
   },
   "required": [

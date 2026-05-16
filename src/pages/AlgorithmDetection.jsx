@@ -7,12 +7,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import {
   ShieldAlert, Play, RefreshCw, CheckCircle2, Clock,
-  AlertTriangle, XCircle, ChevronRight, Lock, Scale, FileText
+  AlertTriangle, XCircle, ChevronRight, Lock, Scale, FileText, Globe
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import FlagRiskBadge from "../components/detection/FlagRiskBadge";
 import FlagReviewModal from "../components/detection/FlagReviewModal";
 import FairnessPanel from "../components/detection/FairnessPanel";
+import WebsiteScanPanel from "../components/detection/WebsiteScanPanel";
 
 const FLAG_TYPE_LABELS = {
   velocity_burst: "Velocity Burst",
@@ -141,8 +142,11 @@ export default function AlgorithmDetection() {
           ))}
         </div>
 
-        <Tabs defaultValue="flags">
+        <Tabs defaultValue="website-scan">
           <TabsList className="bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+            <TabsTrigger value="website-scan" className="rounded-lg font-semibold">
+              <Globe className="w-4 h-4 mr-2" /> Website Scan
+            </TabsTrigger>
             <TabsTrigger value="flags" className="rounded-lg font-semibold">
               <ShieldAlert className="w-4 h-4 mr-2" /> Flags
             </TabsTrigger>
@@ -153,6 +157,11 @@ export default function AlgorithmDetection() {
               <FileText className="w-4 h-4 mr-2" /> Rulebook
             </TabsTrigger>
           </TabsList>
+
+          {/* WEBSITE SCAN TAB */}
+          <TabsContent value="website-scan" className="mt-4">
+            <WebsiteScanPanel />
+          </TabsContent>
 
           {/* FLAGS TAB */}
           <TabsContent value="flags" className="mt-4 space-y-4">

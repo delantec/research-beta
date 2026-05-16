@@ -453,6 +453,52 @@ Deno.serve(async (req) => {
       y += 4;
     }
 
+    // ── ALGORITHM DETECTION REPORT ──
+    if (assessment.algorithm_detection_report) {
+      let algReport = null;
+      try { algReport = JSON.parse(assessment.algorithm_detection_report); } catch { /* skip */ }
+      if (algReport) {
+        addSectionHeader('Algorithm Detection Report');
+        addField('Overall Risk Score', `${algReport.overall_risk_score ?? 'N/A'}/100 — ${(algReport.risk_tier || '').toUpperCase()}`);
+        addTextBlock(algReport.executive_summary);
+
+        if (algReport.attention_burden_assessment) {
+          checkNewPage();
+          doc.setFont(undefined, 'bold'); doc.setFontSize(9);
+          doc.text(`Attention Burden Score: ${algReport.attention_burden_assessment.score}/100`, margin, y); y += 5;
+          addTextBlock(algReport.attention_burden_assessment.narrative, true);
+        }
+
+        if (algReport.detected_patterns?.length > 0) {
+          checkNewPage();
+          doc.setFont(undefined, 'bold'); doc.setFontSize(9);
+          doc.text(`Detected Patterns (${algReport.detected_patterns.length}):`, margin, y); y += 5;
+          algReport.detected_patterns.forEach((p) => {
+            checkNewPage();
+            doc.setFont(undefined, 'bold'); doc.setFontSize(8.5);
+            doc.text(`• [${(p.severity || '').toUpperCase()}] ${p.pattern_name}`, margin + 3, y); y += 4;
+            doc.setFont(undefined, 'normal');
+            const desc = doc.splitTextToSize(p.description, contentWidth - 10);
+            doc.text(desc, margin + 6, y); y += desc.length * 4 + 3;
+          });
+        }
+
+        if (algReport.recommendations?.length > 0) {
+          checkNewPage();
+          doc.setFont(undefined, 'bold'); doc.setFontSize(9);
+          doc.text('Recommendations:', margin, y); y += 5;
+          algReport.recommendations.forEach((r) => {
+            checkNewPage();
+            doc.setFont(undefined, 'normal'); doc.setFontSize(8.5);
+            const line = doc.splitTextToSize(`[${(r.priority || '').replace('_', ' ').toUpperCase()}] ${r.recommendation}`, contentWidth - 8);
+            doc.text(line, margin + 5, y); y += line.length * 4 + 2;
+          });
+        }
+        addField('Analyzed At', algReport.analyzed_at ? new Date(algReport.analyzed_at).toLocaleString() : 'N/A');
+        y += 4;
+      }
+    }
+
     // ── 8. EVIDENCE ──
     if (evidence.length > 0) {
       addSectionHeader(`${outputDocs ? '9' : '7'}. Evidence (${evidence.length} files)`);
