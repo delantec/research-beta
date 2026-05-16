@@ -686,7 +686,7 @@ function buildAssessmentSections(builder, assessments, enrichments) {
         builder.doc.setFont('helvetica', 'normal');
         builder.doc.setFontSize(8);
         builder.doc.setTextColor(115, 122, 150);
-        builder.doc.text('/ 100  SIA Fairness Score (Website Scan)', MARGIN + 18, builder.y + 10);
+        builder.doc.text('/ 100  Algorithmic Detection SIA Score', MARGIN + 18, builder.y + 10);
         builder.y += 18;
         builder.spacer(3);
       }
