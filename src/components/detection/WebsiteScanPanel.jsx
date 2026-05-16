@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  Globe, Play, Save, CheckCircle2, AlertTriangle, ShieldAlert,
+  Globe, Play, CheckCircle2, AlertTriangle, ShieldAlert,
   RefreshCw, ChevronDown, ChevronUp, ExternalLink
 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
@@ -90,7 +90,6 @@ export default function WebsiteScanPanel() {
   const [selectedAssessmentId, setSelectedAssessmentId] = useState("");
   const [scanning, setScanning] = useState(false);
   const [report, setReport] = useState(null);
-  const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
   const { data: assessments = [] } = useQuery({
@@ -101,17 +100,25 @@ export default function WebsiteScanPanel() {
   const selectedAssessment = assessments.find(a => a.id === selectedAssessmentId);
 
   // Load existing report if assessment already has one
-  const handleAssessmentChange = (id) => {
+  const handleAssessmentChange = async (id) => {
     setSelectedAssessmentId(id);
     setReport(null);
     setSaved(false);
     const a = assessments.find(x => x.id === id);
-    if (a?.algorithm_detection_report) {
-      try {
-        setReport(JSON.parse(a.algorithm_detection_report));
-        setSaved(true);
-      } catch { /* ignore */ }
-    }
+    if (!a?.algorithm_detection_report) return;
+    const val = a.algorithm_detection_report;
+    try {
+      // New format: URL string
+      if (val.startsWith('http')) {
+        const res = await fetch(val);
+        const data = await res.json();
+        setReport(data);
+      } else {
+        // Legacy: raw JSON string
+        setReport(JSON.parse(val));
+      }
+      setSaved(true);
+    } catch { /* ignore */ }
   };
 
   const handleScan = async () => {
@@ -123,27 +130,12 @@ export default function WebsiteScanPanel() {
       const res = await base44.functions.invoke("analyzeWebsiteAlgorithm", { assessmentId: selectedAssessmentId });
       if (res.data?.error) throw new Error(res.data.error);
       setReport(res.data.report);
-      toast({ title: "Scan complete", description: "Algorithm detection report is ready to review and save." });
+      setSaved(true); // backend now saves automatically
+      toast({ title: "Scan complete", description: "Report generated and saved to the assessment." });
     } catch (err) {
       toast({ title: "Scan failed", description: err.message, variant: "destructive" });
     } finally {
       setScanning(false);
-    }
-  };
-
-  const handleSave = async () => {
-    if (!report || !selectedAssessmentId) return;
-    setSaving(true);
-    try {
-      await base44.entities.Assessment.update(selectedAssessmentId, {
-        algorithm_detection_report: JSON.stringify(report),
-      });
-      setSaved(true);
-      toast({ title: "Report saved", description: "Algorithm detection report has been attached to the assessment." });
-    } catch (err) {
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -213,17 +205,7 @@ export default function WebsiteScanPanel() {
                 : <><Play className="w-4 h-4" /> Run Algorithm Scan</>
               }
             </Button>
-            {report && !saved && (
-              <Button
-                onClick={handleSave}
-                disabled={saving}
-                variant="outline"
-                className="gap-2 border-emerald-500 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20"
-              >
-                {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                Save to Assessment
-              </Button>
-            )}
+
           </div>
 
           {scanning && (
@@ -416,17 +398,6 @@ export default function WebsiteScanPanel() {
             </Card>
           )}
 
-          {/* Save button at bottom too */}
-          {!saved && (
-            <Button
-              onClick={handleSave}
-              disabled={saving}
-              className="w-full gap-2 bg-emerald-600 hover:bg-emerald-700"
-            >
-              {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              Save Report to Assessment
-            </Button>
-          )}
           {saved && (
             <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
