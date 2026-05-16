@@ -548,17 +548,13 @@ Provide a thorough expert analysis. Be specific and cite evidence from the conte
       analyzed_at: new Date().toISOString(),
     };
 
-    // Upload report JSON to file storage (too large for entity field)
+    // Store report as JSON string directly on the Assessment entity
     const reportJson = JSON.stringify(reportData);
-    const base64Report = btoa(unescape(encodeURIComponent(reportJson)));
-    const { file_url: reportUrl } = await base44.integrations.Core.UploadFile({ file: base64Report });
-
-    // Save only the URL to the Assessment entity
     await base44.asServiceRole.entities.Assessment.update(assessmentId, {
-      algorithm_detection_report: reportUrl,
+      algorithm_detection_report: reportJson,
     });
 
-    return Response.json({ success: true, report: reportData, report_url: reportUrl });
+    return Response.json({ success: true, report: reportData });
 
   } catch (error) {
     console.error('analyzeWebsiteAlgorithm error:', error);
