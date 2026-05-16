@@ -548,10 +548,13 @@ Provide a thorough expert analysis. Be specific and cite evidence from the conte
       analyzed_at: new Date().toISOString(),
     };
 
-    // Store report as JSON string directly on the Assessment entity
+    // Upload report JSON as a file (entity field size limit exceeded)
     const reportJson = JSON.stringify(reportData);
+    const reportBlob = new Blob([reportJson], { type: "application/json" });
+    const { file_url: reportUrl } = await base44.integrations.Core.UploadFile({ file: reportBlob });
+
     await base44.asServiceRole.entities.Assessment.update(assessmentId, {
-      algorithm_detection_report: reportJson,
+      algorithm_detection_report: reportUrl,
     });
 
     return Response.json({ success: true, report: reportData });

@@ -125,7 +125,14 @@ export default function WebsiteScanPanel() {
     const a = assessments.find(x => x.id === id);
     if (!a?.algorithm_detection_report) return;
     try {
-      const data = JSON.parse(a.algorithm_detection_report);
+      const val = a.algorithm_detection_report;
+      let data;
+      if (val.startsWith('http')) {
+        const res = await fetch(val);
+        data = await res.json();
+      } else {
+        data = JSON.parse(val);
+      }
       persistReport(data, id);
       setSaved(true);
     } catch { /* ignore */ }
