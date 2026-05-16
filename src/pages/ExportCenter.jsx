@@ -56,14 +56,11 @@ export default function ExportCenter() {
     enabled: !!user,
   });
 
-  // Filter assessments: admin sees all, users see only their own
+  // All users see all assessments
   const visibleAssessments = useMemo(() => {
     if (!user) return [];
-    if (isAdmin) return allAssessments;
-    return allAssessments.filter(
-      (a) => a.assessor_email === user.email || a.created_by === user.email
-    );
-  }, [allAssessments, user, isAdmin]);
+    return allAssessments;
+  }, [allAssessments, user]);
 
   const companyOptions = useMemo(() => {
     const names = new Set();
