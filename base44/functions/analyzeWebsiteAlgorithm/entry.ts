@@ -501,6 +501,28 @@ Provide a thorough expert analysis. Be specific and cite evidence from the conte
       }
     });
 
+    // ── ASM Scoring from crawl data ────────────────────────────────────────────
+    // Derive ASM sub-scores using same logic as casASM.js calculateASMScore
+    const asmSafeguardFreq = Math.min(10, (syntheticAPI / 100) * 10);
+    const asmVolatility = Math.min(10, (structuralBurden * 1.5 + structuralUrgency) / 2);
+    const asmRecovery = Math.max(0, 10 - (syntheticAPI / 100) * 8);
+
+    // Safeguard effectiveness
+    const safeguardEffectiveness = syntheticAPI > 0 ? (asmSafeguardFreq / 10) * (syntheticAPI / 100) * 20 : 0;
+    const stabilityBonus = (1 - asmVolatility / 10) * 25;
+    const recoveryContribution = (asmRecovery / 10) * 30;
+    const behaviorDepth = [20, 40, 55, 70, 85].filter(t => syntheticAPI >= t).length;
+    const adaptationScore = (behaviorDepth / 5) * 15;
+    const collapsePenalty = syntheticAPI > 80 && asmRecovery < 3 ? -15 : 0;
+    const asmScore = Math.max(0, Math.min(100, Math.round((safeguardEffectiveness + stabilityBonus + recoveryContribution + adaptationScore + collapsePenalty) * 10) / 10));
+
+    const triggeredBehaviors = [];
+    if (syntheticAPI >= 20) triggeredBehaviors.push("selective_exposure");
+    if (syntheticAPI >= 40) triggeredBehaviors.push("muting");
+    if (syntheticAPI >= 55) triggeredBehaviors.push("avoidance");
+    if (syntheticAPI >= 70) triggeredBehaviors.push("disengagement");
+    if (syntheticAPI >= 85) triggeredBehaviors.push("withdrawal");
+
     const reportData = {
       ...llmResult,
       structural_signals: aggregatedSignals,
@@ -509,6 +531,14 @@ Provide a thorough expert analysis. Be specific and cite evidence from the conte
         flags: allSIAFlags,
         confirmed_flag_count: algorithmFlags.length,
         algorithm_flags_created: algorithmFlags.length,
+      },
+      asm_scoring: {
+        synthetic_api_score: syntheticAPI,
+        asm_score: asmScore,
+        triggered_behaviors: triggeredBehaviors,
+        safeguard_activation_frequency: Math.round(asmSafeguardFreq * 10) / 10,
+        attention_load_volatility: Math.round(asmVolatility * 10) / 10,
+        recovery_score: Math.round(asmRecovery * 10) / 10,
       },
       fairness_breakdown: fairnessBreakdown,
       pages_crawled: pages.length,

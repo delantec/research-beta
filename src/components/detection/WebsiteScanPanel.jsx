@@ -85,12 +85,30 @@ function RiskMeter({ score }) {
   );
 }
 
+const LS_KEY = "cas_scan_report";
+
 export default function WebsiteScanPanel() {
   const { toast } = useToast();
-  const [selectedAssessmentId, setSelectedAssessmentId] = useState("");
+  const [selectedAssessmentId, setSelectedAssessmentId] = useState(() => localStorage.getItem(`${LS_KEY}_id`) || "");
   const [scanning, setScanning] = useState(false);
-  const [report, setReport] = useState(null);
   const [saved, setSaved] = useState(false);
+
+  // Restore report from localStorage on mount
+  const [report, setReport] = useState(() => {
+    try {
+      const stored = localStorage.getItem(LS_KEY);
+      return stored ? JSON.parse(stored) : null;
+    } catch { return null; }
+  });
+
+  const persistReport = (r, id) => {
+    setReport(r);
+    if (r) {
+      try { localStorage.setItem(LS_KEY, JSON.stringify(r)); localStorage.setItem(`${LS_KEY}_id`, id); } catch {}
+    } else {
+      localStorage.removeItem(LS_KEY); localStorage.removeItem(`${LS_KEY}_id`);
+    }
+  };
 
   const { data: assessments = [] } = useQuery({
     queryKey: ["assessments-for-scan"],
@@ -102,21 +120,20 @@ export default function WebsiteScanPanel() {
   // Load existing report if assessment already has one
   const handleAssessmentChange = async (id) => {
     setSelectedAssessmentId(id);
-    setReport(null);
+    persistReport(null, id);
     setSaved(false);
     const a = assessments.find(x => x.id === id);
     if (!a?.algorithm_detection_report) return;
     const val = a.algorithm_detection_report;
     try {
-      // New format: URL string
+      let data;
       if (val.startsWith('http')) {
         const res = await fetch(val);
-        const data = await res.json();
-        setReport(data);
+        data = await res.json();
       } else {
-        // Legacy: raw JSON string
-        setReport(JSON.parse(val));
+        data = JSON.parse(val);
       }
+      persistReport(data, id);
       setSaved(true);
     } catch { /* ignore */ }
   };
@@ -129,7 +146,7 @@ export default function WebsiteScanPanel() {
     try {
       const res = await base44.functions.invoke("analyzeWebsiteAlgorithm", { assessmentId: selectedAssessmentId });
       if (res.data?.error) throw new Error(res.data.error);
-      setReport(res.data.report);
+      persistReport(res.data.report, selectedAssessmentId);
       setSaved(true); // backend now saves automatically
       toast({ title: "Scan complete", description: "Report generated and saved to the assessment." });
     } catch (err) {

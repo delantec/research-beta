@@ -9,6 +9,7 @@ import {
   ShieldAlert, Play, RefreshCw, CheckCircle2, Clock,
   AlertTriangle, XCircle, ChevronRight, Lock, Scale, FileText, Globe
 } from "lucide-react";
+import ASMScanPanel from "../components/detection/ASMScanPanel";
 import { useAuth } from "@/lib/AuthContext";
 import FlagRiskBadge from "../components/detection/FlagRiskBadge";
 import FlagReviewModal from "../components/detection/FlagReviewModal";
@@ -27,11 +28,9 @@ const FLAG_TYPE_LABELS = {
 };
 
 const STATUS_CONFIG = {
-  pending:      { label: "Pending",      icon: Clock,        classes: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300" },
-  under_review: { label: "Under Review", icon: RefreshCw,    classes: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300" },
-  confirmed:    { label: "Confirmed",    icon: AlertTriangle, classes: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300" },
-  dismissed:    { label: "Dismissed",    icon: XCircle,      classes: "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300" },
-  escalated:    { label: "Escalated",    icon: ShieldAlert,  classes: "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300" },
+  pending:      { label: "Pending",    icon: Clock,         classes: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300" },
+  confirmed:    { label: "Confirmed",  icon: AlertTriangle, classes: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300" },
+  dismissed:    { label: "Dismissed",  icon: XCircle,       classes: "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300" },
 };
 
 const RULEBOOK = [
@@ -59,6 +58,12 @@ const RULEBOOK = [
   { id: "RSIO-R2", name: "Surveillance-Weighted Design", threshold: "Monitoring/audit emphasis over user assistance", score: "10–100", confidence: "SIA Model", source: "SIA" },
   { id: "RSIO-R3", name: "Digital Exclusion Clustering", threshold: "Digital-only compliance with no human intermediaries", score: "10–100", confidence: "SIA Model", source: "SIA" },
   { id: "RSIO-R4", name: "Penalty Concentration Risk", threshold: "Automated penalties with escalation and no discretionary review", score: "10–100", confidence: "SIA Model", source: "SIA" },
+  // ASM behavior flags
+  { id: "ASM-B1", name: "Selective Exposure", threshold: "Synthetic API ≥ 20", score: "Behavior", confidence: "ASM Model", source: "ASM" },
+  { id: "ASM-B2", name: "Muting / Filtering", threshold: "Synthetic API ≥ 40", score: "Behavior", confidence: "ASM Model", source: "ASM" },
+  { id: "ASM-B3", name: "Avoidance", threshold: "Synthetic API ≥ 55", score: "Behavior", confidence: "ASM Model", source: "ASM" },
+  { id: "ASM-B4", name: "Disengagement", threshold: "Synthetic API ≥ 70", score: "Behavior", confidence: "ASM Model", source: "ASM" },
+  { id: "ASM-B5", name: "Withdrawal / Collapse Risk", threshold: "Synthetic API ≥ 85", score: "Behavior", confidence: "ASM Model", source: "ASM" },
 ];
 
 export default function AlgorithmDetection() {
@@ -94,7 +99,7 @@ export default function AlgorithmDetection() {
     pending: flags.filter((f) => f.review_status === "pending").length,
     critical: flags.filter((f) => f.risk_tier === "critical").length,
     confirmed: flags.filter((f) => f.review_status === "confirmed").length,
-    escalated: flags.filter((f) => f.review_status === "escalated").length,
+    dismissed: flags.filter((f) => f.review_status === "dismissed").length,
   };
 
   if (isLoadingAuth) return (
@@ -150,7 +155,7 @@ export default function AlgorithmDetection() {
             { label: "Pending Review", value: counts.pending, color: "text-yellow-600 dark:text-yellow-400" },
             { label: "Critical Flags", value: counts.critical, color: "text-red-600 dark:text-red-400" },
             { label: "Confirmed", value: counts.confirmed, color: "text-orange-600 dark:text-orange-400" },
-            { label: "Escalated", value: counts.escalated, color: "text-purple-600 dark:text-purple-400" },
+            { label: "Dismissed", value: counts.dismissed, color: "text-slate-500 dark:text-slate-400" },
           ].map(({ label, value, color }) => (
             <Card key={label} className="border-none shadow-lg">
               <CardContent className="pt-5 pb-4">
@@ -172,6 +177,9 @@ export default function AlgorithmDetection() {
             <TabsTrigger value="fairness" className="rounded-lg font-semibold">
               <Scale className="w-4 h-4 mr-2" /> Fairness
             </TabsTrigger>
+            <TabsTrigger value="asm" className="rounded-lg font-semibold">
+              <Scale className="w-4 h-4 mr-2" /> ASM Scoring
+            </TabsTrigger>
             <TabsTrigger value="rulebook" className="rounded-lg font-semibold">
               <FileText className="w-4 h-4 mr-2" /> Rulebook
             </TabsTrigger>
@@ -186,7 +194,7 @@ export default function AlgorithmDetection() {
           <TabsContent value="flags" className="mt-4 space-y-4">
             {/* Status filter */}
             <div className="flex gap-2 flex-wrap">
-              {["all", "pending", "under_review", "confirmed", "escalated", "dismissed"].map((s) => (
+              {["all", "pending", "confirmed", "dismissed"].map((s) => (
                 <button
                   key={s}
                   onClick={() => setStatusFilter(s)}
@@ -247,14 +255,14 @@ export default function AlgorithmDetection() {
                               {new Date(flag.detected_at).toLocaleString()}
                             </p>
                           </div>
-                          {(flag.review_status === "pending" || flag.review_status === "under_review") && (
+                          {flag.review_status === "pending" && (
                             <Button
                               size="sm"
                               variant="outline"
                               className="flex-shrink-0 gap-1 text-xs"
                               onClick={() => setSelectedFlag(flag)}
                             >
-                              Review <ChevronRight className="w-3 h-3" />
+                              Decide <ChevronRight className="w-3 h-3" />
                             </Button>
                           )}
                         </div>
@@ -264,6 +272,11 @@ export default function AlgorithmDetection() {
                 )}
               </CardContent>
             </Card>
+          </TabsContent>
+
+          {/* ASM TAB */}
+          <TabsContent value="asm" className="mt-4">
+            <ASMScanPanel />
           </TabsContent>
 
           {/* FAIRNESS TAB */}
@@ -306,7 +319,11 @@ export default function AlgorithmDetection() {
                         <tr key={rule.id} className="text-slate-700 dark:text-slate-300">
                           <td className="py-2.5 pr-3 font-mono text-xs text-indigo-600 dark:text-indigo-400 font-bold whitespace-nowrap">{rule.id}</td>
                           <td className="py-2.5 pr-3">
-                            <span className={`px-1.5 py-0.5 rounded text-xs font-semibold ${rule.source === "SIA" ? "bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300" : "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-400"}`}>
+                            <span className={`px-1.5 py-0.5 rounded text-xs font-semibold ${
+                              rule.source === "SIA" ? "bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300"
+                              : rule.source === "ASM" ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300"
+                              : "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-400"
+                            }`}>
                               {rule.source}
                             </span>
                           </td>
