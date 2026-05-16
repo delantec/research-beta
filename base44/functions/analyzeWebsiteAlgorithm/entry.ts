@@ -3,6 +3,7 @@
  * Crawls a website URL from a given Assessment and uses AI + SIA scoring model
  * to detect algorithmic manipulation, dark patterns, attention burden, and
  * sociological impact (AIO / DDIO / RSIO flags).
+ * Results are automatically saved to the Assessment record.
  */
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
@@ -76,7 +77,7 @@ const RSIO_FLAGS = [
     hpa: { design_feature: "Penalty-weighted automation", structural_vulnerability: "High institutional dependency", likely_harm_outcome: "Compounding disadvantage" } },
 ];
 
-// ── SIA Scoring (adapted from lib/siaScoring) ────────────────────────────────
+// ── SIA Scoring ────────────────────────────────────────────────────────────────
 
 function norm(val, max) { return Math.min(100, Math.max(0, (val / max) * 100)); }
 function clamp(val, min = 0, max = 100) { return Math.min(max, Math.max(min, val)); }
@@ -102,7 +103,6 @@ function scoreSIAFlags({ platform, api = 0, crawlerMetrics = {} }) {
   const confirmed = {};
   const severity = {};
 
-  // AIO — all cohorts apply for Website
   AIO_TRIGGERS.forEach((flag) => {
     let score = baseFloor + apiContrib;
     if (flag.id === "AIO-A1") score += clamp(norm(aisSignals, 20) * 0.2, 0, 20);
@@ -116,7 +116,6 @@ function scoreSIAFlags({ platform, api = 0, crawlerMetrics = {} }) {
     severity[flag.id] = getSIASeverity(score);
   });
 
-  // DDIO
   DDIO_FLAGS.forEach((flag) => {
     let score = baseFloor + norm(api, 100) * 0.25;
     if (flag.id === "DD-1A") score += clamp(norm(aeaSignals, 25) * 0.25, 0, 25) + (totalPages > 20 ? 15 : totalPages > 5 ? 8 : 0);
@@ -134,7 +133,6 @@ function scoreSIAFlags({ platform, api = 0, crawlerMetrics = {} }) {
     severity[flag.id] = getSIASeverity(score);
   });
 
-  // RSIO
   RSIO_FLAGS.forEach((flag) => {
     const spiContrib = clamp(norm(spiSignals, 20) * 0.35, 0, 35);
     const pressureBoost = api > 60 ? 15 : api > 40 ? 8 : 0;
@@ -235,13 +233,13 @@ function computeFairnessFromSIA(siaResults, overallRiskScore) {
   return groups.map((group) => {
     const groupScores = group.flagIds.map(id => siaResults.scores[id] ?? 0);
     const avgScore = groupScores.length > 0 ? Math.round(groupScores.reduce((a, b) => a + b, 0) / groupScores.length) : 0;
-    const confirmed = group.flagIds.filter(id => siaResults.confirmed[id]).length;
-    const severity = confirmed >= 2 ? "high" : confirmed === 1 ? "moderate" : "low";
+    const confirmedCount = group.flagIds.filter(id => siaResults.confirmed[id]).length;
+    const severity = confirmedCount >= 2 ? "high" : confirmedCount === 1 ? "moderate" : "low";
     return {
       group_id: group.id,
       group_label: group.label,
       avg_sia_score: avgScore,
-      confirmed_flags: confirmed,
+      confirmed_flags: confirmedCount,
       total_flags: group.flagIds.length,
       severity,
       flag_details: group.flagIds.map(id => ({
@@ -263,7 +261,7 @@ function buildAlgorithmFlags(siaResults, assessmentId, websiteUrl, actorEmail) {
 
   for (const flag of allFlags) {
     const score = siaResults.scores[flag.id] ?? 0;
-    if (!siaResults.confirmed[flag.id]) continue; // only confirmed flags become records
+    if (!siaResults.confirmed[flag.id]) continue;
 
     const riskScore = score;
     const riskTier = riskScore >= 80 ? 'critical' : riskScore >= 60 ? 'high' : riskScore >= 35 ? 'medium' : 'low';
@@ -384,16 +382,19 @@ Deno.serve(async (req) => {
     }
 
     // Derive crawler metrics for SIA scoring
-    const detectedSignals = assessment.detected_signals ? JSON.parse(assessment.detected_signals).catch?.() || JSON.parse(assessment.detected_signals) : null;
+    let detectedSignals = null;
+    if (assessment.detected_signals) {
+      try { detectedSignals = JSON.parse(assessment.detected_signals); } catch { detectedSignals = null; }
+    }
     const aeaCount = detectedSignals?.aea?.length ?? 0;
     const aisCount = detectedSignals?.ais?.length ?? 0;
     const spiCount = detectedSignals?.spi?.length ?? 0;
 
-    // Structural signal boosts for SIA scoring
+    // Structural signal boosts
     const structuralUrgency = (aggregatedSignals.has_urgency_language?.detected ? 1 : 0) + (aggregatedSignals.has_countdown_timer?.detected ? 1 : 0);
     const structuralBurden = (aggregatedSignals.has_push_notifications?.detected ? 1 : 0) + (aggregatedSignals.has_infinite_scroll?.detected ? 1 : 0) + (aggregatedSignals.has_variable_reward?.detected ? 1 : 0);
 
-    // Derive a synthetic API score from crawl data (0-100)
+    // Synthetic API score
     const syntheticAPI = Math.min(100, (aeaCount * 5) + (aisCount * 8) + (spiCount * 6) + (structuralUrgency * 10) + (structuralBurden * 8));
 
     const crawlerMetrics = {
@@ -412,7 +413,7 @@ Deno.serve(async (req) => {
     // Compute fairness breakdown
     const fairnessBreakdown = computeFairnessFromSIA(siaResults, syntheticAPI);
 
-    // Build all SIA flag objects for the report
+    // Build all SIA flag objects
     const allSIAFlags = [...AIO_TRIGGERS, ...DDIO_FLAGS, ...RSIO_FLAGS].map(flag => ({
       flag_id: flag.id,
       label: flag.label,
@@ -424,7 +425,7 @@ Deno.serve(async (req) => {
       hpa: flag.hpa,
     }));
 
-    // Persist algorithm flags to AlgorithmFlag entity for confirmed SIA flags
+    // Persist algorithm flags
     const algorithmFlags = buildAlgorithmFlags(siaResults, assessmentId, normalizedUrl, user.email);
     for (const flag of algorithmFlags) {
       await base44.asServiceRole.entities.AlgorithmFlag.create(flag);
@@ -433,10 +434,20 @@ Deno.serve(async (req) => {
     // Build text sample for LLM
     const textSample = pages.slice(0, 8).map(p => `[${p.url}]\n${p.text}`).join('\n\n---\n\n');
 
-    // LLM analysis for dark patterns + manipulation
-    const llmResult = await base44.integrations.Core.InvokeLLM({
-      model: 'claude_sonnet_4_6',
-      prompt: `You are a CAS (Cognitive Attentional Standard) algorithm detection analyst. Analyze the following website content crawled from "${normalizedUrl}" for signs of:
+    // LLM analysis — declared before the call to avoid ReferenceError
+    let llmResult = {
+      overall_risk_score: syntheticAPI,
+      risk_tier: syntheticAPI >= 75 ? 'critical' : syntheticAPI >= 50 ? 'high' : syntheticAPI >= 25 ? 'medium' : 'low',
+      executive_summary: 'Automated structural analysis completed. AI narrative analysis unavailable.',
+      detected_patterns: [],
+      attention_burden_assessment: { score: syntheticAPI, primary_contributors: [], narrative: 'Based on structural signals only.' },
+      recommendations: [],
+    };
+
+    try {
+      llmResult = await base44.integrations.Core.InvokeLLM({
+        model: 'claude_sonnet_4_6',
+        prompt: `You are a CAS (Cognitive Attentional Standard) algorithm detection analyst. Analyze the following website content crawled from "${normalizedUrl}" for signs of:
 1. Algorithmic manipulation of user attention or behavior
 2. Dark patterns (manipulative UX/UI design)
 3. Attention burden (excessive cognitive load imposed on users)
@@ -455,59 +466,60 @@ Crawled website text content (sample):
 ${textSample}
 
 Provide a thorough expert analysis. Be specific and cite evidence from the content where possible. Rate overall manipulation risk from 0–100.`,
-      response_json_schema: {
-        type: 'object',
-        properties: {
-          overall_risk_score: { type: 'number', description: 'Overall algorithmic manipulation risk score 0–100' },
-          risk_tier: { type: 'string', enum: ['low', 'medium', 'high', 'critical'] },
-          executive_summary: { type: 'string' },
-          detected_patterns: {
-            type: 'array',
-            items: {
-              type: 'object',
-              properties: {
-                pattern_name: { type: 'string' },
-                category: { type: 'string', enum: ['dark_pattern', 'attention_burden', 'algorithmic_manipulation', 'behavioral_coercion', 'intermittent_reinforcement', 'social_pressure', 'data_dark_pattern', 'other'] },
-                description: { type: 'string' },
-                evidence: { type: 'string' },
-                severity: { type: 'string', enum: ['low', 'medium', 'high', 'critical'] },
-                affected_pages: { type: 'number' }
-              },
-              required: ['pattern_name', 'category', 'description', 'severity']
-            }
-          },
-          attention_burden_assessment: {
-            type: 'object',
-            properties: {
-              score: { type: 'number', description: '0–100, higher = more burden' },
-              primary_contributors: { type: 'array', items: { type: 'string' } },
-              narrative: { type: 'string' }
+        response_json_schema: {
+          type: 'object',
+          properties: {
+            overall_risk_score: { type: 'number', description: 'Overall algorithmic manipulation risk score 0–100' },
+            risk_tier: { type: 'string', enum: ['low', 'medium', 'high', 'critical'] },
+            executive_summary: { type: 'string' },
+            detected_patterns: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  pattern_name: { type: 'string' },
+                  category: { type: 'string', enum: ['dark_pattern', 'attention_burden', 'algorithmic_manipulation', 'behavioral_coercion', 'intermittent_reinforcement', 'social_pressure', 'data_dark_pattern', 'other'] },
+                  description: { type: 'string' },
+                  evidence: { type: 'string' },
+                  severity: { type: 'string', enum: ['low', 'medium', 'high', 'critical'] },
+                  affected_pages: { type: 'number' }
+                },
+                required: ['pattern_name', 'category', 'description', 'severity']
+              }
             },
-            required: ['score', 'primary_contributors', 'narrative']
-          },
-          recommendations: {
-            type: 'array',
-            items: {
+            attention_burden_assessment: {
               type: 'object',
               properties: {
-                priority: { type: 'string', enum: ['immediate', 'short_term', 'long_term'] },
-                recommendation: { type: 'string' }
+                score: { type: 'number', description: '0–100, higher = more burden' },
+                primary_contributors: { type: 'array', items: { type: 'string' } },
+                narrative: { type: 'string' }
               },
-              required: ['priority', 'recommendation']
+              required: ['score', 'primary_contributors', 'narrative']
+            },
+            recommendations: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  priority: { type: 'string', enum: ['immediate', 'short_term', 'long_term'] },
+                  recommendation: { type: 'string' }
+                },
+                required: ['priority', 'recommendation']
+              }
             }
-          }
-        },
-        required: ['overall_risk_score', 'risk_tier', 'executive_summary', 'detected_patterns', 'attention_burden_assessment', 'recommendations']
-      }
-    });
+          },
+          required: ['overall_risk_score', 'risk_tier', 'executive_summary', 'detected_patterns', 'attention_burden_assessment', 'recommendations']
+        }
+      });
+    } catch (llmError) {
+      console.error('LLM analysis failed, using structural fallback:', llmError.message);
+    }
 
-    // ── ASM Scoring from crawl data ────────────────────────────────────────────
-    // Derive ASM sub-scores using same logic as casASM.js calculateASMScore
+    // ── ASM Scoring ────────────────────────────────────────────────────────────
     const asmSafeguardFreq = Math.min(10, (syntheticAPI / 100) * 10);
     const asmVolatility = Math.min(10, (structuralBurden * 1.5 + structuralUrgency) / 2);
     const asmRecovery = Math.max(0, 10 - (syntheticAPI / 100) * 8);
 
-    // Safeguard effectiveness
     const safeguardEffectiveness = syntheticAPI > 0 ? (asmSafeguardFreq / 10) * (syntheticAPI / 100) * 20 : 0;
     const stabilityBonus = (1 - asmVolatility / 10) * 25;
     const recoveryContribution = (asmRecovery / 10) * 30;
@@ -548,7 +560,7 @@ Provide a thorough expert analysis. Be specific and cite evidence from the conte
       analyzed_at: new Date().toISOString(),
     };
 
-    // Store a compact version of the report (entity field has size limits)
+    // Compact report for storage (entity field size limits)
     const compactReport = {
       overall_risk_score: reportData.overall_risk_score,
       risk_tier: reportData.risk_tier,
@@ -585,6 +597,7 @@ Provide a thorough expert analysis. Be specific and cite evidence from the conte
       })),
     };
 
+    // Auto-save report to assessment
     await base44.asServiceRole.entities.Assessment.update(assessmentId, {
       algorithm_detection_report: JSON.stringify(compactReport),
     });
