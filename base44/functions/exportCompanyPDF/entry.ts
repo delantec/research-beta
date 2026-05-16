@@ -670,6 +670,27 @@ function buildAssessmentSections(builder, assessments, enrichments) {
       builder.sectionBanner('Sociological Impact Assessment (SIA)', [140, 50, 120]);
       builder.spacer(3);
 
+      // SIA Fairness Score from website scan
+      let algReport = null;
+      try { if (a.algorithm_detection_report) algReport = typeof a.algorithm_detection_report === 'object' ? a.algorithm_detection_report : JSON.parse(a.algorithm_detection_report); } catch (_) {}
+      const siaScore = algReport?.sia_scoring?.synthetic_api_score ?? null;
+      if (siaScore !== null) {
+        builder.checkY(18, 'SIA Report');
+        const scoreColor = siaScore >= 55 ? [185, 45, 40] : siaScore >= 35 ? [185, 125, 28] : [28, 140, 78];
+        builder.doc.setFillColor(248, 245, 255);
+        builder.doc.roundedRect(MARGIN, builder.y, CONTENT_W, 14, 2, 2, 'F');
+        builder.doc.setFont('helvetica', 'bold');
+        builder.doc.setFontSize(20);
+        builder.doc.setTextColor(...scoreColor);
+        builder.doc.text(String(siaScore), MARGIN + 5, builder.y + 10);
+        builder.doc.setFont('helvetica', 'normal');
+        builder.doc.setFontSize(8);
+        builder.doc.setTextColor(115, 122, 150);
+        builder.doc.text('/ 100  SIA Fairness Score (Website Scan)', MARGIN + 18, builder.y + 10);
+        builder.y += 18;
+        builder.spacer(3);
+      }
+
       siaRecords.forEach(sia => {
         builder.labelValue('Mode', sia.mode === 'A_include' ? 'Mode A — Include SIA' : 'Mode B — Exempt SIA');
         builder.labelValue('Status', cap(sia.status));
