@@ -12,7 +12,7 @@ export default function CassieChat() {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [ttsEnabled, setTtsEnabled] = useState(true);
+  const [ttsEnabled, setTtsEnabled] = useState(false);
   const [listening, setListening] = useState(false);
   const [prefLoaded, setPrefLoaded] = useState(false);
   const bottomRef = useRef(null);
