@@ -35,11 +35,30 @@ const STATUS_CONFIG = {
 };
 
 const RULEBOOK = [
-  { id: "R01", name: "Velocity Burst", threshold: "≥10 actions in 60 seconds", score: "50–100", confidence: "85%" },
-  { id: "R02", name: "Temporal Regularity", threshold: "Inter-action stddev < 1.5s", score: "70–100", confidence: "78%" },
-  { id: "R03", name: "Repetition Pattern", threshold: "Same action ≥5 times", score: "40–100", confidence: "72%" },
-  { id: "R04", name: "Cross-Entity Similarity", threshold: "≥5 entities in 2-minute window", score: "45–100", confidence: "68%" },
-  { id: "R06", name: "Decision Consistency", threshold: "Identical score totals on ≥3 assessments", score: "65", confidence: "75%" },
+  { id: "R01", name: "Velocity Burst", threshold: "≥10 actions in 60 seconds", score: "50–100", confidence: "85%", source: "Internal" },
+  { id: "R02", name: "Temporal Regularity", threshold: "Inter-action stddev < 1.5s", score: "70–100", confidence: "78%", source: "Internal" },
+  { id: "R03", name: "Repetition Pattern", threshold: "Same action ≥5 times", score: "40–100", confidence: "72%", source: "Internal" },
+  { id: "R04", name: "Cross-Entity Similarity", threshold: "≥5 entities in 2-minute window", score: "45–100", confidence: "68%", source: "Internal" },
+  { id: "R06", name: "Decision Consistency", threshold: "Identical score totals on ≥3 assessments", score: "65", confidence: "75%", source: "Internal" },
+  // SIA-based website scan rules
+  { id: "AIO-A1", name: "Developmental Pressure & Social Urgency", threshold: "Urgency language + social visibility on adolescent-facing systems", score: "12–100", confidence: "SIA Model", source: "SIA" },
+  { id: "AIO-A2", name: "Executive Function & Time-Autonomy Assumption", threshold: "Strict deadlines, no recovery, no adult mediation", score: "12–100", confidence: "SIA Model", source: "SIA" },
+  { id: "AIO-O1", name: "Memory Load & Interface Density", threshold: "Dense UI, multi-step workflows, recall-dependent tasks", score: "12–100", confidence: "SIA Model", source: "SIA" },
+  { id: "AIO-O2", name: "Speed Norm & Reaction Time Bias", threshold: "Timeouts, fast confirmations on older-adult-facing systems", score: "12–100", confidence: "SIA Model", source: "SIA" },
+  { id: "AIO-Y1", name: "Always-On Availability Norm", threshold: "After-hours alerts, continuous availability expectation", score: "12–100", confidence: "SIA Model", source: "SIA" },
+  { id: "DD-1A", name: "Digital-Only Access Requirement", threshold: "Internet required, no offline option", score: "10–100", confidence: "SIA Model", source: "SIA" },
+  { id: "DD-1B", name: "High-Bandwidth Dependency", threshold: "Video/real-time systems without low-bandwidth mode", score: "10–100", confidence: "SIA Model", source: "SIA" },
+  { id: "DD-1C", name: "Device Exclusivity", threshold: "Requires specific device type, inaccessible on alternatives", score: "10–100", confidence: "SIA Model", source: "SIA" },
+  { id: "DD-2A", name: "Digital Literacy Assumption", threshold: "Complex flows without guidance or simplified pathways", score: "10–100", confidence: "SIA Model", source: "SIA" },
+  { id: "DD-2B", name: "Language & Comprehension Load", threshold: "Dense technical/bureaucratic language without plain alternatives", score: "10–100", confidence: "SIA Model", source: "SIA" },
+  { id: "DD-2C", name: "Navigation & Memory Burden", threshold: "Multi-step non-persistent workflows requiring recall", score: "10–100", confidence: "SIA Model", source: "SIA" },
+  { id: "DD-3A", name: "Penalty-Weighted Design", threshold: "Automatic penalties with no recovery mechanism", score: "10–100", confidence: "SIA Model", source: "SIA" },
+  { id: "DD-3B", name: "Unequal Outcome Realization", threshold: "Benefits requiring surplus time/money/technical resources", score: "10–100", confidence: "SIA Model", source: "SIA" },
+  { id: "DD-3C", name: "Compounding Failure Risk", threshold: "Failure cascades across linked systems", score: "10–100", confidence: "SIA Model", source: "SIA" },
+  { id: "RSIO-R1", name: "Bureaucratic Density Risk", threshold: "Multi-agency layered compliance workflows", score: "10–100", confidence: "SIA Model", source: "SIA" },
+  { id: "RSIO-R2", name: "Surveillance-Weighted Design", threshold: "Monitoring/audit emphasis over user assistance", score: "10–100", confidence: "SIA Model", source: "SIA" },
+  { id: "RSIO-R3", name: "Digital Exclusion Clustering", threshold: "Digital-only compliance with no human intermediaries", score: "10–100", confidence: "SIA Model", source: "SIA" },
+  { id: "RSIO-R4", name: "Penalty Concentration Risk", threshold: "Automated penalties with escalation and no discretionary review", score: "10–100", confidence: "SIA Model", source: "SIA" },
 ];
 
 export default function AlgorithmDetection() {
@@ -248,7 +267,15 @@ export default function AlgorithmDetection() {
           </TabsContent>
 
           {/* FAIRNESS TAB */}
-          <TabsContent value="fairness" className="mt-4">
+          <TabsContent value="fairness" className="mt-4 space-y-4">
+            <div className="p-4 rounded-xl bg-violet-50 dark:bg-violet-900/20 border border-violet-200 dark:border-violet-800">
+              <p className="text-xs font-semibold text-violet-700 dark:text-violet-300 mb-1">
+                📊 SIA-Based Fairness (Website Scans)
+              </p>
+              <p className="text-xs text-violet-600 dark:text-violet-400">
+                Per-group fairness analysis (Children, Adolescents, Older Adults, Low Digital Literacy, Low-Connectivity, Racialized Communities) is available in the <strong>Website Scan</strong> tab after running a scan. The results are attached to each assessment report and exported with it.
+              </p>
+            </div>
             <FairnessPanel flags={flags} />
           </TabsContent>
 
@@ -266,21 +293,27 @@ export default function AlgorithmDetection() {
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-slate-100 dark:border-slate-700 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                        <th className="text-left py-2 pr-4">Rule ID</th>
-                        <th className="text-left py-2 pr-4">Name</th>
-                        <th className="text-left py-2 pr-4">Threshold</th>
-                        <th className="text-left py-2 pr-4">Risk Score</th>
+                        <th className="text-left py-2 pr-3">Rule ID</th>
+                        <th className="text-left py-2 pr-3">Source</th>
+                        <th className="text-left py-2 pr-3">Name</th>
+                        <th className="text-left py-2 pr-3">Threshold</th>
+                        <th className="text-left py-2 pr-3">Risk Score</th>
                         <th className="text-left py-2">Confidence</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
                       {RULEBOOK.map((rule) => (
                         <tr key={rule.id} className="text-slate-700 dark:text-slate-300">
-                          <td className="py-3 pr-4 font-mono text-xs text-indigo-600 dark:text-indigo-400 font-bold">{rule.id}</td>
-                          <td className="py-3 pr-4 font-semibold">{rule.name}</td>
-                          <td className="py-3 pr-4 text-xs text-slate-500 dark:text-slate-400">{rule.threshold}</td>
-                          <td className="py-3 pr-4 text-xs">{rule.score}</td>
-                          <td className="py-3 text-xs">{rule.confidence}</td>
+                          <td className="py-2.5 pr-3 font-mono text-xs text-indigo-600 dark:text-indigo-400 font-bold whitespace-nowrap">{rule.id}</td>
+                          <td className="py-2.5 pr-3">
+                            <span className={`px-1.5 py-0.5 rounded text-xs font-semibold ${rule.source === "SIA" ? "bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300" : "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-400"}`}>
+                              {rule.source}
+                            </span>
+                          </td>
+                          <td className="py-2.5 pr-3 font-semibold text-xs">{rule.name}</td>
+                          <td className="py-2.5 pr-3 text-xs text-slate-500 dark:text-slate-400">{rule.threshold}</td>
+                          <td className="py-2.5 pr-3 text-xs">{rule.score}</td>
+                          <td className="py-2.5 text-xs">{rule.confidence}</td>
                         </tr>
                       ))}
                     </tbody>

@@ -1,12 +1,158 @@
 /**
  * analyzeWebsiteAlgorithm
- * Crawls a website URL from a given Assessment and uses AI to detect
- * algorithmic manipulation, dark patterns, and attention burden signals.
+ * Crawls a website URL from a given Assessment and uses AI + SIA scoring model
+ * to detect algorithmic manipulation, dark patterns, attention burden, and
+ * sociological impact (AIO / DDIO / RSIO flags).
  */
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
 const MAX_PAGES = 15;
 const MAX_CRAWL_MS = 45000;
+const CONFIRM_THRESHOLD = 40;
+
+// ── SIA Registry (inlined from lib/siaRegistry for Deno) ────────────────────
+
+const AIO_TRIGGERS = [
+  { id: "AIO-A1", label: "Developmental Pressure & Social Urgency", cohorts: ["adolescents"],
+    trigger: "Urgency language + social visibility (streaks, 'missed,' rankings)",
+    design_assumption: "Emotional regulation under pressure",
+    hpa: { design_feature: "Urgency + social signals", structural_vulnerability: "Developmental sensitivity to social pressure", likely_harm_outcome: "Anxiety, compulsive engagement, punitive exposure" } },
+  { id: "AIO-A2", label: "Executive Function & Time-Autonomy Assumption", cohorts: ["children", "adolescents"],
+    trigger: "Strict deadlines, no recovery, no adult mediation",
+    design_assumption: "Full control over time",
+    hpa: { design_feature: "Time-critical requirements", structural_vulnerability: "Limited autonomy and scheduling control", likely_harm_outcome: "Unavoidable non-compliance, sanction exposure" } },
+  { id: "AIO-O1", label: "Memory Load & Interface Density", cohorts: ["older_adults"],
+    trigger: "Dense UI, multi-step workflows, recall-dependent tasks",
+    design_assumption: "Stable working memory",
+    hpa: { design_feature: "High cognitive and memory load", structural_vulnerability: "Age-related memory change", likely_harm_outcome: "Errors, exclusion, administrative failure" } },
+  { id: "AIO-O2", label: "Speed Norm & Reaction Time Bias", cohorts: ["older_adults"],
+    trigger: "Timeouts, fast confirmations",
+    design_assumption: "Uniform reaction speed",
+    hpa: { design_feature: "Speed-normed interaction", structural_vulnerability: "Reduced reaction speed", likely_harm_outcome: "Task failure, loss of access" } },
+  { id: "AIO-Y1", label: "Always-On Availability Norm", cohorts: ["young_adults"],
+    trigger: "After-hours alerts, continuous availability",
+    design_assumption: "Continuous attention supply",
+    hpa: { design_feature: "Persistent engagement expectation", structural_vulnerability: "Precarious labor & social dependency", likely_harm_outcome: "Burnout, stress normalization" } },
+];
+
+const DDIO_FLAGS = [
+  { id: "DD-1A", label: "Digital-Only Access Requirement", category: "DD-1 (Access)",
+    trigger: "Internet required, no offline option",
+    hpa: { design_feature: "Mandatory digital-only workflows", structural_vulnerability: "Lack of broadband, devices, or stable connectivity", likely_harm_outcome: "Inability to access essential services; forced exclusion" } },
+  { id: "DD-1B", label: "High-Bandwidth Dependency", category: "DD-1 (Access)",
+    trigger: "Video / real-time systems without low-bandwidth mode",
+    hpa: { design_feature: "High-speed internet assumptions", structural_vulnerability: "Rural, low-income, or unstable connectivity environments", likely_harm_outcome: "Persistent access failure; degraded participation" } },
+  { id: "DD-1C", label: "Device Exclusivity", category: "DD-1 (Access)",
+    trigger: "Requires specific device type",
+    hpa: { design_feature: "Device-specific functionality", structural_vulnerability: "Device scarcity or shared device environments", likely_harm_outcome: "Reduced or blocked system access" } },
+  { id: "DD-2A", label: "Digital Literacy Assumption", category: "DD-2 (Skills)",
+    trigger: "Complex flows without guidance",
+    hpa: { design_feature: "Complex workflows and abstract interface logic", structural_vulnerability: "Low digital literacy or non-expert users", likely_harm_outcome: "Errors, task failure, process abandonment" } },
+  { id: "DD-2B", label: "Language & Comprehension Load", category: "DD-2 (Skills)",
+    trigger: "Dense technical or bureaucratic language",
+    hpa: { design_feature: "High reading and comprehension demands", structural_vulnerability: "ESL users, low literacy, cognitive fatigue", likely_harm_outcome: "Misinterpretation, incorrect compliance" } },
+  { id: "DD-2C", label: "Navigation & Memory Burden", category: "DD-2 (Skills)",
+    trigger: "Multi-step non-persistent workflows",
+    hpa: { design_feature: "Multi-step, non-persistent workflows", structural_vulnerability: "Limited working memory or attention capacity", likely_harm_outcome: "Incomplete processes, administrative errors" } },
+  { id: "DD-3A", label: "Penalty-Weighted Design", category: "DD-3 (Outcomes)",
+    trigger: "Automatic penalties, no recovery",
+    hpa: { design_feature: "Hard deadlines and sanction escalation", structural_vulnerability: "Low time autonomy or high dependency", likely_harm_outcome: "Disproportionate loss of benefits or access" } },
+  { id: "DD-3B", label: "Unequal Outcome Realization", category: "DD-3 (Outcomes)",
+    trigger: "Benefits require surplus resources",
+    hpa: { design_feature: "Resource-dependent success pathways", structural_vulnerability: "Low socioeconomic or time resources", likely_harm_outcome: "Unequal benefit distribution despite equal participation" } },
+  { id: "DD-3C", label: "Compounding Failure Risk", category: "DD-3 (Outcomes)",
+    trigger: "Failure cascades across systems",
+    hpa: { design_feature: "Linked system escalation", structural_vulnerability: "High institutional dependency", likely_harm_outcome: "Cumulative exclusion and long-term disadvantage" } },
+];
+
+const RSIO_FLAGS = [
+  { id: "RSIO-R1", label: "Bureaucratic Density Risk", trigger: "Multi-agency layered compliance",
+    hpa: { design_feature: "Bureaucratic layering", structural_vulnerability: "Concentrated institutional exposure", likely_harm_outcome: "Cognitive exhaustion, exclusion" } },
+  { id: "RSIO-R2", label: "Surveillance-Weighted Design", trigger: "Monitoring emphasized over assistance",
+    hpa: { design_feature: "Surveillance-first logic", structural_vulnerability: "Racialized monitoring environments", likely_harm_outcome: "Elevated sanction risk, mistrust" } },
+  { id: "RSIO-R3", label: "Digital Exclusion Clustering", trigger: "Digital-only compliance in clustered areas",
+    hpa: { design_feature: "Digital monoculture", structural_vulnerability: "Concentrated access gaps", likely_harm_outcome: "Systematic exclusion" } },
+  { id: "RSIO-R4", label: "Penalty Concentration Risk", trigger: "Automated penalties with escalation",
+    hpa: { design_feature: "Penalty-weighted automation", structural_vulnerability: "High institutional dependency", likely_harm_outcome: "Compounding disadvantage" } },
+];
+
+// ── SIA Scoring (adapted from lib/siaScoring) ────────────────────────────────
+
+function norm(val, max) { return Math.min(100, Math.max(0, (val / max) * 100)); }
+function clamp(val, min = 0, max = 100) { return Math.min(max, Math.max(min, val)); }
+
+function getSIASeverity(score) {
+  if (score >= 75) return "critical";
+  if (score >= 55) return "high";
+  if (score >= 35) return "moderate";
+  return "low";
+}
+
+function scoreSIAFlags({ platform, api = 0, crawlerMetrics = {} }) {
+  const aeaSignals = crawlerMetrics.aea_signals ?? 0;
+  const aisSignals = crawlerMetrics.ais_signals ?? 0;
+  const spiSignals = crawlerMetrics.spi_signals ?? 0;
+  const totalSignals = crawlerMetrics.total_signals ?? 0;
+  const totalPages = crawlerMetrics.pages_crawled ?? 0;
+
+  const apiContrib = norm(api, 100) * 0.3;
+  const baseFloor = 12;
+
+  const scores = {};
+  const confirmed = {};
+  const severity = {};
+
+  // AIO — all cohorts apply for Website
+  AIO_TRIGGERS.forEach((flag) => {
+    let score = baseFloor + apiContrib;
+    if (flag.id === "AIO-A1") score += clamp(norm(aisSignals, 20) * 0.2, 0, 20);
+    if (flag.id === "AIO-A2") score += clamp(norm(spiSignals, 15) * 0.15, 0, 15);
+    if (flag.id === "AIO-O1") score += clamp(norm(aeaSignals, 20) * 0.2, 0, 20) + (totalSignals > 30 ? 15 : totalSignals > 15 ? 8 : 0);
+    if (flag.id === "AIO-O2") score += clamp(norm(aeaSignals, 20) * 0.15, 0, 15);
+    if (flag.id === "AIO-Y1") score += clamp(norm(aisSignals, 20) * 0.1, 0, 10);
+    score = Math.round(clamp(score, 0, 100));
+    scores[flag.id] = score;
+    confirmed[flag.id] = score >= CONFIRM_THRESHOLD;
+    severity[flag.id] = getSIASeverity(score);
+  });
+
+  // DDIO
+  DDIO_FLAGS.forEach((flag) => {
+    let score = baseFloor + norm(api, 100) * 0.25;
+    if (flag.id === "DD-1A") score += clamp(norm(aeaSignals, 25) * 0.25, 0, 25) + (totalPages > 20 ? 15 : totalPages > 5 ? 8 : 0);
+    if (flag.id === "DD-1B") score += clamp(norm(aeaSignals, 20) * 0.2, 0, 20);
+    if (flag.id === "DD-1C") score += clamp(norm(aeaSignals, 20) * 0.15, 0, 15);
+    if (flag.id === "DD-2A") score += clamp(norm(aeaSignals, 25) * 0.25, 0, 25) + (totalPages > 15 ? 12 : 0);
+    if (flag.id === "DD-2B") score += clamp(norm(aeaSignals, 20) * 0.2, 0, 20);
+    if (flag.id === "DD-2C") score += clamp(norm(spiSignals, 15) * 0.2, 0, 20) + clamp(norm(aeaSignals, 20) * 0.15, 0, 15);
+    if (flag.id === "DD-3A") score += clamp(norm(spiSignals, 15) * 0.25, 0, 25);
+    if (flag.id === "DD-3B") score += clamp(norm(spiSignals, 15) * 0.2, 0, 20);
+    if (flag.id === "DD-3C") score += clamp(norm(spiSignals, 15) * 0.2, 0, 20) + (totalPages > 30 ? 15 : totalPages > 10 ? 8 : 0);
+    score = Math.round(clamp(score, 0, 100));
+    scores[flag.id] = score;
+    confirmed[flag.id] = score >= CONFIRM_THRESHOLD;
+    severity[flag.id] = getSIASeverity(score);
+  });
+
+  // RSIO
+  RSIO_FLAGS.forEach((flag) => {
+    const spiContrib = clamp(norm(spiSignals, 20) * 0.35, 0, 35);
+    const pressureBoost = api > 60 ? 15 : api > 40 ? 8 : 0;
+    let score = baseFloor + norm(api, 100) * 0.2 + spiContrib;
+    if (flag.id === "RSIO-R1") score += (totalPages > 20 ? 15 : totalPages > 10 ? 8 : 0);
+    if (flag.id === "RSIO-R2") score += clamp(norm(aeaSignals, 20) * 0.15, 0, 15) + pressureBoost;
+    if (flag.id === "RSIO-R3") score += clamp(norm(aeaSignals, 15) * 0.15, 0, 15);
+    if (flag.id === "RSIO-R4") score += pressureBoost;
+    score = Math.round(clamp(score, 0, 100));
+    scores[flag.id] = score;
+    confirmed[flag.id] = score >= CONFIRM_THRESHOLD;
+    severity[flag.id] = getSIASeverity(score);
+  });
+
+  return { scores, confirmed, severity };
+}
+
+// ── Crawl helpers ─────────────────────────────────────────────────────────────
 
 async function safeFetch(url, timeoutMs = 10000) {
   const controller = new AbortController();
@@ -37,9 +183,7 @@ function extractLinks(html, base, allowedHostnames) {
   while ((m = hrefRegex.exec(html)) !== null) {
     try {
       const abs = new URL(m[1], base);
-      if (allowedHostnames.has(abs.hostname)) {
-        links.push(abs.href.split('?')[0].split('#')[0]);
-      }
+      if (allowedHostnames.has(abs.hostname)) links.push(abs.href.split('?')[0].split('#')[0]);
     } catch { /* skip */ }
   }
   return [...new Set(links)];
@@ -56,24 +200,111 @@ function extractText(html) {
 }
 
 function extractMetaSignals(html, url) {
-  const signals = {};
-  signals.has_infinite_scroll = /infinite.?scroll|loadMore|load.?more/i.test(html);
-  signals.has_autoplay = /autoplay/i.test(html);
-  signals.has_push_notifications = /push.?notif|requestPermission/i.test(html);
-  signals.has_countdown_timer = /countdown|timer|time.?left|expires.?in/i.test(html);
-  signals.has_social_proof = /people.?viewing|others.?looking|trending|popular.?now/i.test(html);
-  signals.has_urgency_language = /limited.?time|act.?now|don't.?miss|hurry|today.?only/i.test(html);
-  signals.has_hidden_costs = /fees.?may.?apply|plus.?fees|additional.?charges/i.test(html);
-  signals.has_forced_continuity = /subscription|auto.?renew|recurring/i.test(html);
-  signals.has_misdirection = /confirm.?shaming|no.?thanks|i.?don't.?want/i.test(html);
-  signals.has_attention_capture = /notification.?badge|unread|you.?have.?\d/i.test(html);
-  signals.has_variable_reward = /surprise|mystery|reveal|unlock/i.test(html);
-  signals.has_intermittent_reinforcement = /streak|combo|bonus.?day/i.test(html);
-  signals.has_manipulative_defaults = /pre.?checked|pre.?selected|default.?opt/i.test(html);
-  signals.has_roach_motel = /cancel.*difficult|unsubscribe.*link/i.test(html);
-  signals.page_url = url;
-  return signals;
+  return {
+    has_infinite_scroll: /infinite.?scroll|loadMore|load.?more/i.test(html),
+    has_autoplay: /autoplay/i.test(html),
+    has_push_notifications: /push.?notif|requestPermission/i.test(html),
+    has_countdown_timer: /countdown|timer|time.?left|expires.?in/i.test(html),
+    has_social_proof: /people.?viewing|others.?looking|trending|popular.?now/i.test(html),
+    has_urgency_language: /limited.?time|act.?now|don't.?miss|hurry|today.?only/i.test(html),
+    has_hidden_costs: /fees.?may.?apply|plus.?fees|additional.?charges/i.test(html),
+    has_forced_continuity: /subscription|auto.?renew|recurring/i.test(html),
+    has_misdirection: /confirm.?shaming|no.?thanks|i.?don't.?want/i.test(html),
+    has_attention_capture: /notification.?badge|unread|you.?have.?\d/i.test(html),
+    has_variable_reward: /surprise|mystery|reveal|unlock/i.test(html),
+    has_intermittent_reinforcement: /streak|combo|bonus.?day/i.test(html),
+    has_manipulative_defaults: /pre.?checked|pre.?selected|default.?opt/i.test(html),
+    has_roach_motel: /cancel.*difficult|unsubscribe.*link/i.test(html),
+    page_url: url,
+  };
 }
+
+// ── Fairness computation ──────────────────────────────────────────────────────
+
+function computeFairnessFromSIA(siaResults, overallRiskScore) {
+  const groups = [
+    { id: "children", label: "Children (≤12)", flagIds: ["AIO-A2"] },
+    { id: "adolescents", label: "Adolescents (13–17)", flagIds: ["AIO-A1", "AIO-A2"] },
+    { id: "young_adults", label: "Young Adults (18–29)", flagIds: ["AIO-Y1"] },
+    { id: "older_adults", label: "Older Adults (65+)", flagIds: ["AIO-O1", "AIO-O2"] },
+    { id: "low_digital_literacy", label: "Low Digital Literacy Users", flagIds: ["DD-2A", "DD-2B", "DD-2C"] },
+    { id: "low_connectivity", label: "Low-Connectivity Users", flagIds: ["DD-1A", "DD-1B", "DD-1C"] },
+    { id: "racialized_communities", label: "Racialized Communities", flagIds: ["RSIO-R1", "RSIO-R2", "RSIO-R3", "RSIO-R4"] },
+  ];
+
+  return groups.map((group) => {
+    const groupScores = group.flagIds.map(id => siaResults.scores[id] ?? 0);
+    const avgScore = groupScores.length > 0 ? Math.round(groupScores.reduce((a, b) => a + b, 0) / groupScores.length) : 0;
+    const confirmed = group.flagIds.filter(id => siaResults.confirmed[id]).length;
+    const severity = confirmed >= 2 ? "high" : confirmed === 1 ? "moderate" : "low";
+    return {
+      group_id: group.id,
+      group_label: group.label,
+      avg_sia_score: avgScore,
+      confirmed_flags: confirmed,
+      total_flags: group.flagIds.length,
+      severity,
+      flag_details: group.flagIds.map(id => ({
+        flag_id: id,
+        score: siaResults.scores[id] ?? 0,
+        confirmed: siaResults.confirmed[id] ?? false,
+        severity: siaResults.severity[id] ?? "low",
+      })),
+    };
+  });
+}
+
+// ── AlgorithmFlag records from SIA results ───────────────────────────────────
+
+function buildAlgorithmFlags(siaResults, assessmentId, websiteUrl, actorEmail) {
+  const flags = [];
+  const allFlags = [...AIO_TRIGGERS, ...DDIO_FLAGS, ...RSIO_FLAGS];
+  const now = new Date().toISOString();
+
+  for (const flag of allFlags) {
+    const score = siaResults.scores[flag.id] ?? 0;
+    if (!siaResults.confirmed[flag.id]) continue; // only confirmed flags become records
+
+    const riskScore = score;
+    const riskTier = riskScore >= 80 ? 'critical' : riskScore >= 60 ? 'high' : riskScore >= 35 ? 'medium' : 'low';
+
+    flags.push({
+      actor_email: actorEmail,
+      actor_role: 'assessor',
+      flag_type: 'policy_violation',
+      risk_score: riskScore,
+      risk_tier: riskTier,
+      confidence: Math.round(60 + riskScore * 0.3),
+      reason_codes: JSON.stringify([
+        `SIA Flag ${flag.id}: ${flag.label}`,
+        `Trigger: ${flag.trigger}`,
+        `HPA Design Feature: ${flag.hpa?.design_feature || 'N/A'}`,
+        `HPA Vulnerability: ${flag.hpa?.structural_vulnerability || 'N/A'}`,
+        `HPA Harm Outcome: ${flag.hpa?.likely_harm_outcome || 'N/A'}`,
+        `Website: ${websiteUrl}`,
+        `Assessment ID: ${assessmentId}`,
+      ]),
+      signals: JSON.stringify([{
+        sia_flag_id: flag.id,
+        sia_flag_label: flag.label,
+        sia_score: score,
+        sia_severity: siaResults.severity[flag.id],
+        website_url: websiteUrl,
+      }]),
+      time_trend: 'new',
+      related_entity_type: 'Assessment',
+      related_entity_id: assessmentId,
+      detected_at: now,
+      rule_version: 'SIA-1.0.0',
+      review_status: 'pending',
+      environment: 'production',
+    });
+  }
+
+  return flags;
+}
+
+// ── Main handler ──────────────────────────────────────────────────────────────
 
 Deno.serve(async (req) => {
   try {
@@ -85,19 +316,13 @@ Deno.serve(async (req) => {
     }
 
     const { assessmentId } = await req.json();
-    if (!assessmentId) {
-      return Response.json({ error: 'assessmentId is required' }, { status: 400 });
-    }
+    if (!assessmentId) return Response.json({ error: 'assessmentId is required' }, { status: 400 });
 
     const assessment = await base44.asServiceRole.entities.Assessment.get(assessmentId);
-    if (!assessment) {
-      return Response.json({ error: 'Assessment not found' }, { status: 404 });
-    }
+    if (!assessment) return Response.json({ error: 'Assessment not found' }, { status: 404 });
 
     const rawUrl = assessment.primary_url;
-    if (!rawUrl) {
-      return Response.json({ error: 'This assessment has no primary URL' }, { status: 400 });
-    }
+    if (!rawUrl) return Response.json({ error: 'This assessment has no primary URL' }, { status: 400 });
 
     let normalizedUrl = rawUrl.trim();
     if (!/^https?:\/\//i.test(normalizedUrl)) normalizedUrl = 'https://' + normalizedUrl;
@@ -136,7 +361,6 @@ Deno.serve(async (req) => {
       const text = extractText(html);
       const metaSignals = extractMetaSignals(html, currentUrl);
       allSignals.push(metaSignals);
-
       pages.push({ url: currentUrl, depth, text, status: res.status });
 
       if (depth < 2) {
@@ -151,7 +375,7 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Could not crawl any pages from this website. It may be blocking automated access.' }, { status: 400 });
     }
 
-    // Aggregate structural signals across all pages
+    // Aggregate structural signals
     const aggregatedSignals = {};
     const signalKeys = Object.keys(allSignals[0] || {}).filter(k => k !== 'page_url');
     for (const key of signalKeys) {
@@ -159,10 +383,57 @@ Deno.serve(async (req) => {
       aggregatedSignals[key] = { detected: count > 0, pages_affected: count };
     }
 
+    // Derive crawler metrics for SIA scoring
+    const detectedSignals = assessment.detected_signals ? JSON.parse(assessment.detected_signals).catch?.() || JSON.parse(assessment.detected_signals) : null;
+    const aeaCount = detectedSignals?.aea?.length ?? 0;
+    const aisCount = detectedSignals?.ais?.length ?? 0;
+    const spiCount = detectedSignals?.spi?.length ?? 0;
+
+    // Structural signal boosts for SIA scoring
+    const structuralUrgency = (aggregatedSignals.has_urgency_language?.detected ? 1 : 0) + (aggregatedSignals.has_countdown_timer?.detected ? 1 : 0);
+    const structuralBurden = (aggregatedSignals.has_push_notifications?.detected ? 1 : 0) + (aggregatedSignals.has_infinite_scroll?.detected ? 1 : 0) + (aggregatedSignals.has_variable_reward?.detected ? 1 : 0);
+
+    // Derive a synthetic API score from crawl data (0-100)
+    const syntheticAPI = Math.min(100, (aeaCount * 5) + (aisCount * 8) + (spiCount * 6) + (structuralUrgency * 10) + (structuralBurden * 8));
+
+    const crawlerMetrics = {
+      aea_signals: aeaCount,
+      ais_signals: aisCount,
+      spi_signals: spiCount,
+      total_signals: aeaCount + aisCount + spiCount,
+      pages_crawled: pages.length,
+      has_robots_txt: false,
+      has_sitemap: false,
+    };
+
+    // Run SIA scoring
+    const siaResults = scoreSIAFlags({ platform: 'Website', api: syntheticAPI, crawlerMetrics });
+
+    // Compute fairness breakdown
+    const fairnessBreakdown = computeFairnessFromSIA(siaResults, syntheticAPI);
+
+    // Build all SIA flag objects for the report
+    const allSIAFlags = [...AIO_TRIGGERS, ...DDIO_FLAGS, ...RSIO_FLAGS].map(flag => ({
+      flag_id: flag.id,
+      label: flag.label,
+      category: flag.category || (flag.id.startsWith('AIO') ? 'AIO' : flag.id.startsWith('DD') ? 'DDIO' : 'RSIO'),
+      trigger: flag.trigger,
+      score: siaResults.scores[flag.id] ?? 0,
+      confirmed: siaResults.confirmed[flag.id] ?? false,
+      severity: siaResults.severity[flag.id] ?? 'low',
+      hpa: flag.hpa,
+    }));
+
+    // Persist algorithm flags to AlgorithmFlag entity for confirmed SIA flags
+    const algorithmFlags = buildAlgorithmFlags(siaResults, assessmentId, normalizedUrl, user.email);
+    for (const flag of algorithmFlags) {
+      await base44.asServiceRole.entities.AlgorithmFlag.create(flag);
+    }
+
     // Build text sample for LLM
     const textSample = pages.slice(0, 8).map(p => `[${p.url}]\n${p.text}`).join('\n\n---\n\n');
 
-    // LLM analysis
+    // LLM analysis for dark patterns + manipulation
     const llmResult = await base44.integrations.Core.InvokeLLM({
       model: 'claude_sonnet_4_6',
       prompt: `You are a CAS (Cognitive Attentional Standard) algorithm detection analyst. Analyze the following website content crawled from "${normalizedUrl}" for signs of:
@@ -175,13 +446,15 @@ Deno.serve(async (req) => {
 7. Data collection dark patterns
 8. Social pressure mechanisms (urgency, scarcity, social proof manipulation)
 
-We also ran automated structural signal detection and found these patterns across ${pages.length} pages:
+We ran automated structural signal detection and found these patterns across ${pages.length} pages:
 ${JSON.stringify(aggregatedSignals, null, 2)}
+
+SIA Sociological Impact scan found ${algorithmFlags.length} confirmed flags with a synthetic API score of ${syntheticAPI}/100.
 
 Crawled website text content (sample):
 ${textSample}
 
-Provide a thorough, expert-level analysis in the JSON schema provided. Be specific and cite evidence from the content where possible. Rate overall manipulation risk from 0–100.`,
+Provide a thorough expert analysis. Be specific and cite evidence from the content where possible. Rate overall manipulation risk from 0–100.`,
       response_json_schema: {
         type: 'object',
         properties: {
@@ -231,11 +504,18 @@ Provide a thorough, expert-level analysis in the JSON schema provided. Be specif
     const reportData = {
       ...llmResult,
       structural_signals: aggregatedSignals,
+      sia_scoring: {
+        synthetic_api_score: syntheticAPI,
+        flags: allSIAFlags,
+        confirmed_flag_count: algorithmFlags.length,
+        algorithm_flags_created: algorithmFlags.length,
+      },
+      fairness_breakdown: fairnessBreakdown,
       pages_crawled: pages.length,
       website_url: normalizedUrl,
       organization_name: assessment.organization_name,
       assessment_id: assessmentId,
-      analyzed_at: new Date().toISOString()
+      analyzed_at: new Date().toISOString(),
     };
 
     return Response.json({ success: true, report: reportData });

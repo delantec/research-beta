@@ -10,6 +10,8 @@ import {
   RefreshCw, ChevronDown, ChevronUp, ExternalLink
 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
+import SIAFlagsPanel from "./SIAFlagsPanel";
+import ScanFairnessPanel from "./ScanFairnessPanel";
 
 const RISK_COLORS = {
   low:      "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300",
@@ -307,6 +309,34 @@ export default function WebsiteScanPanel() {
                 ))}
               </CardContent>
             </Card>
+          )}
+
+          {/* SIA Flags */}
+          {report.sia_scoring?.flags?.length > 0 && (
+            <Card className="border-none shadow-xl">
+              <CardHeader className="border-b border-slate-100 dark:border-slate-700">
+                <CardTitle className="flex items-center gap-2 text-slate-800 dark:text-slate-100">
+                  <ShieldAlert className="w-5 h-5 text-orange-500" />
+                  SIA Sociological Impact Flags
+                </CardTitle>
+                {report.sia_scoring.algorithm_flags_created > 0 && (
+                  <p className="text-xs text-orange-600 dark:text-orange-400 font-semibold mt-1">
+                    {report.sia_scoring.algorithm_flags_created} confirmed flag{report.sia_scoring.algorithm_flags_created !== 1 ? "s" : ""} added to Algorithm Detection queue for review
+                  </p>
+                )}
+              </CardHeader>
+              <CardContent className="pt-4">
+                <SIAFlagsPanel
+                  flags={report.sia_scoring.flags}
+                  syntheticApiScore={report.sia_scoring.synthetic_api_score}
+                />
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Fairness breakdown */}
+          {report.fairness_breakdown?.length > 0 && (
+            <ScanFairnessPanel fairnessBreakdown={report.fairness_breakdown} />
           )}
 
           {/* Structural signals */}
