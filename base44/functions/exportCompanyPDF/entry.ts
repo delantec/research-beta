@@ -670,26 +670,7 @@ function buildAssessmentSections(builder, assessments, enrichments) {
       builder.sectionBanner('Sociological Impact Assessment (SIA)', [140, 50, 120]);
       builder.spacer(3);
 
-      // SIA Fairness Score from website scan
-      let algReport = null;
-      try { if (a.algorithm_detection_report) algReport = typeof a.algorithm_detection_report === 'object' ? a.algorithm_detection_report : JSON.parse(a.algorithm_detection_report); } catch (_) {}
-      const siaScore = algReport?.sia_scoring?.synthetic_api_score ?? null;
-      if (siaScore !== null) {
-        builder.checkY(18, 'SIA Report');
-        const scoreColor = siaScore >= 55 ? [185, 45, 40] : siaScore >= 35 ? [185, 125, 28] : [28, 140, 78];
-        builder.doc.setFillColor(248, 245, 255);
-        builder.doc.roundedRect(MARGIN, builder.y, CONTENT_W, 14, 2, 2, 'F');
-        builder.doc.setFont('helvetica', 'bold');
-        builder.doc.setFontSize(20);
-        builder.doc.setTextColor(...scoreColor);
-        builder.doc.text(String(siaScore), MARGIN + 5, builder.y + 10);
-        builder.doc.setFont('helvetica', 'normal');
-        builder.doc.setFontSize(8);
-        builder.doc.setTextColor(115, 122, 150);
-        builder.doc.text('/ 100  Algorithmic Detection SIA Score', MARGIN + 18, builder.y + 10);
-        builder.y += 18;
-        builder.spacer(3);
-      }
+
 
       siaRecords.forEach(sia => {
         builder.labelValue('Mode', sia.mode === 'A_include' ? 'Mode A — Include SIA' : 'Mode B — Exempt SIA');
@@ -844,6 +825,89 @@ function buildAssessmentSections(builder, assessments, enrichments) {
         items.forEach((item, idx) => { builder.checkY(8, 'Improvement Roadmap'); builder.body(`${idx + 1}. ${item}`, 5); });
         builder.spacer(2);
       });
+    }
+
+    // ── Algorithm Detection Report ──
+    let algReport = null;
+    try { if (a.algorithm_detection_report) algReport = typeof a.algorithm_detection_report === 'object' ? a.algorithm_detection_report : JSON.parse(a.algorithm_detection_report); } catch (_) {}
+    if (algReport) {
+      builder.addPage('Algorithm Detection Report');
+      builder.registerSection('Algorithm Detection Report', a.organization_name);
+      builder.sectionBanner('Algorithm Detection Report', [30, 60, 140]);
+      builder.spacer(3);
+
+      // Overall risk score box
+      if (algReport.overall_risk_score != null) {
+        builder.checkY(18, 'Algorithm Detection Report');
+        const riskColor = algReport.overall_risk_score >= 65 ? [185, 45, 40] : algReport.overall_risk_score >= 40 ? [185, 125, 28] : [28, 140, 78];
+        builder.doc.setFillColor(240, 244, 255);
+        builder.doc.roundedRect(MARGIN, builder.y, CONTENT_W, 14, 2, 2, 'F');
+        builder.doc.setFont('helvetica', 'bold');
+        builder.doc.setFontSize(20);
+        builder.doc.setTextColor(...riskColor);
+        builder.doc.text(String(algReport.overall_risk_score), MARGIN + 5, builder.y + 10);
+        builder.doc.setFont('helvetica', 'normal');
+        builder.doc.setFontSize(8);
+        builder.doc.setTextColor(115, 122, 150);
+        builder.doc.text(`/ 100  Overall Risk Score — ${(algReport.risk_tier || '').toUpperCase()}`, MARGIN + 18, builder.y + 10);
+        builder.y += 18;
+        builder.spacer(3);
+      }
+
+      if (algReport.executive_summary) {
+        builder.heading3('Executive Summary');
+        builder.body(algReport.executive_summary, 3);
+        builder.spacer(3);
+      }
+
+      // Algorithmic Detection SIA Score
+      const siaScore = algReport?.sia_scoring?.synthetic_api_score ?? null;
+      if (siaScore !== null) {
+        builder.checkY(14, 'Algorithm Detection Report');
+        const siaSc = algReport.sia_scoring.synthetic_api_score;
+        const siaColor = siaSc >= 55 ? [185, 45, 40] : siaSc >= 35 ? [185, 125, 28] : [28, 140, 78];
+        builder.doc.setFillColor(248, 245, 255);
+        builder.doc.roundedRect(MARGIN, builder.y, CONTENT_W, 12, 2, 2, 'F');
+        builder.doc.setFont('helvetica', 'bold');
+        builder.doc.setFontSize(16);
+        builder.doc.setTextColor(...siaColor);
+        builder.doc.text(String(siaSc), MARGIN + 5, builder.y + 9);
+        builder.doc.setFont('helvetica', 'normal');
+        builder.doc.setFontSize(8);
+        builder.doc.setTextColor(115, 122, 150);
+        builder.doc.text('/ 100  Algorithmic Detection SIA Score', MARGIN + 18, builder.y + 9);
+        builder.y += 16;
+        builder.spacer(3);
+      }
+
+      if (algReport.attention_burden_assessment) {
+        builder.heading3(`Attention Burden Score: ${algReport.attention_burden_assessment.score ?? '—'}/100`);
+        if (algReport.attention_burden_assessment.narrative) builder.body(algReport.attention_burden_assessment.narrative, 3);
+        builder.spacer(2);
+      }
+
+      if ((algReport.detected_patterns || []).length > 0) {
+        builder.heading3(`Detected Patterns (${algReport.detected_patterns.length})`);
+        algReport.detected_patterns.forEach(p => {
+          builder.checkY(12, 'Algorithm Detection Report');
+          builder.body(`[${(p.severity || '').toUpperCase()}] ${p.pattern_name}`, 3, [60, 80, 160]);
+          if (p.description) builder.body(p.description, 8, [80, 88, 108]);
+          builder.spacer(1);
+        });
+        builder.spacer(2);
+      }
+
+      if ((algReport.recommendations || []).length > 0) {
+        builder.heading3('Recommendations');
+        algReport.recommendations.forEach(r => {
+          builder.checkY(8, 'Algorithm Detection Report');
+          builder.body(`[${(r.priority || '').replace('_', ' ').toUpperCase()}] ${r.recommendation}`, 5);
+        });
+        builder.spacer(2);
+      }
+
+      if (algReport.analyzed_at) builder.labelValue('Analyzed At', fmtDateTime(algReport.analyzed_at));
+      builder.spacer(3);
     }
 
     // ── Evidence ──
