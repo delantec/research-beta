@@ -9,7 +9,7 @@ import {
   ShieldAlert, Play, RefreshCw, CheckCircle2, Clock,
   AlertTriangle, XCircle, ChevronRight, Lock, Scale, FileText, Globe
 } from "lucide-react";
-import ASMScanPanel from "../components/detection/ASMScanPanel";
+
 import { useAuth } from "@/lib/AuthContext";
 import FlagRiskBadge from "../components/detection/FlagRiskBadge";
 import FlagReviewModal from "../components/detection/FlagReviewModal";
@@ -177,9 +177,6 @@ export default function AlgorithmDetection() {
             <TabsTrigger value="fairness" className="rounded-lg font-semibold">
               <Scale className="w-4 h-4 mr-2" /> Fairness
             </TabsTrigger>
-            <TabsTrigger value="asm" className="rounded-lg font-semibold">
-              <Scale className="w-4 h-4 mr-2" /> ASM Scoring
-            </TabsTrigger>
             <TabsTrigger value="rulebook" className="rounded-lg font-semibold">
               <FileText className="w-4 h-4 mr-2" /> Rulebook
             </TabsTrigger>
@@ -272,11 +269,6 @@ export default function AlgorithmDetection() {
                 )}
               </CardContent>
             </Card>
-          </TabsContent>
-
-          {/* ASM TAB */}
-          <TabsContent value="asm" className="mt-4">
-            <ASMScanPanel />
           </TabsContent>
 
           {/* FAIRNESS TAB */}

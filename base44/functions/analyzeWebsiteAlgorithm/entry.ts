@@ -548,13 +548,45 @@ Provide a thorough expert analysis. Be specific and cite evidence from the conte
       analyzed_at: new Date().toISOString(),
     };
 
-    // Upload report JSON as a file (entity field size limit exceeded)
-    const reportJson = JSON.stringify(reportData);
-    const reportBlob = new Blob([reportJson], { type: "application/json" });
-    const { file_url: reportUrl } = await base44.integrations.Core.UploadFile({ file: reportBlob });
+    // Store a compact version of the report (entity field has size limits)
+    const compactReport = {
+      overall_risk_score: reportData.overall_risk_score,
+      risk_tier: reportData.risk_tier,
+      executive_summary: reportData.executive_summary,
+      pages_crawled: reportData.pages_crawled,
+      website_url: reportData.website_url,
+      organization_name: reportData.organization_name,
+      assessment_id: reportData.assessment_id,
+      analyzed_at: reportData.analyzed_at,
+      attention_burden_assessment: reportData.attention_burden_assessment,
+      detected_patterns: (reportData.detected_patterns || []).slice(0, 10).map(p => ({
+        pattern_name: p.pattern_name,
+        category: p.category,
+        severity: p.severity,
+        description: p.description ? p.description.slice(0, 300) : "",
+        affected_pages: p.affected_pages,
+      })),
+      recommendations: (reportData.recommendations || []).slice(0, 10),
+      structural_signals: reportData.structural_signals,
+      sia_scoring: {
+        synthetic_api_score: reportData.sia_scoring?.synthetic_api_score,
+        confirmed_flag_count: reportData.sia_scoring?.confirmed_flag_count,
+        algorithm_flags_created: reportData.sia_scoring?.algorithm_flags_created,
+        flags: (reportData.sia_scoring?.flags || []).map(f => ({
+          flag_id: f.flag_id, label: f.label, category: f.category,
+          score: f.score, confirmed: f.confirmed, severity: f.severity,
+        })),
+      },
+      asm_scoring: reportData.asm_scoring,
+      fairness_breakdown: (reportData.fairness_breakdown || []).map(g => ({
+        group_id: g.group_id, group_label: g.group_label,
+        avg_sia_score: g.avg_sia_score, confirmed_flags: g.confirmed_flags,
+        total_flags: g.total_flags, severity: g.severity,
+      })),
+    };
 
     await base44.asServiceRole.entities.Assessment.update(assessmentId, {
-      algorithm_detection_report: reportUrl,
+      algorithm_detection_report: JSON.stringify(compactReport),
     });
 
     return Response.json({ success: true, report: reportData });

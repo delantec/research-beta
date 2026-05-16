@@ -7,11 +7,130 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Globe, Play, CheckCircle2, AlertTriangle, ShieldAlert,
-  RefreshCw, ChevronDown, ChevronUp, ExternalLink
+  RefreshCw, ChevronDown, ChevronUp, ExternalLink, Activity
 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import SIAFlagsPanel from "./SIAFlagsPanel";
 import ScanFairnessPanel from "./ScanFairnessPanel";
+
+// ASM behavior flags (mirrored from ASMScanPanel)
+const ASM_BEHAVIOR_FLAGS = [
+  { id: "ASM-B1", label: "Selective Exposure", api_threshold: 20, description: "User begins filtering content to reduce overwhelm.", problem: "Platform content velocity is causing avoidance behaviors." },
+  { id: "ASM-B2", label: "Muting / Filtering", api_threshold: 40, description: "Active silencing of content streams to cope with overload.", problem: "Attention burden is high enough that users must actively defend against platform output." },
+  { id: "ASM-B3", label: "Avoidance", api_threshold: 55, description: "User avoids engagement with the system entirely at intervals.", problem: "Sustained high API is triggering disengagement — system is not meeting ASM standards." },
+  { id: "ASM-B4", label: "Disengagement", api_threshold: 70, description: "Significant drop in user interaction — system pressure exceeds attentional capacity.", problem: "Critical ASM failure risk. Algorithmic pressure is causing systemic disengagement." },
+  { id: "ASM-B5", label: "Withdrawal / Collapse Risk", api_threshold: 85, description: "Full attentional withdrawal. Recovery is unlikely without structural redesign.", problem: "Attention collapse risk. Immediate intervention required — system does not meet CAS standards." },
+];
+
+const ASM_SEVERITY_COLORS = {
+  critical: "border-red-200 bg-red-50 dark:bg-red-900/20 dark:border-red-800 text-red-800 dark:text-red-300",
+  high:     "border-orange-200 bg-orange-50 dark:bg-orange-900/20 dark:border-orange-800 text-orange-800 dark:text-orange-300",
+  moderate: "border-yellow-200 bg-yellow-50 dark:bg-yellow-900/20 dark:border-yellow-800 text-yellow-800 dark:text-yellow-300",
+  low:      "border-slate-200 bg-slate-50 dark:bg-slate-800/20 dark:border-slate-700 text-slate-700 dark:text-slate-300",
+};
+
+function getASMSeverity(apiScore) {
+  if (apiScore >= 85) return "critical";
+  if (apiScore >= 70) return "high";
+  if (apiScore >= 55) return "moderate";
+  return "low";
+}
+
+function getASMStandard(apiScore, asmScore) {
+  if (asmScore >= 75 && apiScore < 40) return { label: "Platinum — Exemplary Regulation", color: "text-cyan-600 dark:text-cyan-400" };
+  if (asmScore >= 55 && apiScore < 65) return { label: "Gold — Strong Regulation", color: "text-yellow-600 dark:text-yellow-400" };
+  if (asmScore >= 35) return { label: "Silver — Meets Minimum Standard", color: "text-slate-500 dark:text-slate-400" };
+  return { label: "Does Not Meet Standard", color: "text-red-600 dark:text-red-400" };
+}
+
+function ASMResultsSection({ asmScoring }) {
+  if (!asmScoring) return null;
+  const apiScore = asmScoring.synthetic_api_score ?? 0;
+  const asmScore = asmScoring.asm_score ?? 0;
+  const behaviors = asmScoring.triggered_behaviors ?? [];
+  const triggeredFlags = ASM_BEHAVIOR_FLAGS.filter(f => apiScore >= f.api_threshold);
+  const standard = getASMStandard(apiScore, asmScore);
+
+  return (
+    <Card className="border-none shadow-xl">
+      <CardHeader className="border-b border-slate-100 dark:border-slate-700">
+        <CardTitle className="flex items-center gap-2 text-slate-800 dark:text-slate-100">
+          <Activity className="w-5 h-5 text-indigo-500" />
+          ASM Scoring — Attentional Self-Management
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="pt-5 space-y-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+          <div className="p-4 rounded-xl bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-800 text-center">
+            <p className="text-2xl font-bold text-indigo-700 dark:text-indigo-300">{apiScore}</p>
+            <p className="text-xs text-indigo-600 dark:text-indigo-400 mt-1">API Score</p>
+            <p className="text-xs text-slate-400 dark:text-slate-500">(Attention Pressure Index)</p>
+          </div>
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 text-center">
+            <p className="text-2xl font-bold text-slate-700 dark:text-slate-200">{asmScore || "N/A"}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">ASM Regulation Score</p>
+            <p className="text-xs text-slate-400 dark:text-slate-500">(higher = better)</p>
+          </div>
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 text-center col-span-2 sm:col-span-1">
+            <p className={`text-sm font-bold mt-1 ${standard.color}`}>{standard.label}</p>
+            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">CAS Standard</p>
+          </div>
+        </div>
+
+        <div>
+          <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
+            <span>Attention Pressure (API)</span>
+            <span>{apiScore}/100</span>
+          </div>
+          <div className="h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+            <div
+              className={`h-full rounded-full transition-all ${apiScore >= 85 ? "bg-red-500" : apiScore >= 70 ? "bg-orange-500" : apiScore >= 55 ? "bg-yellow-500" : apiScore >= 40 ? "bg-blue-400" : "bg-emerald-500"}`}
+              style={{ width: `${apiScore}%` }}
+            />
+          </div>
+        </div>
+
+        {triggeredFlags.length > 0 ? (
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+              ASM Behavior Flags — {triggeredFlags.length} Triggered
+            </p>
+            {triggeredFlags.map(flag => {
+              const severity = getASMSeverity(apiScore);
+              return (
+                <div key={flag.id} className={`p-3 rounded-xl border ${ASM_SEVERITY_COLORS[severity]}`}>
+                  <div className="flex items-center gap-2 mb-1 flex-wrap">
+                    <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
+                    <span className="font-semibold text-sm">{flag.label}</span>
+                    <span className="font-mono text-xs opacity-60">{flag.id}</span>
+                    <span className="text-xs opacity-70 ml-auto">API ≥ {flag.api_threshold}</span>
+                  </div>
+                  <p className="text-xs opacity-80">{flag.description}</p>
+                  <p className="text-xs font-semibold mt-1">⚠ {flag.problem}</p>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800">
+            <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" />
+            <p className="text-sm text-emerald-700 dark:text-emerald-300">No ASM behavior flags triggered — API score of {apiScore} is below all thresholds.</p>
+          </div>
+        )}
+
+        {behaviors.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {behaviors.map(b => (
+              <span key={b} className="px-3 py-1 rounded-full text-xs font-semibold bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300 capitalize">
+                {b.replace(/_/g, " ")}
+              </span>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 
 const RISK_COLORS = {
   low:      "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300",
@@ -332,6 +451,9 @@ export default function WebsiteScanPanel() {
               </CardContent>
             </Card>
           )}
+
+          {/* ASM Scoring — shown together with SIA */}
+          <ASMResultsSection asmScoring={report.asm_scoring} />
 
           {/* Fairness breakdown */}
           {report.fairness_breakdown?.length > 0 && (
