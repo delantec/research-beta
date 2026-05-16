@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -81,6 +81,34 @@ export default function AlgorithmDetection() {
     queryFn: () => base44.entities.AlgorithmFlag.list("-detected_at", 200),
     enabled: isAdmin,
   });
+
+  const { data: scannedAssessments = [] } = useQuery({
+    queryKey: ["scanned-assessments"],
+    queryFn: () => base44.entities.Assessment.list("-updated_date", 50),
+    enabled: isAdmin,
+  });
+
+  const fairnessData = useMemo(() => {
+    return scannedAssessments
+      .filter(a => a.algorithm_detection_report)
+      .map(a => {
+        try {
+          const report = typeof a.algorithm_detection_report === "object"
+            ? a.algorithm_detection_report
+            : JSON.parse(a.algorithm_detection_report);
+          if (!report?.fairness_breakdown?.length) return null;
+          return {
+            assessment_id: a.id,
+            organization_name: a.organization_name,
+            system_product_name: a.system_product_name,
+            analyzed_at: report.analyzed_at,
+            synthetic_api_score: report.sia_scoring?.synthetic_api_score ?? 0,
+            fairness_breakdown: report.fairness_breakdown,
+          };
+        } catch { return null; }
+      })
+      .filter(Boolean);
+  }, [scannedAssessments]);
 
   const handleRunDetection = async () => {
     setRunning(true);
@@ -273,14 +301,60 @@ export default function AlgorithmDetection() {
 
           {/* FAIRNESS TAB */}
           <TabsContent value="fairness" className="mt-4 space-y-4">
-            <div className="p-4 rounded-xl bg-violet-50 dark:bg-violet-900/20 border border-violet-200 dark:border-violet-800">
-              <p className="text-xs font-semibold text-violet-700 dark:text-violet-300 mb-1">
-                📊 SIA-Based Fairness (Website Scans)
-              </p>
-              <p className="text-xs text-violet-600 dark:text-violet-400">
-                Per-group fairness analysis (Children, Adolescents, Older Adults, Low Digital Literacy, Low-Connectivity, Racialized Communities) is available in the <strong>Website Scan</strong> tab after running a scan. The results are attached to each assessment report and exported with it.
-              </p>
-            </div>
+            {fairnessData.length === 0 ? (
+              <div className="text-center py-16 text-slate-500 dark:text-slate-400">
+                <Scale className="w-12 h-12 mx-auto mb-3 text-slate-300 dark:text-slate-600" />
+                <p className="font-semibold">No SIA fairness data yet</p>
+                <p className="text-sm mt-1">Run a Website Algorithm Scan on an assessment to generate fairness scores.</p>
+              </div>
+            ) : (
+              fairnessData.map(item => (
+                <Card key={item.assessment_id} className="border-none shadow-xl">
+                  <CardHeader className="border-b border-slate-100 dark:border-slate-700 pb-3">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <div>
+                        <CardTitle className="text-slate-800 dark:text-slate-100 text-base">{item.organization_name}</CardTitle>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{item.system_product_name}</p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <div className="text-center">
+                          <p className="text-2xl font-bold text-violet-600 dark:text-violet-400">{item.synthetic_api_score}</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">SIA API Score</p>
+                        </div>
+                        {item.analyzed_at && (
+                          <p className="text-xs text-slate-400 dark:text-slate-500">{new Date(item.analyzed_at).toLocaleDateString()}</p>
+                        )}
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="pt-4">
+                    <div className="space-y-3">
+                      {item.fairness_breakdown.map(group => (
+                        <div key={group.group_id}>
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">{group.group_label}</span>
+                            <div className="flex items-center gap-3">
+                              <span className="text-xs text-slate-500 dark:text-slate-400">
+                                {group.confirmed_flags}/{group.total_flags} confirmed flags
+                              </span>
+                              <span className={`text-sm font-bold ${group.avg_sia_score >= 55 ? "text-red-600 dark:text-red-400" : group.avg_sia_score >= 35 ? "text-yellow-600 dark:text-yellow-400" : "text-emerald-600 dark:text-emerald-400"}`}>
+                                {group.avg_sia_score}/100
+                              </span>
+                            </div>
+                          </div>
+                          <div className="h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${group.avg_sia_score >= 55 ? "bg-red-500" : group.avg_sia_score >= 35 ? "bg-yellow-500" : "bg-emerald-500"}`}
+                              style={{ width: `${group.avg_sia_score}%` }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))
+            )}
             <FairnessPanel flags={flags} />
           </TabsContent>
 
