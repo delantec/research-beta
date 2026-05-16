@@ -12,6 +12,7 @@ import {
 import { useToast } from "@/components/ui/use-toast";
 import SIAFlagsPanel from "./SIAFlagsPanel";
 import ScanFairnessPanel from "./ScanFairnessPanel";
+import { getEligibleTier } from "@/lib/casRules";
 
 // ASM behavior flags (mirrored from ASMScanPanel)
 const ASM_BEHAVIOR_FLAGS = [
@@ -36,20 +37,41 @@ function getASMSeverity(apiScore) {
   return "low";
 }
 
+const TIER_COLORS = {
+  Platinum: "text-cyan-600 dark:text-cyan-400",
+  Gold:     "text-yellow-600 dark:text-yellow-400",
+  Silver:   "text-slate-500 dark:text-slate-400",
+  Bronze:   "text-amber-700 dark:text-amber-500",
+};
+
+function getASMStandardFromTier(tier) {
+  if (!tier) return null;
+  const labels = {
+    Platinum: "Platinum — Exemplary Regulation",
+    Gold:     "Gold — Strong Regulation",
+    Silver:   "Silver — Meets Minimum Standard",
+    Bronze:   "Bronze — Partial Compliance",
+  };
+  return { label: labels[tier] || tier, color: TIER_COLORS[tier] || "text-slate-500 dark:text-slate-400" };
+}
+
 function getASMStandard(apiScore, asmScore) {
-  if (asmScore >= 75 && apiScore < 40) return { label: "Platinum — Exemplary Regulation", color: "text-cyan-600 dark:text-cyan-400" };
-  if (asmScore >= 55 && apiScore < 65) return { label: "Gold — Strong Regulation", color: "text-yellow-600 dark:text-yellow-400" };
-  if (asmScore >= 35) return { label: "Silver — Meets Minimum Standard", color: "text-slate-500 dark:text-slate-400" };
+  if (asmScore >= 75 && apiScore < 40) return { label: "Platinum — Exemplary Regulation", color: TIER_COLORS.Platinum };
+  if (asmScore >= 55 && apiScore < 65) return { label: "Gold — Strong Regulation", color: TIER_COLORS.Gold };
+  if (asmScore >= 35) return { label: "Silver — Meets Minimum Standard", color: TIER_COLORS.Silver };
   return { label: "Does Not Meet Standard", color: "text-red-600 dark:text-red-400" };
 }
 
-function ASMResultsSection({ asmScoring }) {
+function ASMResultsSection({ asmScoring, certificationTier }) {
   if (!asmScoring) return null;
   const apiScore = asmScoring.synthetic_api_score ?? 0;
   const asmScore = asmScoring.asm_score ?? 0;
   const behaviors = asmScoring.triggered_behaviors ?? [];
   const triggeredFlags = ASM_BEHAVIOR_FLAGS.filter(f => apiScore >= f.api_threshold);
-  const standard = getASMStandard(apiScore, asmScore);
+  // Use the assessment's actual certification tier if available, else fall back to computed
+  const standard = certificationTier
+    ? getASMStandardFromTier(certificationTier)
+    : getASMStandard(apiScore, asmScore);
 
   return (
     <Card className="border-none shadow-xl">
@@ -235,6 +257,24 @@ export default function WebsiteScanPanel() {
   });
 
   const selectedAssessment = assessments.find(a => a.id === selectedAssessmentId);
+
+  // Fetch scores for the selected assessment to determine its certification tier
+  const { data: assessmentScores = [] } = useQuery({
+    queryKey: ["scores-for-scan", selectedAssessmentId],
+    queryFn: () => base44.entities.Score.filter({ assessment_id: selectedAssessmentId }),
+    enabled: !!selectedAssessmentId,
+  });
+
+  const certificationTier = (() => {
+    if (!assessmentScores.length) return null;
+    const aeaScore = assessmentScores.find(s => s.form_type === "AEA");
+    const aisScore = assessmentScores.find(s => s.form_type === "AIS");
+    const spiScore = assessmentScores.find(s => s.form_type === "SPI");
+    const aeaTotal = aeaScore?.total ?? null;
+    const aisTotal = aisScore?.total ?? null;
+    const spiTotal = spiScore?.total ?? null;
+    return getEligibleTier(aeaTotal, aisTotal, spiTotal);
+  })();
 
   // Load existing report if assessment already has one
   const handleAssessmentChange = async (id) => {
@@ -453,7 +493,7 @@ export default function WebsiteScanPanel() {
           )}
 
           {/* ASM Scoring — shown together with SIA */}
-          <ASMResultsSection asmScoring={report.asm_scoring} />
+          <ASMResultsSection asmScoring={report.asm_scoring} certificationTier={certificationTier} />
 
           {/* Fairness breakdown */}
           {report.fairness_breakdown?.length > 0 && (
