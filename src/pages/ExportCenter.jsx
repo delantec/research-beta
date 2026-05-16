@@ -294,7 +294,30 @@ export default function ExportCenter() {
                           <button
                             key={name}
                             type="button"
-                            onMouseDown={() => { setSearch(name); setShowDropdown(false); }}
+                            onMouseDown={() => {
+                            setSearch(name);
+                            setShowDropdown(false);
+                            setTimeout(() => {
+                              const q = name.toLowerCase();
+                              const matchedAssessments = visibleAssessments.filter(
+                                (a) =>
+                                  a.organization_name?.toLowerCase().includes(q) ||
+                                  a.system_product_name?.toLowerCase().includes(q) ||
+                                  a.primary_url?.toLowerCase().includes(q)
+                              );
+                              const matchedRuns = isAdmin ? allRuns.filter(
+                                (r) => r.target_identifier?.toLowerCase().includes(q) || r.analysis_scope?.toLowerCase().includes(q)
+                              ) : [];
+                              const matchedPressure = isAdmin ? allPressure.filter(
+                                (p) =>
+                                  p.website_label?.toLowerCase().includes(q) ||
+                                  p.website_url?.toLowerCase().includes(q) ||
+                                  p.snapshot_label?.toLowerCase().includes(q) ||
+                                  p.platform?.toLowerCase().includes(q)
+                              ) : [];
+                              setResults({ matchedAssessments, matchedRuns, matchedPressure, query: name });
+                            }, 0);
+                          }}
                             className="w-full text-left px-4 py-2.5 text-sm text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-900/40 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors first:rounded-t-xl last:rounded-b-xl"
                           >
                             {name}
