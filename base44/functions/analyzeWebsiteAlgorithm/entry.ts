@@ -550,8 +550,8 @@ Provide a thorough expert analysis. Be specific and cite evidence from the conte
 
     // Upload report JSON to file storage (too large for entity field)
     const reportJson = JSON.stringify(reportData);
-    const blob = new Blob([reportJson], { type: 'application/json' });
-    const { file_url: reportUrl } = await base44.integrations.Core.UploadFile({ file: blob });
+    const base64Report = btoa(unescape(encodeURIComponent(reportJson)));
+    const { file_url: reportUrl } = await base44.integrations.Core.UploadFile({ file: base64Report });
 
     // Save only the URL to the Assessment entity
     await base44.asServiceRole.entities.Assessment.update(assessmentId, {
