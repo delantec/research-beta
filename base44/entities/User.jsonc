@@ -7,64 +7,27 @@
       "enum": [
         "admin",
         "assessor",
-        "participant",
+        "authority",
         "observer",
-        "researcher",
-        "trainee"
+        "scorer"
       ],
-      "default": "participant",
-      "description": "Primary CAS platform role"
-    },
-    "roles": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      },
-      "description": "All roles assigned to the user (supports multi-role)"
+      "default": "assessor",
+      "description": "User role in the CAS platform"
     },
     "status": {
       "type": "string",
       "enum": [
         "active",
         "suspended",
-        "revoked"
+        "pending"
       ],
       "default": "active",
-      "description": "Account status managed by CAS Authority"
+      "description": "Account status"
     },
-    "first_name": {
-      "type": "string",
-      "description": "User's first name"
-    },
-    "last_name": {
-      "type": "string",
-      "description": "User's last name"
-    },
-    "organization": {
-      "type": "string",
-      "description": "Organization the user belongs to"
-    },
-    "accreditation_id": {
-      "type": "string",
-      "description": "CAS Accreditation ID for assessors"
-    },
-    "researcher_institution": {
-      "type": "string",
-      "description": "School/institution the researcher attends"
-    },
-    "researcher_school_email": {
-      "type": "string",
-      "description": "Researcher's institutional email address"
-    },
-    "researcher_field": {
-      "type": "string",
-      "description": "Field of research or academic discipline"
-    },
-    "researcher_affiliation_verified": {
+    "cassie_visible": {
       "type": "boolean",
-      "default": false,
-      "description": "Whether the researcher's affiliation has been verified by admin"
+      "default": true,
+      "description": "Whether the user wants to see the CASSIE chat assistant"
     }
-  },
-  "required": []
+  }
 }

@@ -38,6 +38,7 @@ import { Button } from "@/components/ui/button";
 import RoleBadge from "@/components/cas/RoleBadge";
 import ObserverBanner from "@/components/cas/ObserverBanner";
 import { isObserverUser } from "@/lib/roles";
+import CassieChat from "@/components/cassie/CassieChat";
 
 export default function Layout({ children, currentPageName }) {
   const location = useLocation();
@@ -202,6 +203,7 @@ export default function Layout({ children, currentPageName }) {
           {isObserverUser(user) && <ObserverBanner />}
           <div className="flex-1 overflow-auto">{children}</div>
         </main>
+        <CassieChat />
       </div>
     </SidebarProvider>
   );
