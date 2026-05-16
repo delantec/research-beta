@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   ArrowLeft, ClipboardList, Upload, FileText,
-  ExternalLink, Shield, Lock, Award, Globe, FileSearch, Download, Users
+  ExternalLink, Shield, Lock, Award, Globe, FileSearch, Download, Users, ScanSearch
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import AssessmentStatusBadge from "../components/cas/AssessmentStatusBadge";
@@ -26,6 +26,7 @@ import PreliminaryReportPanel from "../components/cas/PreliminaryReportPanel";
 import OutputDocumentsPanel from "../components/cas/OutputDocumentsPanel";
 import SIAModule from "../components/sia/SIAModule";
 import ResearchDisclaimerBanner from "../components/cas/ResearchDisclaimerBanner";
+import AlgorithmScanReport from "../components/cas/AlgorithmScanReport.jsx";
 
 export default function AssessmentDetail() {
   const [user, setUser] = useState(null);
@@ -165,6 +166,12 @@ export default function AssessmentDetail() {
             </TabsTrigger>
             <TabsTrigger value="sia" className="rounded-lg font-semibold">
               <Users className="w-4 h-4 mr-2" /> SIA
+            </TabsTrigger>
+            <TabsTrigger value="algorithm" className="rounded-lg font-semibold">
+              <ScanSearch className="w-4 h-4 mr-2" /> Algorithm Scan
+              {assessment.algorithm_detection_report && (
+                <span className="ml-1 w-2 h-2 rounded-full bg-emerald-500 inline-block" />
+              )}
             </TabsTrigger>
             <TabsTrigger value="export" className="rounded-lg font-semibold">
               <Download className="w-4 h-4 mr-2" /> Export
@@ -347,6 +354,11 @@ export default function AssessmentDetail() {
                 <OutputDocumentsPanel assessment={assessment} onRefresh={refetchAssessment} />
               </CardContent>
             </Card>
+          </TabsContent>
+
+          {/* ALGORITHM SCAN TAB */}
+          <TabsContent value="algorithm" className="mt-4">
+            <AlgorithmScanReport assessment={assessment} />
           </TabsContent>
 
           {/* EXPORT TAB */}
