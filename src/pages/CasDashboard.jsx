@@ -147,6 +147,26 @@ export default function CasDashboard() {
           )}
         </div>
 
+        {/* My Export Center shortcut (non-admin users) */}
+        {!canViewAllAssessments(user.role) && assessments.filter(a => a.status === "certified" || a.status === "research_approved").length > 0 && (
+          <Card className="border-indigo-200 dark:border-indigo-700 bg-indigo-50/50 dark:bg-indigo-900/10 shadow-md">
+            <CardContent className="flex items-center gap-4 p-5">
+              <FileCheck2 className="w-6 h-6 text-indigo-600 flex-shrink-0" />
+              <div className="flex-1">
+                <p className="font-semibold text-indigo-800 dark:text-indigo-300">
+                  {assessments.filter(a => a.status === "certified" || a.status === "research_approved").length} report{assessments.filter(a => a.status === "certified" || a.status === "research_approved").length !== 1 ? "s" : ""} available for download
+                </p>
+                <p className="text-sm text-indigo-600 dark:text-indigo-400">View and download your completed assessment reports</p>
+              </div>
+              <Link to="/export">
+                <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700 text-white">
+                  My Reports <ArrowRight className="w-4 h-4 ml-1" />
+                </Button>
+              </Link>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Recent Assessments */}
         <Card className="border-none shadow-xl">
           <CardHeader className="flex flex-row items-center justify-between pb-4">

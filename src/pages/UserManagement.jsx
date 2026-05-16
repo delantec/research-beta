@@ -10,7 +10,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { UserX, UserCheck, Users, Loader2, Pencil, UserPlus, Lock } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import RoleBadge from "../components/cas/RoleBadge";
-import { canManageUsers, ROLE_LABELS } from "@/lib/roles";
+import { canManageUsers, ROLE_LABELS, getUserRoles } from "@/lib/roles";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/lib/AuthContext";
 
 export default function UserManagement() {
@@ -60,15 +61,19 @@ export default function UserManagement() {
 
   const openEdit = (u) => {
     setEditTarget(u);
-    // Derive first/last from stored fields or split full_name as fallback
     const storedFirst = u.first_name || "";
     const storedLast = u.last_name || "";
     const fallbackParts = (u.full_name || "").split(" ");
+    const existingRoles = getUserRoles(u);
     setEditForm({
       role: u.role,
+      roles: existingRoles,
       status: u.status || "active",
       first_name: storedFirst || fallbackParts[0] || "",
       last_name: storedLast || fallbackParts.slice(1).join(" ") || "",
+      researcher_institution: u.researcher_institution || "",
+      researcher_school_email: u.researcher_school_email || "",
+      researcher_field: u.researcher_field || "",
     });
   };
 
@@ -77,11 +82,16 @@ export default function UserManagement() {
     try {
       const isSelf = editTarget.id === currentUser?.id;
       const composedFullName = [editForm.first_name.trim(), editForm.last_name.trim()].filter(Boolean).join(" ");
+      const primaryRole = editForm.roles?.length > 0 ? editForm.roles[0] : editForm.role;
       const updates = {
-        role: editForm.role,
+        role: primaryRole,
+        roles: editForm.roles || [primaryRole],
         first_name: editForm.first_name.trim(),
         last_name: editForm.last_name.trim(),
         full_name: composedFullName,
+        researcher_institution: editForm.researcher_institution?.trim() || "",
+        researcher_school_email: editForm.researcher_school_email?.trim() || "",
+        researcher_field: editForm.researcher_field?.trim() || "",
       };
       if (!isSelf) updates.status = editForm.status;
 
@@ -174,7 +184,11 @@ export default function UserManagement() {
                           {u.full_name || u.email}
                           {isSelf && <span className="ml-1 text-xs font-normal text-indigo-500">(you)</span>}
                         </p>
-                        <RoleBadge role={u.role} />
+                        {/* Show all roles */}
+                        {getUserRoles(u).length > 0
+                          ? getUserRoles(u).map((r) => <RoleBadge key={r} role={r} />)
+                          : <RoleBadge role={u.role} />
+                        }
                         <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${STATUS_COLOR[u.status || "active"]}`}>
                           {u.status || "active"}
                         </span>
@@ -303,18 +317,59 @@ export default function UserManagement() {
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label>Role</Label>
-                <Select value={editForm.role} onValueChange={(v) => setEditForm((f) => ({ ...f, role: v }))}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(ROLE_LABELS).map(([val, lbl]) => (
-                      <SelectItem key={val} value={val}>{lbl}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Label>Roles (select all that apply)</Label>
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  {Object.entries(ROLE_LABELS).map(([val, lbl]) => (
+                    <div key={val} className="flex items-center gap-2">
+                      <Checkbox
+                        id={`role-${val}`}
+                        checked={(editForm.roles || []).includes(val)}
+                        onCheckedChange={(checked) => {
+                          setEditForm((f) => {
+                            const current = f.roles || [];
+                            const updated = checked ? [...new Set([...current, val])] : current.filter((r) => r !== val);
+                            return { ...f, roles: updated, role: updated[0] || val };
+                          });
+                        }}
+                      />
+                      <label htmlFor={`role-${val}`} className="text-sm cursor-pointer select-none">{lbl}</label>
+                    </div>
+                  ))}
+                </div>
               </div>
+
+              {/* Researcher fields — shown when researcher role is selected */}
+              {(editForm.roles || []).includes("researcher") && (
+                <div className="space-y-3 border-t border-slate-200 dark:border-slate-700 pt-3">
+                  <p className="text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wide">Researcher Information</p>
+                  <div className="space-y-1.5">
+                    <Label>Institution / School</Label>
+                    <Input
+                      placeholder="e.g. University of Florida"
+                      value={editForm.researcher_institution}
+                      onChange={(e) => setEditForm((f) => ({ ...f, researcher_institution: e.target.value }))}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>School Email</Label>
+                    <Input
+                      type="email"
+                      placeholder="researcher@university.edu"
+                      value={editForm.researcher_school_email}
+                      onChange={(e) => setEditForm((f) => ({ ...f, researcher_school_email: e.target.value }))}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Field of Research</Label>
+                    <Input
+                      placeholder="e.g. Human-Computer Interaction"
+                      value={editForm.researcher_field}
+                      onChange={(e) => setEditForm((f) => ({ ...f, researcher_field: e.target.value }))}
+                    />
+                  </div>
+                </div>
+              )}
+
               {editTarget.id !== currentUser?.id && (
                 <div className="space-y-1.5">
                   <Label>Status</Label>

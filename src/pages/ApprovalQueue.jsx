@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
   ClipboardCheck, ArrowRight, AlertCircle, Clock,
-  CheckCircle2, XCircle, Lock, User, RotateCcw, ChevronDown, ChevronUp, Loader2, Columns2
+  CheckCircle2, XCircle, Lock, User, RotateCcw, ChevronDown, ChevronUp, Loader2, Columns2, FlaskConical, GraduationCap, Mail
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -59,7 +59,8 @@ export default function ApprovalQueue() {
   const userMap = Object.fromEntries(users.map((u) => [u.email, u.full_name || u.email]));
   const assessorUsers = users.filter((u) => u.role === "assessor" || u.role === "user");
 
-  const pendingAssessments = assessments.filter((a) => a.status === "pending_approval");
+  const pendingAssessments = assessments.filter((a) => a.status === "pending_approval" && a.assessment_type !== "Research");
+  const pendingResearch = assessments.filter((a) => a.status === "pending_approval" && a.assessment_type === "Research");
 
   const handleReturn = async (assessmentId) => {
     const { email, reason } = returnTarget[assessmentId] || {};
@@ -97,7 +98,33 @@ export default function ApprovalQueue() {
 
   const isLoading = loadingAssessments || loadingSIA;
 
-  const totalPending = pendingAssessments.length + siaHoldsEnriched.length;
+  const [approvingResearch, setApprovingResearch] = useState(null);
+  const totalPending = pendingAssessments.length + pendingResearch.length + siaHoldsEnriched.length;
+
+  const handleApproveResearch = async (assessment) => {
+    setApprovingResearch(assessment.id);
+    try {
+      const user = await base44.auth.me();
+      await base44.entities.Assessment.update(assessment.id, {
+        status: "research_approved",
+        authority_decision: "approved",
+        research_approved_at: new Date().toISOString(),
+        research_approved_by: user.email,
+      });
+      await base44.functions.invoke("logAction", {
+        action: "approved_research_assessment",
+        entity_type: "Assessment",
+        entity_id: assessment.id,
+        details: JSON.stringify({ approvedBy: user.email }),
+      });
+      toast({ title: "Research Assessment Approved", description: "It is now available in the Export Center." });
+      queryClient.invalidateQueries({ queryKey: ["approval-queue-assessments"] });
+    } catch (err) {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    } finally {
+      setApprovingResearch(null);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-amber-50/20 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 p-6 md:p-8">
@@ -130,7 +157,7 @@ export default function ApprovalQueue() {
         </div>
 
         {/* Summary cards */}
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-3 gap-4">
           <Card className="border-none shadow-md overflow-hidden">
             <CardContent className="p-0">
               <div className="bg-gradient-to-br from-amber-500 to-orange-600 p-4 text-white flex items-center justify-between">
@@ -139,6 +166,17 @@ export default function ApprovalQueue() {
                   <p className="text-3xl font-bold">{pendingAssessments.length}</p>
                 </div>
                 <Clock className="w-8 h-8 opacity-60" />
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-none shadow-md overflow-hidden">
+            <CardContent className="p-0">
+              <div className="bg-gradient-to-br from-amber-600 to-yellow-600 p-4 text-white flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-medium opacity-80 mb-1">Research Pending</p>
+                  <p className="text-3xl font-bold">{pendingResearch.length}</p>
+                </div>
+                <FlaskConical className="w-8 h-8 opacity-60" />
               </div>
             </CardContent>
           </Card>
@@ -323,6 +361,62 @@ export default function ApprovalQueue() {
                     );
                   })
                 )}
+              </section>
+            )}
+
+            {/* === Research Approvals === */}
+            {(filter === "all" || filter === "certification") && pendingResearch.length > 0 && (
+              <section className="space-y-3">
+                <h2 className="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                  <FlaskConical className="w-4 h-4 text-amber-500" />
+                  Research Assessments — Pending Admin Review
+                </h2>
+                {pendingResearch.map((a) => (
+                  <Card key={a.id} className="border border-amber-300 dark:border-amber-700 bg-amber-50/60 dark:bg-amber-900/10 shadow-sm">
+                    <CardContent className="p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-1">
+                            <FlaskConical className="w-4 h-4 text-amber-500 flex-shrink-0" />
+                            <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">{a.system_product_name}</p>
+                            <Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 text-xs border-0">Research</Badge>
+                          </div>
+                          <p className="text-sm text-slate-500 dark:text-slate-400">{a.organization_name}</p>
+                          <div className="flex flex-wrap gap-3 mt-2 text-xs text-slate-500 dark:text-slate-400">
+                            {a.researcher_full_name && (
+                              <span className="flex items-center gap-1"><User className="w-3 h-3" /> {a.researcher_full_name}</span>
+                            )}
+                            {a.researcher_school && (
+                              <span className="flex items-center gap-1"><GraduationCap className="w-3 h-3" /> {a.researcher_school}</span>
+                            )}
+                            {a.researcher_school_email && (
+                              <span className="flex items-center gap-1"><Mail className="w-3 h-3" /> {a.researcher_school_email}</span>
+                            )}
+                          </div>
+                          <p className="text-xs text-amber-600 dark:text-amber-400 mt-2 font-medium italic">
+                            ⚠ This assessment is for research purposes only. The information shared is not for commercial use.
+                          </p>
+                        </div>
+                        <div className="flex gap-2 flex-shrink-0">
+                          <Link to={`/assessment/${a.id}`}>
+                            <Button size="sm" variant="outline" className="gap-1 border-slate-300 text-slate-600 dark:border-slate-600 dark:text-slate-300">
+                              View <ArrowRight className="w-3.5 h-3.5" />
+                            </Button>
+                          </Link>
+                          <Button
+                            size="sm"
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1"
+                            disabled={approvingResearch === a.id}
+                            onClick={() => handleApproveResearch(a)}
+                          >
+                            {approvingResearch === a.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+                            Approve
+                          </Button>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
               </section>
             )}
 

@@ -25,6 +25,7 @@ import CrawlerPanel from "../components/cas/CrawlerPanel";
 import PreliminaryReportPanel from "../components/cas/PreliminaryReportPanel";
 import OutputDocumentsPanel from "../components/cas/OutputDocumentsPanel";
 import SIAModule from "../components/sia/SIAModule";
+import ResearchDisclaimerBanner from "../components/cas/ResearchDisclaimerBanner";
 
 export default function AssessmentDetail() {
   const [user, setUser] = useState(null);
@@ -79,6 +80,7 @@ export default function AssessmentDetail() {
   const userCanUpload = canUploadEvidence(user?.role, user);
   const userCanScore = canEnterScores(user?.role, user) && intakeOk;
   const userCanApprove = canApprove(user?.role, user);
+  const isResearch = assessment.assessment_type === "Research";
 
   const InfoRow = ({ label, value }) => (
     <div className="flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-4">
@@ -132,6 +134,9 @@ export default function AssessmentDetail() {
           )}
         </div>
 
+        {/* Research disclaimer always visible at top */}
+        <ResearchDisclaimerBanner assessment={assessment} />
+
         <Tabs defaultValue="intake">
           <TabsList className="bg-slate-100 dark:bg-slate-800 p-1 rounded-xl flex-wrap h-auto gap-1">
             <TabsTrigger value="intake" className="rounded-lg font-semibold">
@@ -150,9 +155,11 @@ export default function AssessmentDetail() {
               <Shield className="w-4 h-4 mr-2" /> Scoring
               {!userCanScore && <Lock className="w-3 h-3 ml-1 text-slate-400" />}
             </TabsTrigger>
-            <TabsTrigger value="certification" className="rounded-lg font-semibold">
-              <Award className="w-4 h-4 mr-2" /> Certification
-            </TabsTrigger>
+            {!isResearch && (
+              <TabsTrigger value="certification" className="rounded-lg font-semibold">
+                <Award className="w-4 h-4 mr-2" /> Certification
+              </TabsTrigger>
+            )}
             <TabsTrigger value="documents" className="rounded-lg font-semibold">
               <FileText className="w-4 h-4 mr-2" /> Documents
             </TabsTrigger>
@@ -177,8 +184,15 @@ export default function AssessmentDetail() {
                   <InfoRow label="System Type" value={assessment.system_type} />
                   <InfoRow label="Primary URL" value={assessment.primary_url} />
                   <InfoRow label="Assessment Type" value={assessment.assessment_type} />
-                  <InfoRow label="Liaison Name" value={assessment.liaison_name} />
-                  <InfoRow label="Liaison Email" value={assessment.liaison_email} />
+                  {!isResearch && <>
+                    <InfoRow label="Liaison Name" value={assessment.liaison_name} />
+                    <InfoRow label="Liaison Email" value={assessment.liaison_email} />
+                  </>}
+                  {isResearch && <>
+                    <InfoRow label="Researcher Name" value={assessment.researcher_full_name} />
+                    <InfoRow label="Institution" value={assessment.researcher_school} />
+                    <InfoRow label="School Email" value={assessment.researcher_school_email} />
+                  </>}
                   <div className="border-t border-slate-100 dark:border-slate-700 pt-4 space-y-4">
                     <InfoRow label="Scope Description" value={assessment.scope_description} />
                     <InfoRow label="Included Components" value={assessment.included_components} />

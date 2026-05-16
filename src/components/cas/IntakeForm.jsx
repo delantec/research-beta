@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CheckCircle2, Loader2, ClipboardList } from "lucide-react";
+import { CheckCircle2, Loader2, ClipboardList, FlaskConical } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 
 const Field = ({ label, required, children }) => (
@@ -28,11 +28,10 @@ const INITIAL = {
   excluded_components: "",
   liaison_name: "",
   liaison_email: "",
-  institutional_email: "",
-  institutional_affiliation: "",
+  researcher_full_name: "",
+  researcher_school: "",
+  researcher_school_email: "",
 };
-
-const REQUIRED = Object.keys(INITIAL);
 
 export default function IntakeForm({ onSuccess }) {
   const [form, setForm] = useState(INITIAL);
@@ -40,13 +39,14 @@ export default function IntakeForm({ onSuccess }) {
   const { toast } = useToast();
 
   const set = (field, val) => setForm((f) => ({ ...f, [field]: val }));
+  const isResearch = form.assessment_type === "Research";
 
   const isComplete = (() => {
-    const requiredFields = form.assessment_type === "Research" 
-      ? REQUIRED.filter(k => k !== "liaison_name" && k !== "liaison_email")
-      : REQUIRED;
-    return requiredFields.every((k) => form[k] && String(form[k]).trim().length > 0) &&
-      (form.assessment_type !== "Research" || (form.institutional_email.trim() && form.institutional_affiliation.trim()));
+    const base = ['organization_name', 'system_product_name', 'system_type', 'primary_url', 'assessment_type', 'scope_description', 'included_components', 'excluded_components'];
+    const extra = isResearch
+      ? ['researcher_full_name', 'researcher_school', 'researcher_school_email']
+      : ['liaison_name', 'liaison_email'];
+    return [...base, ...extra].every((k) => form[k] && String(form[k]).trim().length > 0);
   })();
 
   const handleSubmit = async (e) => {
@@ -57,7 +57,7 @@ export default function IntakeForm({ onSuccess }) {
       const user = await base44.auth.me();
       const assessment = await base44.entities.Assessment.create({
         ...form,
-        status: "intake_complete",
+        status: isResearch ? "pending_approval" : "intake_complete",
         assessor_email: user.email,
         intake_completed_at: new Date().toISOString(),
       });
@@ -65,9 +65,14 @@ export default function IntakeForm({ onSuccess }) {
         action: "created_assessment",
         entity_type: "Assessment",
         entity_id: assessment.id,
-        details: { organization: form.organization_name, system: form.system_product_name },
+        details: { organization: form.organization_name, system: form.system_product_name, type: form.assessment_type },
       });
-      toast({ title: "Assessment created", description: "Intake form submitted successfully." });
+      toast({
+        title: "Assessment created",
+        description: isResearch
+          ? "Research assessment submitted for admin review."
+          : "Intake form submitted successfully.",
+      });
       onSuccess?.(assessment);
     } catch (err) {
       toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -112,25 +117,29 @@ export default function IntakeForm({ onSuccess }) {
           </Select>
         </Field>
 
-        {form.assessment_type !== "Research" && (
+        {/* Non-research: liaison fields */}
+        {!isResearch && (
           <>
             <Field label="Institutional Liaison Name" required>
               <Input placeholder="Full name" value={form.liaison_name} onChange={(e) => set("liaison_name", e.target.value)} />
             </Field>
-
             <Field label="Institutional Liaison Email" required>
               <Input placeholder="email@organization.org" type="email" value={form.liaison_email} onChange={(e) => set("liaison_email", e.target.value)} />
             </Field>
           </>
         )}
 
-        {form.assessment_type === "Research" && (
+        {/* Research: researcher identity fields */}
+        {isResearch && (
           <>
-            <Field label="Institutional Email" required>
-              <Input placeholder="researcher@institution.edu" type="email" value={form.institutional_email} onChange={(e) => set("institutional_email", e.target.value)} />
+            <Field label="Researcher Full Legal Name" required>
+              <Input placeholder="Full legal name as on official ID" value={form.researcher_full_name} onChange={(e) => set("researcher_full_name", e.target.value)} />
             </Field>
-            <Field label="Institutional Affiliation" required>
-              <Input placeholder="e.g. University of Cambridge" value={form.institutional_affiliation} onChange={(e) => set("institutional_affiliation", e.target.value)} />
+            <Field label="School / Institution" required>
+              <Input placeholder="e.g. University of Florida" value={form.researcher_school} onChange={(e) => set("researcher_school", e.target.value)} />
+            </Field>
+            <Field label="School Email Address" required>
+              <Input placeholder="researcher@university.edu" type="email" value={form.researcher_school_email} onChange={(e) => set("researcher_school_email", e.target.value)} />
             </Field>
           </>
         )}
@@ -149,10 +158,21 @@ export default function IntakeForm({ onSuccess }) {
         </Field>
       </div>
 
+      {/* Research disclaimer */}
+      {isResearch && (
+        <div className="flex items-start gap-3 p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-xl">
+          <FlaskConical className="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
+          <p className="text-sm text-amber-800 dark:text-amber-300 font-medium">
+            This assessment is for research purposes only. The information shared is not for commercial use.
+            It will be submitted for admin review before being available for export.
+          </p>
+        </div>
+      )}
+
       {!isComplete && (
         <div className="flex items-center gap-2 p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-500 dark:text-slate-400">
           <ClipboardList className="w-4 h-4 flex-shrink-0" />
-          All fields are required before the assessment can proceed to scoring.
+          All fields are required before the assessment can be submitted.
         </div>
       )}
 
@@ -163,7 +183,7 @@ export default function IntakeForm({ onSuccess }) {
           className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white px-8 shadow-lg disabled:opacity-50"
         >
           {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
-          Submit Intake Form
+          {isResearch ? "Submit for Review" : "Submit Intake Form"}
         </Button>
       </div>
     </form>

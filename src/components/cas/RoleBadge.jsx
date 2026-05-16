@@ -1,13 +1,15 @@
 import React from "react";
 import { Badge } from "@/components/ui/badge";
 import { ROLE_LABELS, ROLE_COLORS } from "@/lib/roles";
-import { ShieldCheck, Microscope, Building2, Eye } from "lucide-react";
+import { ShieldCheck, Microscope, Building2, Eye, FlaskConical, GraduationCap } from "lucide-react";
 
 const ROLE_ICONS = {
   admin: ShieldCheck,
   assessor: Microscope,
   participant: Building2,
   observer: Eye,
+  researcher: FlaskConical,
+  trainee: GraduationCap,
 };
 
 export default function RoleBadge({ role, showIcon = true }) {

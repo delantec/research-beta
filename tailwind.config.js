@@ -6,6 +6,8 @@ module.exports = {
     "bg-indigo-50", "border-indigo-100", "border-indigo-200", "border-indigo-700", "text-indigo-600", "text-indigo-700", "text-indigo-300", "text-indigo-400",
     "bg-violet-50", "border-violet-100", "border-violet-200", "border-violet-700", "text-violet-600", "text-violet-700", "text-violet-300", "text-violet-400",
     "bg-emerald-50", "border-emerald-100", "border-emerald-200", "border-emerald-700", "text-emerald-600", "text-emerald-700", "text-emerald-300", "text-emerald-400",
+    "bg-amber-100", "text-amber-800", "border-amber-200",
+    "bg-cyan-100", "text-cyan-800", "border-cyan-200",
     { pattern: /bg-(indigo|violet|emerald)-(50|900)\/20/, variants: ["dark"] },
     { pattern: /border-(indigo|violet|emerald)-(200|700|800)/, variants: ["dark"] },
     { pattern: /text-(indigo|violet|emerald)-(300|400|600|700)/, variants: ["dark"] },

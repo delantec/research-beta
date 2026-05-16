@@ -55,6 +55,18 @@
       "type": "string",
       "description": "Institutional liaison email"
     },
+    "researcher_full_name": {
+      "type": "string",
+      "description": "Researcher's full legal name (Research assessments only)"
+    },
+    "researcher_school": {
+      "type": "string",
+      "description": "School/institution the researcher attends (Research assessments only)"
+    },
+    "researcher_school_email": {
+      "type": "string",
+      "description": "Researcher's school email address (Research assessments only)"
+    },
     "status": {
       "type": "string",
       "enum": [
@@ -66,7 +78,8 @@
         "returned",
         "certified",
         "denied",
-        "suspended"
+        "suspended",
+        "research_approved"
       ],
       "default": "draft",
       "description": "Current workflow status of the assessment"
@@ -95,15 +108,23 @@
     },
     "returned_reason": {
       "type": "string",
-      "description": "Reason provided by Authority when returning assessment to assessor for resubmission"
+      "description": "Reason provided by Authority when returning assessment"
     },
     "returned_at": {
       "type": "string",
-      "description": "ISO timestamp when assessment was returned to assessor"
+      "description": "ISO timestamp when assessment was returned"
     },
     "certification_issued_at": {
       "type": "string",
       "description": "Timestamp when certification was issued"
+    },
+    "research_approved_at": {
+      "type": "string",
+      "description": "Timestamp when research assessment was approved by admin"
+    },
+    "research_approved_by": {
+      "type": "string",
+      "description": "Email of admin who approved the research assessment"
     },
     "license_status": {
       "type": "string",
@@ -118,7 +139,7 @@
     },
     "crawler_data": {
       "type": "string",
-      "description": "JSON string of raw crawler results (pages, robots.txt, sitemap)"
+      "description": "JSON string of raw crawler results"
     },
     "detected_signals": {
       "type": "string",
@@ -130,7 +151,7 @@
     },
     "output_documents": {
       "type": "string",
-      "description": "JSON string of auto-generated output documents (compliance report, certification statement, improvement roadmap)"
+      "description": "JSON string of auto-generated output documents"
     },
     "algorithm_detection_report": {
       "type": "string",
@@ -145,8 +166,6 @@
     "assessment_type",
     "scope_description",
     "included_components",
-    "excluded_components",
-    "liaison_name",
-    "liaison_email"
+    "excluded_components"
   ]
 }

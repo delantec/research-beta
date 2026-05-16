@@ -8,10 +8,19 @@
         "admin",
         "assessor",
         "participant",
-        "observer"
+        "observer",
+        "researcher",
+        "trainee"
       ],
       "default": "participant",
-      "description": "CAS platform role: admin=CAS Authority, assessor=CAS Accredited Assessor, participant=Institutional Participant, observer=Observer"
+      "description": "Primary CAS platform role"
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "All roles assigned to the user (supports multi-role)"
     },
     "status": {
       "type": "string",
@@ -38,6 +47,23 @@
     "accreditation_id": {
       "type": "string",
       "description": "CAS Accreditation ID for assessors"
+    },
+    "researcher_institution": {
+      "type": "string",
+      "description": "School/institution the researcher attends"
+    },
+    "researcher_school_email": {
+      "type": "string",
+      "description": "Researcher's institutional email address"
+    },
+    "researcher_field": {
+      "type": "string",
+      "description": "Field of research or academic discipline"
+    },
+    "researcher_affiliation_verified": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the researcher's affiliation has been verified by admin"
     }
   },
   "required": []
