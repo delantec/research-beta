@@ -495,9 +495,10 @@ function MyAssessmentRow({ assessment, user, logoUrl, exportComments, toast }) {
   const [showVerify, setShowVerify] = useState(false);
 
   const isResearch = assessment.assessment_type === "Research";
+  const isDenied = assessment.status === "denied" || assessment.authority_decision === "denied";
   const canDownload = isResearch
     ? assessment.status === "research_approved" || assessment.status === "certified"
-    : assessment.status === "certified" || assessment.license_status === "active";
+    : assessment.status === "certified" || assessment.license_status === "active" || isDenied;
 
   const doExport = async () => {
     setExporting(true);
