@@ -15,10 +15,12 @@ import EvidenceUploader from "../components/cas/EvidenceUploader";
 import RoleBadge from "../components/cas/RoleBadge";
 import AccessDenied from "../components/cas/AccessDenied";
 import { canUploadEvidence, canEnterScores, canApprove, isIntakeComplete } from "@/lib/roles";
+import { getViolations } from "@/lib/casRules";
 import AEAForm from "../components/scoring/AEAForm";
 import AISForm from "../components/scoring/AISForm";
 import SPIForm from "../components/scoring/SPIForm";
 import RuleEnforcementPanel from "../components/cas/RuleEnforcementPanel";
+import ViolationNotesPanel from "../components/cas/ViolationNotesPanel";
 import CertificationWorkflow from "../components/cas/CertificationWorkflow";
 import CertificationStatementDownload from "../components/cas/CertificationStatementDownload";
 import CrawlerPanel from "../components/cas/CrawlerPanel";
@@ -410,8 +412,14 @@ export default function AssessmentDetail() {
               <CardHeader className="border-b border-slate-100 dark:border-slate-700">
                 <CardTitle className="text-slate-800 dark:text-slate-100">Rule Enforcement</CardTitle>
               </CardHeader>
-              <CardContent className="pt-5">
+              <CardContent className="pt-5 space-y-4">
                 <RuleEnforcementPanel aeaScore={aeaScore} aisScore={aisScore} spiScore={spiScore} />
+                <ViolationNotesPanel
+                  assessment={assessment}
+                  user={user}
+                  violations={getViolations(aeaScore?.total ?? null, aisScore?.total ?? null, spiScore?.total ?? null)}
+                  onRefresh={refetchAssessment}
+                />
               </CardContent>
             </Card>
 

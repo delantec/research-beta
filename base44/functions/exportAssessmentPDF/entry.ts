@@ -225,6 +225,19 @@ Deno.serve(async (req) => {
       }
     }
 
+    // CERTIFICATION DENIED STAMP
+    if (assessment.status === 'denied' || assessment.authority_decision === 'denied') {
+      checkNewPage(20);
+      doc.setFillColor(220, 38, 38);
+      doc.rect(margin, y - 2, contentWidth, 14, 'F');
+      doc.setFontSize(14);
+      doc.setFont(undefined, 'bold');
+      doc.setTextColor(255, 255, 255);
+      doc.text('⚠  CERTIFICATION DENIED', margin + 4, y + 8);
+      doc.setTextColor(0, 0, 0);
+      y += 20;
+    }
+
     addField('Status', assessment.status.replace(/_/g, ' ').toUpperCase());
     addField('Authority Decision', (assessment.authority_decision || 'N/A').toUpperCase());
     addField('License Status', (assessment.license_status || 'N/A').toUpperCase());
@@ -244,6 +257,20 @@ Deno.serve(async (req) => {
     if (assessment.authority_notes) {
       doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Authority Notes:', margin, y); y += 5;
       addTextBlock(assessment.authority_notes, true);
+    }
+    if (assessment.violation_notes) {
+      checkNewPage(20);
+      doc.setFillColor(254, 242, 242);
+      doc.rect(margin, y - 2, contentWidth, 8, 'F');
+      doc.setFont(undefined, 'bold'); doc.setFontSize(9);
+      doc.setTextColor(185, 28, 28);
+      doc.text('Rule Violation Notes (Official Record):', margin + 2, y + 4);
+      doc.setTextColor(0, 0, 0);
+      y += 12;
+      doc.setFont(undefined, 'normal'); doc.setFontSize(9);
+      const vLines = doc.splitTextToSize(assessment.violation_notes, contentWidth - 8);
+      doc.text(vLines, margin + 4, y);
+      y += vLines.length * 4.5 + 4;
     }
     if (outputDocs?.certification_statement?.body) {
       checkNewPage(20);

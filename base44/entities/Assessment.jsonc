@@ -106,6 +106,10 @@
       "type": "string",
       "description": "Notes from CAS Authority on their decision"
     },
+    "violation_notes": {
+      "type": "string",
+      "description": "Assessor/authority notes on rule violations found during certification review"
+    },
     "returned_reason": {
       "type": "string",
       "description": "Reason provided by Authority when returning assessment"
