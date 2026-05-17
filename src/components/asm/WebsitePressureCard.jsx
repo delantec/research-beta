@@ -7,6 +7,7 @@ import { Play, Globe, Loader2, Trash2 } from "lucide-react";
 import { calculateAPI, API_RISK_LEVEL, ASM_REGULATION_LEVEL, BEHAVIOR_LABELS, runCASSimulation } from "@/lib/casASM";
 import { useToast } from "@/components/ui/use-toast";
 import SIAPanelFindings from "@/components/sia/SIAPanelFindings";
+import { getContentFrequencyColor, getAPIColor } from "@/lib/colorUtils";
 
 export default function WebsitePressureCard({ record, onSimulationComplete, onSimulationResults }) {
   const { toast } = useToast();
@@ -106,9 +107,7 @@ export default function WebsitePressureCard({ record, onSimulationComplete, onSi
         </div>
         <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2">
           <div
-            className={`h-2 rounded-full transition-all duration-500 ${
-              api < 25 ? "bg-emerald-500" : api < 50 ? "bg-yellow-500" : api < 75 ? "bg-orange-500" : "bg-red-500"
-            }`}
+            className={`h-2 rounded-full transition-all duration-500 ${getAPIColor(api).bar}`}
             style={{ width: `${api}%` }}
           />
         </div>
@@ -133,17 +132,20 @@ export default function WebsitePressureCard({ record, onSimulationComplete, onSi
       {/* Sliders */}
       <div className="space-y-3">
         {[
-          { key: "content_frequency", label: "Content Frequency", max: 100, unit: "/hr" },
-          { key: "algorithmic_amplification", label: "Algorithmic Amplification", max: 10 },
-          { key: "emotional_salience", label: "Emotional Salience", max: 10 },
-          { key: "engagement_velocity", label: "Engagement Velocity", max: 10 },
-          { key: "feedback_intensity", label: "Feedback Intensity", max: 10 },
-        ].map(({ key, label, max, unit }) => (
-          <div key={key}>
-            <div className="flex justify-between text-xs text-slate-600 dark:text-slate-400 mb-1">
-              <span>{label}</span>
-              <span className="font-semibold">{values[key]}{unit || ""}</span>
-            </div>
+            { key: "content_frequency", label: "Content Frequency", max: 100, unit: "/hr" },
+            { key: "algorithmic_amplification", label: "Algorithmic Amplification", max: 10 },
+            { key: "emotional_salience", label: "Emotional Salience", max: 10 },
+            { key: "engagement_velocity", label: "Engagement Velocity", max: 10 },
+            { key: "feedback_intensity", label: "Feedback Intensity", max: 10 },
+          ].map(({ key, label, max, unit }) => {
+            const isFreq = key === "content_frequency";
+            const color = isFreq ? getContentFrequencyColor(values[key]) : null;
+            return (
+            <div key={key}>
+              <div className={`flex justify-between text-xs mb-1 ${color ? color.color : "text-slate-600 dark:text-slate-400"}`}>
+                <span>{label}</span>
+                <span className="font-semibold">{values[key]}{unit || ""}</span>
+              </div>
             <Slider
               value={[values[key]]}
               min={0}
@@ -152,9 +154,10 @@ export default function WebsitePressureCard({ record, onSimulationComplete, onSi
               onValueChange={(v) => handleChange(key, v)}
               className="w-full"
             />
-          </div>
-        ))}
-      </div>
+            </div>
+            );
+            })}
+            </div>
 
       {/* Run simulation and delete buttons */}
       <div className="flex gap-2">
