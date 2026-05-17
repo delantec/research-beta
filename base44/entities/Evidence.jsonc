@@ -80,6 +80,12 @@
                     "data.assessor_email": "{{user.email}}"
                   },
                   {
+                    "data.liaison_email": "{{user.email}}"
+                  },
+                  {
+                    "data.researcher_school_email": "{{user.email}}"
+                  },
+                  {
                     "user_condition": {
                       "role": "admin"
                     }
@@ -87,6 +93,11 @@
                   {
                     "user_condition": {
                       "role": "authority"
+                    }
+                  },
+                  {
+                    "user_condition": {
+                      "role": "observer"
                     }
                   }
                 ]
@@ -97,6 +108,16 @@
         {
           "user_condition": {
             "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "authority"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "observer"
           }
         }
       ]
@@ -113,6 +134,11 @@
           "user_condition": {
             "role": "admin"
           }
+        },
+        {
+          "user_condition": {
+            "role": "authority"
+          }
         }
       ]
     },
@@ -127,6 +153,11 @@
         {
           "user_condition": {
             "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "authority"
           }
         }
       ]
