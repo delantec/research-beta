@@ -139,11 +139,19 @@
     "read": {
       "$or": [
         {
+          "created_by": "{{user.email}}"
+        },
+        {
           "data.scorer_email": "{{user.email}}"
         },
         {
           "user_condition": {
             "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "authority"
           }
         }
       ]
@@ -151,11 +159,19 @@
     "update": {
       "$or": [
         {
+          "created_by": "{{user.email}}"
+        },
+        {
           "data.scorer_email": "{{user.email}}"
         },
         {
           "user_condition": {
             "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "authority"
           }
         }
       ]
@@ -163,11 +179,19 @@
     "delete": {
       "$or": [
         {
+          "created_by": "{{user.email}}"
+        },
+        {
           "data.scorer_email": "{{user.email}}"
         },
         {
           "user_condition": {
             "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "authority"
           }
         }
       ]
