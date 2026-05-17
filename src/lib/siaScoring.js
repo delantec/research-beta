@@ -7,6 +7,8 @@
  *   3. ASM behaviors — which safeguard behaviors were activated
  *   4. Crawler signals — AEA / AIS / SPI signal counts and detected patterns
  *   5. Platform type — demographic and structural characteristics
+ *   6. Assessment CAS scores — AEA, AIS, SPI totals from formal assessment
+ *      scoring (ensures consistency with the platform's assessment data)
  *
  * Each flag gets a score 0–100. Flags scoring >= CONFIRM_THRESHOLD are
  * auto-confirmed. Scores drive severity badges and sort order.
@@ -57,9 +59,27 @@ function clamp(val, min = 0, max = 100) {
 }
 
 /**
- * Score a single AIO flag based on platform profile + signals.
+ * Derive a contribution from formal CAS assessment scores (AEA, AIS, SPI).
+ * Low scores = platform has unaddressed attentional harms = higher SIA risk.
+ * Returns a 0–25 additive contribution.
  */
-function scoreAIOFlag(flagId, api, asmScore, behaviors, crawlerMetrics, platform) {
+function assessmentScoreContrib(assessmentScores) {
+  if (!assessmentScores) return 0;
+  const { aeaTotal, aisTotal, spiTotal } = assessmentScores;
+  // Max expected totals for normalization (based on CAS scoring bands)
+  const AEA_MAX = 100; const AIS_MAX = 100; const SPI_MAX = 100;
+  const aeaNorm = aeaTotal != null ? clamp(norm(aeaTotal, AEA_MAX), 0, 100) : 50;
+  const aisNorm = aisTotal != null ? clamp(norm(aisTotal, AIS_MAX), 0, 100) : 50;
+  const spiNorm = spiTotal != null ? clamp(norm(spiTotal, SPI_MAX), 0, 100) : 50;
+  // Inverse: lower scores = higher concern
+  const avgInverse = (clamp(100 - aeaNorm, 0, 100) + clamp(100 - aisNorm, 0, 100) + clamp(100 - spiNorm, 0, 100)) / 3;
+  return clamp(avgInverse * 0.25, 0, 25); // max 25-point contribution
+}
+
+/**
+ * Score a single AIO flag based on platform profile + signals + assessment scores.
+ */
+function scoreAIOFlag(flagId, api, asmScore, behaviors, crawlerMetrics, platform, assessmentScores) {
   const profile = getProfile(platform);
   const aeaSignals = crawlerMetrics?.aea_signals ?? 0;
   const aisSignals = crawlerMetrics?.ais_signals ?? 0;
@@ -70,6 +90,9 @@ function scoreAIOFlag(flagId, api, asmScore, behaviors, crawlerMetrics, platform
 
   // ASM inverse: low ASM = higher risk. ASM ≥ 70 reduces risk.
   const asmInverse = asmScore !== undefined ? clamp(100 - asmScore, 0, 100) * 0.15 : 15;
+
+  // Assessment CAS score contribution — low formal scores increase SIA concern
+  const casContrib = assessmentScoreContrib(assessmentScores);
 
   // Baseline floor — every flag always registers some score
   const baseFloor = 12;
@@ -85,38 +108,38 @@ function scoreAIOFlag(flagId, api, asmScore, behaviors, crawlerMetrics, platform
       const platformRelevance = profile.hasAdolescents ? 1.0 : 0.6;
       const signalBoost = clamp(norm(aisSignals, 20) * 0.2, 0, 20);
       const algoBoost = profile.highAlgo ? 15 : 0;
-      flagScore = baseFloor + (apiContrib + asmInverse + behaviorContrib + signalBoost + algoBoost) * platformRelevance;
+      flagScore = baseFloor + (apiContrib + asmInverse + behaviorContrib + signalBoost + algoBoost + casContrib) * platformRelevance;
       break;
     }
     case "AIO-A2": {
       const platformRelevance = (profile.hasChildren || profile.hasAdolescents) ? 0.9 : 0.5;
       const spiSignals = crawlerMetrics?.spi_signals ?? 0;
       const signalBoost = clamp(norm(spiSignals, 15) * 0.15, 0, 15);
-      flagScore = baseFloor + (apiContrib + asmInverse + behaviorContrib + signalBoost) * platformRelevance;
+      flagScore = baseFloor + (apiContrib + asmInverse + behaviorContrib + signalBoost + casContrib) * platformRelevance;
       break;
     }
     case "AIO-O1": {
       const platformRelevance = profile.hasOlderAdults ? 1.0 : 0.55;
       const signalBoost = clamp(norm(aeaSignals, 20) * 0.2, 0, 20);
       const densityBoost = totalSignals > 30 ? 15 : totalSignals > 15 ? 8 : 0;
-      flagScore = baseFloor + (apiContrib + asmInverse + behaviorContrib + signalBoost + densityBoost) * platformRelevance;
+      flagScore = baseFloor + (apiContrib + asmInverse + behaviorContrib + signalBoost + densityBoost + casContrib) * platformRelevance;
       break;
     }
     case "AIO-O2": {
       const platformRelevance = profile.hasOlderAdults ? 1.0 : 0.5;
       const signalBoost = clamp(norm(aeaSignals, 20) * 0.15, 0, 15);
-      flagScore = baseFloor + (apiContrib + asmInverse + behaviorContrib + signalBoost) * platformRelevance;
+      flagScore = baseFloor + (apiContrib + asmInverse + behaviorContrib + signalBoost + casContrib) * platformRelevance;
       break;
     }
     case "AIO-Y1": {
       const platformRelevance = SOCIAL_PLATFORMS.includes(platform) ? 1.0 : 0.6;
       const algoBoost = profile.highAlgo ? 15 : 0;
       const feedbackBoost = behaviors?.includes("muting") ? 10 : 0;
-      flagScore = baseFloor + (apiContrib + asmInverse + algoBoost + feedbackBoost) * platformRelevance;
+      flagScore = baseFloor + (apiContrib + asmInverse + algoBoost + feedbackBoost + casContrib) * platformRelevance;
       break;
     }
     default:
-      flagScore = baseFloor + apiContrib + asmInverse;
+      flagScore = baseFloor + apiContrib + asmInverse + casContrib;
   }
 
   return Math.round(clamp(flagScore, 0, 100));
@@ -125,16 +148,19 @@ function scoreAIOFlag(flagId, api, asmScore, behaviors, crawlerMetrics, platform
 /**
  * Score a single DDIO flag — digital divide indicators.
  */
-function scoreDDIOFlag(flagId, api, asmScore, behaviors, crawlerMetrics, platform) {
+function scoreDDIOFlag(flagId, api, asmScore, behaviors, crawlerMetrics, platform, assessmentScores) {
   const aeaSignals = crawlerMetrics?.aea_signals ?? 0;
   const spiSignals = crawlerMetrics?.spi_signals ?? 0;
   const totalPages = crawlerMetrics?.pages_crawled ?? 0;
-  const hasRobots = crawlerMetrics?.has_robots_txt ?? false;
-  const hasSitemap = crawlerMetrics?.has_sitemap ?? false;
 
   // Base: API drives attention pressure, not directly DDIO — lower weight
   const apiContrib = norm(api, 100) * 0.25;
   const asmInverse = asmScore !== undefined ? clamp(100 - asmScore, 0, 100) * 0.1 : 10;
+
+  // Assessment CAS score contribution — AEA scores most relevant for DDIO (interface barriers)
+  const casContrib = assessmentScores
+    ? clamp(assessmentScores.aeaTotal != null ? (100 - clamp(norm(assessmentScores.aeaTotal, 100), 0, 100)) * 0.2 : 10, 0, 20)
+    : 0;
 
   // Website / portal platforms have highest DDIO relevance
   const isWebOrPortal = platform === "Website";
@@ -150,57 +176,57 @@ function scoreDDIOFlag(flagId, api, asmScore, behaviors, crawlerMetrics, platfor
       const relevance = isWebOrPortal ? 1.0 : 0.6;
       const signalBoost = clamp(norm(aeaSignals, 25) * 0.25, 0, 25);
       const pageBoost = totalPages > 20 ? 15 : totalPages > 5 ? 8 : 0;
-      flagScore = baseFloor + (apiContrib + asmInverse + signalBoost + pageBoost) * relevance;
+      flagScore = baseFloor + (apiContrib + asmInverse + signalBoost + pageBoost + casContrib) * relevance;
       break;
     }
     case "DD-1B": {
       const relevance = SOCIAL_PLATFORMS.includes(platform) ? 1.0 : isWebOrPortal ? 0.7 : 0.6;
       const signalBoost = clamp(norm(aeaSignals, 20) * 0.2, 0, 20);
-      flagScore = baseFloor + (apiContrib + asmInverse + signalBoost) * relevance;
+      flagScore = baseFloor + (apiContrib + asmInverse + signalBoost + casContrib) * relevance;
       break;
     }
     case "DD-1C": {
       const relevance = isWebOrPortal ? 0.8 : 0.6;
       const signalBoost = clamp(norm(aeaSignals, 20) * 0.15, 0, 15);
-      flagScore = baseFloor + (apiContrib + asmInverse + signalBoost) * relevance;
+      flagScore = baseFloor + (apiContrib + asmInverse + signalBoost + casContrib) * relevance;
       break;
     }
     case "DD-2A": {
       const signalBoost = clamp(norm(aeaSignals, 25) * 0.25, 0, 25);
       const complexityBoost = totalPages > 15 ? 12 : 0;
-      flagScore = baseFloor + (apiContrib + asmInverse + signalBoost + complexityBoost) * portalMultiplier;
+      flagScore = baseFloor + (apiContrib + asmInverse + signalBoost + complexityBoost + casContrib) * portalMultiplier;
       break;
     }
     case "DD-2B": {
       const signalBoost = clamp(norm(aeaSignals, 20) * 0.2, 0, 20);
-      flagScore = baseFloor + (apiContrib + asmInverse + signalBoost) * portalMultiplier;
+      flagScore = baseFloor + (apiContrib + asmInverse + signalBoost + casContrib) * portalMultiplier;
       break;
     }
     case "DD-2C": {
       const spiBoost = clamp(norm(spiSignals, 15) * 0.2, 0, 20);
       const signalBoost = clamp(norm(aeaSignals, 20) * 0.15, 0, 15);
-      flagScore = baseFloor + (apiContrib + asmInverse + spiBoost + signalBoost) * portalMultiplier;
+      flagScore = baseFloor + (apiContrib + asmInverse + spiBoost + signalBoost + casContrib) * portalMultiplier;
       break;
     }
     case "DD-3A": {
       const spiBoost = clamp(norm(spiSignals, 15) * 0.25, 0, 25);
       const withdrawal = behaviors?.includes("withdrawal") ? 15 : 0;
-      flagScore = baseFloor + (apiContrib + asmInverse + spiBoost + withdrawal) * portalMultiplier;
+      flagScore = baseFloor + (apiContrib + asmInverse + spiBoost + withdrawal + casContrib) * portalMultiplier;
       break;
     }
     case "DD-3B": {
       const spiBoost = clamp(norm(spiSignals, 15) * 0.2, 0, 20);
-      flagScore = baseFloor + (apiContrib + asmInverse + spiBoost) * portalMultiplier;
+      flagScore = baseFloor + (apiContrib + asmInverse + spiBoost + casContrib) * portalMultiplier;
       break;
     }
     case "DD-3C": {
       const spiBoost = clamp(norm(spiSignals, 15) * 0.2, 0, 20);
       const cascadeBoost = totalPages > 30 ? 15 : totalPages > 10 ? 8 : 0;
-      flagScore = baseFloor + (apiContrib + asmInverse + spiBoost + cascadeBoost) * portalMultiplier;
+      flagScore = baseFloor + (apiContrib + asmInverse + spiBoost + cascadeBoost + casContrib) * portalMultiplier;
       break;
     }
     default:
-      flagScore = baseFloor + (apiContrib + asmInverse) * portalMultiplier;
+      flagScore = baseFloor + (apiContrib + asmInverse + casContrib) * portalMultiplier;
   }
 
   return Math.round(clamp(flagScore, 0, 100));
@@ -209,7 +235,7 @@ function scoreDDIOFlag(flagId, api, asmScore, behaviors, crawlerMetrics, platfor
 /**
  * Score a single RSIO flag — racialized structural risk.
  */
-function scoreRSIOFlag(flagId, api, asmScore, behaviors, crawlerMetrics, platform) {
+function scoreRSIOFlag(flagId, api, asmScore, behaviors, crawlerMetrics, platform, assessmentScores) {
   const spiSignals = crawlerMetrics?.spi_signals ?? 0;
   const aeaSignals = crawlerMetrics?.aea_signals ?? 0;
   const totalPages = crawlerMetrics?.pages_crawled ?? 0;
@@ -223,6 +249,11 @@ function scoreRSIOFlag(flagId, api, asmScore, behaviors, crawlerMetrics, platfor
   // High API at high pressure = more RSIO concern (automation weighted systems)
   const pressureBoost = api > 60 ? 15 : api > 40 ? 8 : 0;
 
+  // Assessment CAS scores — SPI total is most relevant to RSIO (structural participation indicators)
+  const casContrib = assessmentScores
+    ? clamp(assessmentScores.spiTotal != null ? (100 - clamp(norm(assessmentScores.spiTotal, 100), 0, 100)) * 0.2 : 10, 0, 20)
+    : 0;
+
   // Baseline floor — every flag always registers some score
   const baseFloor = 10;
 
@@ -232,28 +263,28 @@ function scoreRSIOFlag(flagId, api, asmScore, behaviors, crawlerMetrics, platfor
     case "RSIO-R1": {
       const relevance = platform === "Website" ? 1.0 : 0.65;
       const densityBoost = totalPages > 20 ? 15 : totalPages > 10 ? 8 : 0;
-      flagScore = baseFloor + (apiContrib + asmInverse + spiContrib + withdrawal + densityBoost) * relevance;
+      flagScore = baseFloor + (apiContrib + asmInverse + spiContrib + withdrawal + densityBoost + casContrib) * relevance;
       break;
     }
     case "RSIO-R2": {
       const algoRelevance = (SOCIAL_PLATFORMS.includes(platform) || platform === "Website") ? 1.0 : 0.7;
       const aeaBoost = clamp(norm(aeaSignals, 20) * 0.15, 0, 15);
-      flagScore = baseFloor + (apiContrib + asmInverse + spiContrib + withdrawal + pressureBoost + aeaBoost) * algoRelevance;
+      flagScore = baseFloor + (apiContrib + asmInverse + spiContrib + withdrawal + pressureBoost + aeaBoost + casContrib) * algoRelevance;
       break;
     }
     case "RSIO-R3": {
       const relevance = platform === "Website" ? 1.0 : 0.65;
       const aeaBoost = clamp(norm(aeaSignals, 15) * 0.15, 0, 15);
-      flagScore = baseFloor + (apiContrib + asmInverse + spiContrib + aeaBoost) * relevance;
+      flagScore = baseFloor + (apiContrib + asmInverse + spiContrib + aeaBoost + casContrib) * relevance;
       break;
     }
     case "RSIO-R4": {
       const relevance = platform === "Website" ? 1.0 : 0.65;
-      flagScore = baseFloor + (apiContrib + asmInverse + spiContrib + withdrawal + pressureBoost) * relevance;
+      flagScore = baseFloor + (apiContrib + asmInverse + spiContrib + withdrawal + pressureBoost + casContrib) * relevance;
       break;
     }
     default:
-      flagScore = baseFloor + apiContrib + asmInverse + spiContrib;
+      flagScore = baseFloor + apiContrib + asmInverse + spiContrib + casContrib;
   }
 
   return Math.round(clamp(flagScore, 0, 100));
@@ -262,6 +293,10 @@ function scoreRSIOFlag(flagId, api, asmScore, behaviors, crawlerMetrics, platfor
 /**
  * Main export: score ALL SIA flags for a platform.
  *
+ * assessmentScores (optional): { aeaTotal, aisTotal, spiTotal } — formal CAS assessment
+ * scores from the Score entity. When provided, integrates with platform scoring to
+ * ensure consistency across ASM, SIA, and CAS frameworks.
+ *
  * Returns:
  *   {
  *     scores: { [flagId]: number (0–100) },
@@ -269,24 +304,24 @@ function scoreRSIOFlag(flagId, api, asmScore, behaviors, crawlerMetrics, platfor
  *     severity: { [flagId]: "low"|"moderate"|"high"|"critical" }
  *   }
  */
-export function scoreSIAFlags({ platform, api = 0, asmScore, behaviors = [], crawlerMetrics = null }) {
+export function scoreSIAFlags({ platform, api = 0, asmScore, behaviors = [], crawlerMetrics = null, assessmentScores = null }) {
   const scores = {};
   const confirmed = {};
   const severity = {};
 
   // Derive applicable AIO flags for this platform
-    const olderPlatforms = ["Facebook", "YouTube", "X"];
-    let aioRelevantCohorts = ["working_age_adults", "young_adults"];
-    if (SOCIAL_PLATFORMS.includes(platform)) aioRelevantCohorts = [...aioRelevantCohorts, "children", "adolescents"];
-    if (olderPlatforms.includes(platform)) aioRelevantCohorts = [...aioRelevantCohorts, "older_adults"];
-    if (platform === "Reddit") aioRelevantCohorts = [...aioRelevantCohorts, "adolescents", "older_adults"];
-   if (platform === "Website") aioRelevantCohorts = ["children", "adolescents", "working_age_adults", "young_adults", "older_adults"];
+  const olderPlatforms = ["Facebook", "YouTube", "X"];
+  let aioRelevantCohorts = ["working_age_adults", "young_adults"];
+  if (SOCIAL_PLATFORMS.includes(platform)) aioRelevantCohorts = [...aioRelevantCohorts, "children", "adolescents"];
+  if (olderPlatforms.includes(platform)) aioRelevantCohorts = [...aioRelevantCohorts, "older_adults"];
+  if (platform === "Reddit") aioRelevantCohorts = [...aioRelevantCohorts, "adolescents", "older_adults"];
+  if (platform === "Website") aioRelevantCohorts = ["children", "adolescents", "working_age_adults", "young_adults", "older_adults"];
 
   const applicableAIO = AIO_TRIGGERS.filter((t) => t.cohorts.some((c) => aioRelevantCohorts.includes(c)));
 
   // Score AIO
   applicableAIO.forEach((flag) => {
-    const score = scoreAIOFlag(flag.id, api, asmScore, behaviors, crawlerMetrics, platform);
+    const score = scoreAIOFlag(flag.id, api, asmScore, behaviors, crawlerMetrics, platform, assessmentScores);
     scores[flag.id] = score;
     confirmed[flag.id] = score >= CONFIRM_THRESHOLD;
     severity[flag.id] = getSeverity(score);
@@ -294,16 +329,15 @@ export function scoreSIAFlags({ platform, api = 0, asmScore, behaviors = [], cra
 
   // Score DDIO
   DDIO_FLAGS.forEach((flag) => {
-    const score = scoreDDIOFlag(flag.id, api, asmScore, behaviors, crawlerMetrics, platform);
+    const score = scoreDDIOFlag(flag.id, api, asmScore, behaviors, crawlerMetrics, platform, assessmentScores);
     scores[flag.id] = score;
     confirmed[flag.id] = score >= CONFIRM_THRESHOLD;
     severity[flag.id] = getSeverity(score);
   });
 
   // Score RSIO — always score all flags regardless of API level
-  const rsioSet = RSIO_FLAGS;
-  rsioSet.forEach((flag) => {
-    const score = scoreRSIOFlag(flag.id, api, asmScore, behaviors, crawlerMetrics, platform);
+  RSIO_FLAGS.forEach((flag) => {
+    const score = scoreRSIOFlag(flag.id, api, asmScore, behaviors, crawlerMetrics, platform, assessmentScores);
     scores[flag.id] = score;
     confirmed[flag.id] = score >= CONFIRM_THRESHOLD;
     severity[flag.id] = getSeverity(score);

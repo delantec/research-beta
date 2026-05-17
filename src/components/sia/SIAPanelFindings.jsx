@@ -175,6 +175,23 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, behavio
   const [scorerOverrides, setScorerOverrides] = useState({});
   const [aerHoldSubmitted, setAerHoldSubmitted] = useState(false);
   const [aerHoldLoading, setAerHoldLoading] = useState(false);
+  const [assessmentScores, setAssessmentScores] = useState(null);
+
+  // Fetch linked assessment CAS scores when assessmentId is provided
+  useEffect(() => {
+    if (!assessmentId) return;
+    base44.entities.Score.filter({ assessment_id: assessmentId }).then((scores) => {
+      if (!scores?.length) return;
+      const aea = scores.find((s) => s.form_type === "AEA");
+      const ais = scores.find((s) => s.form_type === "AIS");
+      const spi = scores.find((s) => s.form_type === "SPI");
+      setAssessmentScores({
+        aeaTotal: aea?.total ?? null,
+        aisTotal: ais?.total ?? null,
+        spiTotal: spi?.total ?? null,
+      });
+    }).catch(() => {});
+  }, [assessmentId]);
 
   const runAnalysis = useCallback((e) => {
     if (e) {
@@ -187,12 +204,13 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, behavio
       asmScore,
       behaviors: behaviors ?? [],
       crawlerMetrics: crawlerMetrics ?? null,
+      assessmentScores: assessmentScores ?? null,
     });
     setScoring(result);
     setScorerOverrides({});
     setHasRun(true);
     setOpen(true);
-  }, [platform, apiScore, asmScore, behaviors, crawlerMetrics]);
+  }, [platform, apiScore, asmScore, behaviors, crawlerMetrics, assessmentScores]);
 
   // Effective confirmed = algorithm result + scorer overrides
   const effectiveConfirmed = (flagId) => {
@@ -356,10 +374,17 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, behavio
           {/* Algorithm notice */}
           <div className="flex items-start gap-2 p-2 bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-700 rounded-lg">
             <Info className="w-3.5 h-3.5 text-indigo-500 flex-shrink-0 mt-0.5" />
-            <p className="text-xs text-indigo-700 dark:text-indigo-300">
-              Flags are algorithmically scored using API pressure, ASM regulation quality, detected signals, and platform demographics.
-              Scores ≥ {CONFIRM_THRESHOLD} are auto-confirmed. <strong>Scorers can check or uncheck any flag.</strong>
-            </p>
+            <div className="text-xs text-indigo-700 dark:text-indigo-300 space-y-1">
+              <p>
+                Flags are algorithmically scored using API pressure, ASM regulation quality, detected signals, and platform demographics.
+                Scores ≥ {CONFIRM_THRESHOLD} are auto-confirmed. <strong>Scorers can check or uncheck any flag.</strong>
+              </p>
+              {assessmentScores && (assessmentScores.aeaTotal != null || assessmentScores.aisTotal != null || assessmentScores.spiTotal != null) && (
+                <p className="font-semibold text-indigo-600 dark:text-indigo-400">
+                  ✓ Linked assessment CAS scores included — AEA: {assessmentScores.aeaTotal ?? "—"} · AIS: {assessmentScores.aisTotal ?? "—"} · SPI: {assessmentScores.spiTotal ?? "—"}
+                </p>
+              )}
+            </div>
           </div>
 
           {/* ALL-LOW banner — AER exemption mandatory */}

@@ -188,6 +188,7 @@ export default function WebsitePressureCard({ record, onSimulationComplete, onSi
         asmScore={currentAsmScore}
         behaviors={lastSimCycle?.behaviors ?? []}
         crawlerMetrics={metrics}
+        assessmentId={record.assessment_id}
       />
 
       {/* Inline simulation result summary */}
