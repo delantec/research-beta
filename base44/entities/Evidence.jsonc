@@ -55,5 +55,81 @@
     "file_url",
     "evidence_type",
     "cas_domain"
-  ]
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "data.uploaded_by": "{{user.email}}"
+        },
+        {
+          "data.assessment_id": {
+            "$in": {
+              "_entity": "Assessment",
+              "_filter": {
+                "id": "data.assessment_id",
+                "$or": [
+                  {
+                    "created_by": "{{user.email}}"
+                  },
+                  {
+                    "data.assessor_email": "{{user.email}}"
+                  },
+                  {
+                    "user_condition": {
+                      "role": "admin"
+                    }
+                  },
+                  {
+                    "user_condition": {
+                      "role": "authority"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "data.uploaded_by": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "data.uploaded_by": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
 }
