@@ -70,5 +70,128 @@
     "emotional_salience",
     "engagement_velocity",
     "feedback_intensity"
-  ]
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "data.assessment_id": {
+            "$in": {
+              "_entity": "Assessment",
+              "_filter": {
+                "id": "data.assessment_id",
+                "$or": [
+                  {
+                    "created_by": "{{user.email}}"
+                  },
+                  {
+                    "data.assessor_email": "{{user.email}}"
+                  },
+                  {
+                    "user_condition": {
+                      "role": "admin"
+                    }
+                  },
+                  {
+                    "user_condition": {
+                      "role": "authority"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "data.assessment_id": {
+            "$in": {
+              "_entity": "Assessment",
+              "_filter": {
+                "id": "data.assessment_id",
+                "$or": [
+                  {
+                    "created_by": "{{user.email}}"
+                  },
+                  {
+                    "data.assessor_email": "{{user.email}}"
+                  },
+                  {
+                    "user_condition": {
+                      "role": "admin"
+                    }
+                  },
+                  {
+                    "user_condition": {
+                      "role": "authority"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "data.assessment_id": {
+            "$in": {
+              "_entity": "Assessment",
+              "_filter": {
+                "id": "data.assessment_id",
+                "$or": [
+                  {
+                    "created_by": "{{user.email}}"
+                  },
+                  {
+                    "data.assessor_email": "{{user.email}}"
+                  },
+                  {
+                    "user_condition": {
+                      "role": "admin"
+                    }
+                  },
+                  {
+                    "user_condition": {
+                      "role": "authority"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
 }
