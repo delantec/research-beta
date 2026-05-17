@@ -16,6 +16,7 @@ import { calculateAPI, API_RISK_LEVEL, ASM_REGULATION_LEVEL, BEHAVIOR_LABELS, ru
 import { mapCrawlerDataToCAS } from "@/lib/crawlerToCAS";
 import SIAPanelFindings from "@/components/sia/SIAPanelFindings";
 import { useToast } from "@/components/ui/use-toast";
+import { getContentFrequencyColor, getAPIColor, getMetricColor } from "@/lib/colorUtils";
 
 // Parse crawler_metrics from the record and derive CAS values if present
 function deriveValuesFromRecord(record) {
@@ -209,9 +210,7 @@ function CustomPlatformCard({ record, onSaved }) {
         </div>
         <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2">
           <div
-            className={`h-2 rounded-full transition-all duration-500 ${
-              api < 25 ? "bg-emerald-500" : api < 50 ? "bg-yellow-500" : api < 75 ? "bg-orange-500" : "bg-red-500"
-            }`}
+            className={`h-2 rounded-full transition-all duration-500 ${getAPIColor(api).bar}`}
             style={{ width: `${api}%` }}
           />
         </div>
@@ -254,9 +253,13 @@ function CustomPlatformCard({ record, onSaved }) {
           { key: "emotional_salience", label: "Emotional Salience", max: 10 },
           { key: "engagement_velocity", label: "Engagement Velocity", max: 10 },
           { key: "feedback_intensity", label: "Feedback Intensity", max: 10 },
-        ].map(({ key, label, max, unit }) => (
+        ].map(({ key, label, max, unit }) => {
+          const color = key === "content_frequency"
+            ? getContentFrequencyColor(values[key])
+            : getMetricColor(values[key]);
+          return (
           <div key={key}>
-            <div className="flex justify-between text-xs text-slate-600 dark:text-slate-400 mb-1">
+            <div className={`flex justify-between text-xs mb-1 ${color.color}`}>
               <span>{label}</span>
               <span className="font-semibold">{values[key]}{unit || ""}</span>
             </div>
@@ -269,7 +272,8 @@ function CustomPlatformCard({ record, onSaved }) {
               className="w-full"
             />
           </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Actions */}

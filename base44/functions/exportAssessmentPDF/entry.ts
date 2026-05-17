@@ -415,7 +415,14 @@ Deno.serve(async (req) => {
         addField('Target', run.target_identifier);
         addField('Category / Type', `${run.target_category} / ${run.target_type}`);
         addField('Status', run.status);
-        if (run.final_asm_score != null) addField('Final ASM Score', `${run.final_asm_score} / 100`);
+        if (run.final_asm_score != null) {
+          const asmRGB = run.final_asm_score >= 70 ? [28, 140, 78] : run.final_asm_score >= 50 ? [185, 125, 28] : [185, 45, 40];
+          checkNewPage();
+          doc.setFontSize(9); doc.setFont(undefined, 'bold');
+          doc.setTextColor(...asmRGB);
+          doc.text(`Final ASM Score: ${run.final_asm_score} / 100`, margin + 45, y); y += 6;
+          doc.setTextColor(0, 0, 0);
+        }
         if (run.asm_determination) addField('Determination', run.asm_determination);
         addField('Report Status', run.report_status);
         if (run.started_at) addField('Started', new Date(run.started_at).toLocaleString());
@@ -486,7 +493,22 @@ Deno.serve(async (req) => {
       try { algReport = JSON.parse(assessment.algorithm_detection_report); } catch { /* skip */ }
       if (algReport) {
         addSectionHeader('Algorithm Detection Report');
-        addField('Overall Risk Score', `${algReport.overall_risk_score ?? 'N/A'}/100 — ${(algReport.risk_tier || '').toUpperCase()}`);
+        if (algReport.overall_risk_score != null) {
+          const riskRGB = algReport.overall_risk_score >= 75 ? [185, 45, 40] : algReport.overall_risk_score >= 50 ? [185, 125, 28] : algReport.overall_risk_score >= 25 ? [185, 175, 28] : [28, 140, 78];
+          checkNewPage(14);
+          doc.setFillColor(242, 244, 255);
+          doc.rect(margin, y - 2, contentWidth, 12, 'F');
+          doc.setFont(undefined, 'bold'); doc.setFontSize(18);
+          doc.setTextColor(...riskRGB);
+          doc.text(String(algReport.overall_risk_score), margin + 4, y + 7);
+          doc.setFont(undefined, 'normal'); doc.setFontSize(8);
+          doc.setTextColor(115, 122, 150);
+          doc.text(`/ 100  Overall Risk Score — ${(algReport.risk_tier || '').toUpperCase()}`, margin + 18, y + 7);
+          doc.setTextColor(0, 0, 0);
+          y += 16;
+        } else {
+          addField('Overall Risk Score', 'N/A');
+        }
         addTextBlock(algReport.executive_summary);
 
         if (algReport.attention_burden_assessment) {

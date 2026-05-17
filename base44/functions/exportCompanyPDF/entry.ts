@@ -288,18 +288,23 @@ class PDFBuilder {
     // Track
     this.doc.setFillColor(225, 228, 238);
     this.doc.roundedRect(barX, barY, barW, 3.5, 1, 1, 'F');
-    // Fill
+    // Fill — use same breakpoints: 1-3 green, 3.1-5.5 orange, >5.5 red
     if (pct > 0) {
-      const r = pct > 0.7 ? 40 : pct > 0.4 ? 210 : 200;
-      const g = pct > 0.7 ? 160 : pct > 0.4 ? 140 : 65;
-      const b = pct > 0.7 ? 90 : pct > 0.4 ? 30 : 50;
+      let r, g, b;
+      if (value <= 3.0)       { r = 28;  g = 140; b = 78;  } // green
+      else if (value <= 5.5)  { r = 185; g = 125; b = 28;  } // orange
+      else                    { r = 185; g = 45;  b = 40;  } // red
       this.doc.setFillColor(r, g, b);
       this.doc.roundedRect(barX, barY, barW * pct, 3.5, 1, 1, 'F');
     }
-    // Value
+    // Value label — color matches fill
+    let vr = 40, vg = 50, vb = 85;
+    if (value > 5.5)      { vr = 185; vg = 45;  vb = 40;  }
+    else if (value > 3.0) { vr = 185; vg = 125; vb = 28;  }
+    else if (value >= 1.0){ vr = 28;  vg = 140; vb = 78;  }
     this.doc.setFont('helvetica', 'bold');
     this.doc.setFontSize(8);
-    this.doc.setTextColor(40, 50, 85);
+    this.doc.setTextColor(vr, vg, vb);
     this.doc.text(typeof value === 'number' ? value.toFixed(1) : '—', PAGE_W - MARGIN, this.y, { align: 'right' });
     this.y += 6.5;
   }
@@ -839,7 +844,7 @@ function buildAssessmentSections(builder, assessments, enrichments) {
       // Overall risk score box
       if (algReport.overall_risk_score != null) {
         builder.checkY(18, 'Algorithm Detection Report');
-        const riskColor = algReport.overall_risk_score >= 65 ? [185, 45, 40] : algReport.overall_risk_score >= 40 ? [185, 125, 28] : [28, 140, 78];
+        const riskColor = algReport.overall_risk_score >= 75 ? [185, 45, 40] : algReport.overall_risk_score >= 50 ? [185, 125, 28] : algReport.overall_risk_score >= 25 ? [185, 175, 28] : [28, 140, 78];
         builder.doc.setFillColor(240, 244, 255);
         builder.doc.roundedRect(MARGIN, builder.y, CONTENT_W, 14, 2, 2, 'F');
         builder.doc.setFont('helvetica', 'bold');
@@ -865,7 +870,7 @@ function buildAssessmentSections(builder, assessments, enrichments) {
       if (siaScore !== null) {
         builder.checkY(14, 'Algorithm Detection Report');
         const siaSc = algReport.sia_scoring.synthetic_api_score;
-        const siaColor = siaSc >= 55 ? [185, 45, 40] : siaSc >= 35 ? [185, 125, 28] : [28, 140, 78];
+        const siaColor = siaSc >= 75 ? [185, 45, 40] : siaSc >= 50 ? [185, 125, 28] : siaSc >= 25 ? [185, 175, 28] : [28, 140, 78];
         builder.doc.setFillColor(248, 245, 255);
         builder.doc.roundedRect(MARGIN, builder.y, CONTENT_W, 12, 2, 2, 'F');
         builder.doc.setFont('helvetica', 'bold');
@@ -1102,7 +1107,7 @@ function buildAPISections(builder, pressureRecords) {
     if (pr.attention_pressure_index != null) {
       builder.checkY(16, 'Attention Pressure Index');
       const apiScore = pr.attention_pressure_index;
-      const apiColor = apiScore < 35 ? [28, 140, 78] : apiScore < 65 ? [185, 125, 28] : [185, 45, 40];
+      const apiColor = apiScore < 25 ? [28, 140, 78] : apiScore < 50 ? [185, 175, 28] : apiScore < 75 ? [185, 125, 28] : [185, 45, 40];
       builder.doc.setFillColor(240, 252, 248);
       builder.doc.roundedRect(MARGIN, builder.y, CONTENT_W, 12, 2, 2, 'F');
       builder.doc.setFont('helvetica', 'bold');

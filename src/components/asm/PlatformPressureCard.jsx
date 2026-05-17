@@ -3,7 +3,7 @@ import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
 import { calculateAPI, API_RISK_LEVEL } from "@/lib/casASM";
 import SIAPanelFindings from "@/components/sia/SIAPanelFindings";
-import { getContentFrequencyColor, getAPIColor } from "@/lib/colorUtils";
+import { getContentFrequencyColor, getAPIColor, getMetricColor } from "@/lib/colorUtils";
 
 const PLATFORM_ICONS = {
   X: "𝕏",
@@ -61,11 +61,12 @@ export default function PlatformPressureCard({ platform, values, onChange, onSIA
             { key: "engagement_velocity", label: "Engagement Velocity", max: 10 },
             { key: "feedback_intensity", label: "Feedback Intensity", max: 10 },
           ].map(({ key, label, max, unit }) => {
-            const isFreq = key === "content_frequency";
-            const color = isFreq ? getContentFrequencyColor(values[key]) : null;
+            const color = key === "content_frequency"
+              ? getContentFrequencyColor(values[key])
+              : getMetricColor(values[key]);
             return (
             <div key={key}>
-              <div className={`flex justify-between text-xs mb-1 ${color ? color.color : "text-slate-600 dark:text-slate-400"}`}>
+              <div className={`flex justify-between text-xs mb-1 ${color.color}`}>
                 <span>{label}</span>
                 <span className="font-semibold">{values[key]}{unit || ""}</span>
               </div>
