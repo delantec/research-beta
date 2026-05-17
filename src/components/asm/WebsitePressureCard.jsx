@@ -3,7 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Play, Globe, Loader2 } from "lucide-react";
+import { Play, Globe, Loader2, Trash2 } from "lucide-react";
 import { calculateAPI, API_RISK_LEVEL, ASM_REGULATION_LEVEL, BEHAVIOR_LABELS, runCASSimulation } from "@/lib/casASM";
 import { useToast } from "@/components/ui/use-toast";
 import SIAPanelFindings from "@/components/sia/SIAPanelFindings";
@@ -20,6 +20,7 @@ export default function WebsitePressureCard({ record, onSimulationComplete, onSi
   });
   const [simulationResults, setSimulationResults] = useState(null);
   const [running, setRunning] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [cycles] = useState(5);
 
   const lastSimCycle = simulationResults?.[0]?.cycles?.slice(-1)[0];
@@ -64,6 +65,19 @@ export default function WebsitePressureCard({ record, onSimulationComplete, onSi
       toast({ title: "Simulation error", description: e.message, variant: "destructive" });
     }
     setRunning(false);
+  };
+
+  const handleDelete = async () => {
+    if (!window.confirm(`Delete "${record.website_label || 'Website'}"?`)) return;
+    setDeleting(true);
+    try {
+      await base44.entities.SocialPressureInput.delete(record.id);
+      toast({ title: "Deleted", description: `${record.website_label || 'Website'} removed.` });
+      onSimulationComplete?.();
+    } catch (e) {
+      toast({ title: "Delete failed", description: e.message, variant: "destructive" });
+    }
+    setDeleting(false);
   };
 
   return (
@@ -142,19 +156,31 @@ export default function WebsitePressureCard({ record, onSimulationComplete, onSi
         ))}
       </div>
 
-      {/* Run simulation button */}
-      <Button
-        size="sm"
-        className="w-full bg-indigo-600 hover:bg-indigo-700 text-white"
-        onClick={handleRunSimulation}
-        disabled={running}
-      >
-        {running ? (
-          <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Running…</>
-        ) : (
-          <><Play className="w-4 h-4 mr-2" /> Run CAS Simulation</>
-        )}
-      </Button>
+      {/* Run simulation and delete buttons */}
+      <div className="flex gap-2">
+        <Button
+          size="sm"
+          className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white"
+          onClick={handleRunSimulation}
+          disabled={running}
+        >
+          {running ? (
+            <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Running…</>
+          ) : (
+            <><Play className="w-4 h-4 mr-2" /> Run CAS Simulation</>
+          )}
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          className="text-red-600 hover:text-red-700 hover:border-red-300 border-red-200"
+          onClick={handleDelete}
+          disabled={deleting}
+          title="Delete this website record"
+        >
+          {deleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+        </Button>
+      </div>
 
       <SIAPanelFindings
         platform="Website"

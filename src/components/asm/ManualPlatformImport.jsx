@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Globe, Loader2, Save, Play, RefreshCw } from "lucide-react";
+import { Plus, Globe, Loader2, Save, Play, RefreshCw, Trash2 } from "lucide-react";
 import { calculateAPI, API_RISK_LEVEL, ASM_REGULATION_LEVEL, BEHAVIOR_LABELS, runCASSimulation, getZeroPlatformValues } from "@/lib/casASM";
 import { mapCrawlerDataToCAS } from "@/lib/crawlerToCAS";
 import SIAPanelFindings from "@/components/sia/SIAPanelFindings";
@@ -64,6 +64,7 @@ function CustomPlatformCard({ record, onSaved }) {
   const [running, setRunning] = useState(false);
   const [crawling, setCrawling] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const api = calculateAPI(values);
   const risk = API_RISK_LEVEL(api);
@@ -168,6 +169,19 @@ function CustomPlatformCard({ record, onSaved }) {
     setSaving(false);
   };
 
+  const handleDelete = async () => {
+    if (!window.confirm(`Delete "${record.website_label || 'Custom Platform'}"?`)) return;
+    setDeleting(true);
+    try {
+      await base44.entities.SocialPressureInput.delete(record.id);
+      toast({ title: "Deleted", description: `${record.website_label || 'Custom Platform'} removed.` });
+      onSaved?.();
+    } catch (e) {
+      toast({ title: "Delete failed", description: e.message, variant: "destructive" });
+    }
+    setDeleting(false);
+  };
+
   return (
     <div className={`rounded-xl border p-4 ${risk.bg} transition-all duration-300 space-y-4`}>
       {/* Header */}
@@ -270,6 +284,16 @@ function CustomPlatformCard({ record, onSaved }) {
         </Button>
         <Button size="sm" variant="outline" onClick={handleSave} disabled={saving}>
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          className="text-red-600 hover:text-red-700 hover:border-red-300 border-red-200"
+          onClick={handleDelete}
+          disabled={deleting}
+          title="Delete this platform"
+        >
+          {deleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
         </Button>
       </div>
 
