@@ -10,6 +10,7 @@ import ASMDiagnosticPanel from "@/components/asm/ASMDiagnosticPanel";
 import WebsitePressureCard from "@/components/asm/WebsitePressureCard";
 import WebsiteASMReport from "@/components/asm/WebsiteASMReport";
 import ManualPlatformImport, { CustomPlatformCard } from "@/components/asm/ManualPlatformImport";
+import AssessmentPlatformCard from "@/components/asm/AssessmentPlatformCard";
 import { generateRandomPlatformValues, getZeroPlatformValues, calculateAPI, runCASSimulation } from "@/lib/casASM";
 
 const ACTIVE_PLATFORMS = ["X", "Instagram", "TikTok", "Reddit", "YouTube", "Facebook", "Threads", "Bluesky", "Twitch"];
@@ -27,15 +28,20 @@ export default function SocialPressureDashboard() {
   const [websiteRecords, setWebsiteRecords] = useState([]);
   const [customRecords, setCustomRecords] = useState([]);
   const [websiteSimResults, setWebsiteSimResults] = useState({}); // keyed by record.id
+  const [assessmentImports, setAssessmentImports] = useState([]);
 
   const loadWebsiteRecords = async () => {
     try {
-      const records = await base44.entities.SocialPressureInput.filter({ platform: "Website" });
-      // Separate crawler-derived from manually imported (manual imports have snapshot_label="manual-import")
-      setWebsiteRecords((records || []).filter((r) => r.snapshot_label !== "manual-import"));
-      setCustomRecords((records || []).filter((r) => r.snapshot_label === "manual-import"));
+      const allRecords = await base44.entities.SocialPressureInput.list();
+      const records = allRecords || [];
+      // Website crawler records (not manual, not assessment import)
+      setWebsiteRecords(records.filter((r) => r.platform === "Website" && r.snapshot_label !== "manual-import" && r.snapshot_label !== "assessment-import"));
+      // Manually added custom platforms
+      setCustomRecords(records.filter((r) => r.snapshot_label === "manual-import"));
+      // Auto-imported from assessments (social platforms only)
+      setAssessmentImports(records.filter((r) => r.snapshot_label === "assessment-import"));
     } catch (e) {
-      console.error("Failed to load website records", e);
+      console.error("Failed to load records", e);
     }
   };
 
@@ -164,6 +170,15 @@ export default function SocialPressureDashboard() {
               </span>
             )}
           </TabsTrigger>
+          <TabsTrigger value="assessment-imports">
+            <Info className="w-3 h-3 mr-1" />
+            From Assessments
+            {assessmentImports.length > 0 && (
+              <span className="ml-1 bg-amber-500 text-white text-xs rounded-full px-1.5 py-0.5 leading-none">
+                {assessmentImports.length}
+              </span>
+            )}
+          </TabsTrigger>
           <TabsTrigger value="diagnostics">ASM Diagnostics</TabsTrigger>
         </TabsList>
 
@@ -245,6 +260,28 @@ export default function SocialPressureDashboard() {
               </div>
             )}
           </div>
+        </TabsContent>
+
+        {/* Assessment-imported platform records */}
+        <TabsContent value="assessment-imports" className="mt-4">
+          {assessmentImports.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-16 text-center text-slate-400 dark:text-slate-500">
+              <Info className="w-10 h-10 mb-3 opacity-30" />
+              <p className="text-sm font-medium">No social platforms imported from assessments yet.</p>
+              <p className="text-xs mt-1">When all three scores (AEA, AIS, SPI) are saved on an assessment for a recognized social media platform, it will automatically appear here.</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <p className="text-xs text-slate-500 dark:text-slate-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2">
+                These records were automatically imported when all CAS scores were saved for a recognized social media platform assessment.
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                {assessmentImports.map((record) => (
+                  <AssessmentPlatformCard key={record.id} record={record} onSaved={loadWebsiteRecords} />
+                ))}
+              </div>
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="diagnostics" className="mt-4">
