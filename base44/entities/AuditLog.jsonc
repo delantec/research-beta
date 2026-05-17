@@ -37,7 +37,7 @@
     "timestamp"
   ],
   "rls": {
-    "create": true,
+    "create": false,
     "read": {
       "user_condition": {
         "role": "admin"
