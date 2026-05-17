@@ -1,0 +1,59 @@
+{
+  "name": "Comment",
+  "type": "object",
+  "properties": {
+    "ticket_id": {
+      "type": "string",
+      "description": "ID of the ticket this comment belongs to"
+    },
+    "content": {
+      "type": "string",
+      "description": "Comment text"
+    },
+    "is_internal": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this is an internal note (visible only to staff)"
+    },
+    "commenter_name": {
+      "type": "string",
+      "description": "Name of the person who made the comment"
+    },
+    "commenter_email": {
+      "type": "string",
+      "description": "Email of the person who made the comment"
+    }
+  },
+  "required": [
+    "ticket_id",
+    "content"
+  ],
+  "rls": {
+    "create": true,
+    "read": null,
+    "update": {
+      "$or": [
+        {
+          "data.commenter_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.commenter_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}
