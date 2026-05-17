@@ -66,10 +66,10 @@
     "read": {
       "$or": [
         {
-          "data.assessor_email": "{{user.email}}"
+          "created_by": "{{user.email}}"
         },
         {
-          "created_by": "{{user.email}}"
+          "data.assessor_email": "{{user.email}}"
         },
         {
           "data.assessment_id": {
@@ -85,6 +85,12 @@
                     "data.assessor_email": "{{user.email}}"
                   },
                   {
+                    "data.liaison_email": "{{user.email}}"
+                  },
+                  {
+                    "data.researcher_school_email": "{{user.email}}"
+                  },
+                  {
                     "user_condition": {
                       "role": "admin"
                     }
@@ -92,6 +98,11 @@
                   {
                     "user_condition": {
                       "role": "authority"
+                    }
+                  },
+                  {
+                    "user_condition": {
+                      "role": "observer"
                     }
                   }
                 ]
@@ -108,44 +119,21 @@
           "user_condition": {
             "role": "authority"
           }
+        },
+        {
+          "user_condition": {
+            "role": "observer"
+          }
         }
       ]
     },
     "update": {
       "$or": [
         {
-          "data.assessor_email": "{{user.email}}"
-        },
-        {
           "created_by": "{{user.email}}"
         },
         {
-          "data.assessment_id": {
-            "$in": {
-              "_entity": "Assessment",
-              "_filter": {
-                "id": "data.assessment_id",
-                "$or": [
-                  {
-                    "created_by": "{{user.email}}"
-                  },
-                  {
-                    "data.assessor_email": "{{user.email}}"
-                  },
-                  {
-                    "user_condition": {
-                      "role": "admin"
-                    }
-                  },
-                  {
-                    "user_condition": {
-                      "role": "authority"
-                    }
-                  }
-                ]
-              }
-            }
-          }
+          "data.assessor_email": "{{user.email}}"
         },
         {
           "user_condition": {
@@ -162,38 +150,10 @@
     "delete": {
       "$or": [
         {
-          "data.assessor_email": "{{user.email}}"
-        },
-        {
           "created_by": "{{user.email}}"
         },
         {
-          "data.assessment_id": {
-            "$in": {
-              "_entity": "Assessment",
-              "_filter": {
-                "id": "data.assessment_id",
-                "$or": [
-                  {
-                    "created_by": "{{user.email}}"
-                  },
-                  {
-                    "data.assessor_email": "{{user.email}}"
-                  },
-                  {
-                    "user_condition": {
-                      "role": "admin"
-                    }
-                  },
-                  {
-                    "user_condition": {
-                      "role": "authority"
-                    }
-                  }
-                ]
-              }
-            }
-          }
+          "data.assessor_email": "{{user.email}}"
         },
         {
           "user_condition": {
