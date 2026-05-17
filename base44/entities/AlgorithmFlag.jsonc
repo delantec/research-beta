@@ -124,16 +124,47 @@
     "detected_at"
   ],
   "rls": {
-    "create": true,
-    "read": {
+    "create": {
       "user_condition": {
         "role": "admin"
       }
     },
+    "read": {
+      "$or": [
+        {
+          "data.actor_email": "{{user.email}}"
+        },
+        {
+          "data.reviewer_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "authority"
+          }
+        }
+      ]
+    },
     "update": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "data.reviewer_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "authority"
+          }
+        }
+      ]
     },
     "delete": {
       "user_condition": {
