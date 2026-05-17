@@ -374,7 +374,7 @@ export default function AssessmentDetail() {
                   <div className="space-y-4">
                     <div className="p-4 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800">
                       <p className="text-emerald-900 dark:text-emerald-200 text-sm font-medium">
-                        ✓ Assessment Completed
+                        ✓ Assessment Certified
                       </p>
                       <p className="text-emerald-800 dark:text-emerald-300 text-xs mt-1">
                         Completed on {assessment.certification_issued_at ? new Date(assessment.certification_issued_at).toLocaleDateString() : 'N/A'}
@@ -383,23 +383,38 @@ export default function AssessmentDetail() {
                     <p className="text-slate-600 dark:text-slate-300 text-sm">
                       Export this complete assessment as a PDF document to share with your organization.
                     </p>
-                    <Button
-                      onClick={handleExportPDF}
-                      disabled={exporting}
-                      className="flex items-center gap-2"
-                    >
+                    <Button onClick={handleExportPDF} disabled={exporting} className="flex items-center gap-2">
                       <Download className="w-4 h-4" />
                       {exporting ? 'Exporting...' : 'Export to PDF'}
                     </Button>
                   </div>
+                ) : assessment.status === 'denied' || assessment.authority_decision === 'denied' ? (
+                  <div className="space-y-4">
+                    <div className="p-4 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
+                      <p className="text-red-800 dark:text-red-300 text-sm font-bold">⚠ Certification Denied</p>
+                      <p className="text-red-700 dark:text-red-400 text-xs mt-1">
+                        This assessment was denied. The denial record, violation notes, and full findings will be included in the exported report.
+                      </p>
+                    </div>
+                    <Button onClick={handleExportPDF} disabled={exporting} className="flex items-center gap-2 bg-red-600 hover:bg-red-700">
+                      <Download className="w-4 h-4" />
+                      {exporting ? 'Exporting...' : 'Export Denial Report (PDF)'}
+                    </Button>
+                  </div>
                 ) : (
-                  <div className="p-4 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-                    <p className="text-slate-700 dark:text-slate-300 text-sm font-medium">
-                      Assessment Not Yet Completed
-                    </p>
-                    <p className="text-slate-600 dark:text-slate-400 text-xs mt-2">
-                      This assessment must be certified before it can be exported. Current status: <span className="font-semibold">{assessment.status.replace('_', ' ').toUpperCase()}</span>
-                    </p>
+                  <div className="space-y-4">
+                    <div className="p-4 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                      <p className="text-slate-700 dark:text-slate-300 text-sm font-medium">
+                        Assessment In Progress
+                      </p>
+                      <p className="text-slate-600 dark:text-slate-400 text-xs mt-2">
+                        Current status: <span className="font-semibold">{assessment.status.replace(/_/g, ' ').toUpperCase()}</span>. You can still export a draft report at any stage.
+                      </p>
+                    </div>
+                    <Button onClick={handleExportPDF} disabled={exporting} variant="outline" className="flex items-center gap-2">
+                      <Download className="w-4 h-4" />
+                      {exporting ? 'Exporting...' : 'Export Draft Report (PDF)'}
+                    </Button>
                   </div>
                 )}
               </CardContent>
