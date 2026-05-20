@@ -531,6 +531,49 @@ function buildAssessmentSections(builder, assessments, enrichments) {
     builder.recordBanner(`Assessment ${i + 1}: ${a.organization_name} — ${a.system_product_name}`, [58, 74, 185]);
     builder.spacer(3);
 
+    // ── Research Metadata Block (research mode only) ──
+    if (a.assessment_type === 'Research') {
+      builder.checkY(52, 'CAS Assessments');
+      const b = builder.doc;
+      const ry = builder.y;
+      b.setFillColor(254, 243, 224);
+      b.roundedRect(MARGIN, ry, CONTENT_W, 50, 2, 2, 'F');
+      b.setDrawColor(217, 119, 6);
+      b.setLineWidth(0.5);
+      b.roundedRect(MARGIN, ry, CONTENT_W, 50, 2, 2, 'D');
+      // Left accent
+      b.setFillColor(217, 119, 6);
+      b.rect(MARGIN, ry, 3, 50, 'F');
+
+      const resFields = [
+        ['CAS Assessment Report', null],
+        ['Author', a.researcher_full_name || a.organization_name],
+        ['School', a.researcher_school || '—'],
+        ['System', 'Cognitive Attentional Standards Platform'],
+        ['Framework Originator', 'Delante Clarke'],
+        ['Framework Components', 'Attention Safeguard Models, Sociological Impact Assessment'],
+        ['Year', '2026'],
+        ['Subject', a.system_product_name],
+        ['Mode', 'Research Mode (Non-Certifying)'],
+      ];
+      let rfy = ry + 5;
+      resFields.forEach(([label, value]) => {
+        b.setFont('helvetica', 'bold');
+        b.setFontSize(8);
+        b.setTextColor(100, 60, 0);
+        b.text(label, MARGIN + 7, rfy);
+        if (value !== null) {
+          b.setFont('helvetica', 'normal');
+          b.setTextColor(50, 30, 0);
+          const vLines = b.splitTextToSize(String(value), CONTENT_W - 60);
+          b.text(vLines, MARGIN + 52, rfy);
+        }
+        rfy += 5;
+      });
+      builder.y += 54;
+      builder.spacer(3);
+    }
+
     // ── Basic Info ──
     builder.heading3('Organization & System Information');
     builder.labelValue('Organization', a.organization_name);
@@ -543,9 +586,16 @@ function buildAssessmentSections(builder, assessments, enrichments) {
     builder.labelValue('Authority Decision', cap(a.authority_decision));
     builder.spacer(3);
 
-    builder.heading3('Institutional Liaison');
-    builder.labelValue('Name', a.liaison_name);
-    builder.labelValue('Email', a.liaison_email);
+    if (a.assessment_type === 'Research') {
+      builder.heading3('Researcher Information');
+      builder.labelValue('Researcher Name', a.researcher_full_name);
+      builder.labelValue('Institution', a.researcher_school);
+      builder.labelValue('School Email', a.researcher_school_email);
+    } else {
+      builder.heading3('Institutional Liaison');
+      builder.labelValue('Name', a.liaison_name);
+      builder.labelValue('Email', a.liaison_email);
+    }
     builder.spacer(3);
 
     builder.heading3('Assessment Scope');
