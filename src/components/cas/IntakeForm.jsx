@@ -33,13 +33,13 @@ const INITIAL = {
   researcher_school_email: "",
 };
 
-export default function IntakeForm({ onSuccess }) {
-  const [form, setForm] = useState(INITIAL);
+export default function IntakeForm({ onSuccess, restrictToResearch = false }) {
+  const [form, setForm] = useState({ ...INITIAL, assessment_type: restrictToResearch ? "Research" : "" });
   const [saving, setSaving] = useState(false);
   const { toast } = useToast();
 
   const set = (field, val) => setForm((f) => ({ ...f, [field]: val }));
-  const isResearch = form.assessment_type === "Research";
+  const isResearch = restrictToResearch || form.assessment_type === "Research";
 
   const isComplete = (() => {
     const base = ['organization_name', 'system_product_name', 'system_type', 'primary_url', 'assessment_type', 'scope_description', 'included_components', 'excluded_components'];
@@ -107,14 +107,20 @@ export default function IntakeForm({ onSuccess }) {
         </Field>
 
         <Field label="Assessment Type" required>
-          <Select value={form.assessment_type} onValueChange={(v) => set("assessment_type", v)}>
-            <SelectTrigger><SelectValue placeholder="Select type..." /></SelectTrigger>
-            <SelectContent>
-              {["Pilot", "Certification", "Reassessment", "Research"].map((t) => (
-                <SelectItem key={t} value={t}>{t}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {restrictToResearch ? (
+            <div className="flex items-center gap-2 px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-md bg-slate-50 dark:bg-slate-800 text-sm text-slate-700 dark:text-slate-300 font-medium">
+              <FlaskConical className="w-4 h-4 text-amber-500" /> Research
+            </div>
+          ) : (
+            <Select value={form.assessment_type} onValueChange={(v) => set("assessment_type", v)}>
+              <SelectTrigger><SelectValue placeholder="Select type..." /></SelectTrigger>
+              <SelectContent>
+                {["Pilot", "Certification", "Reassessment", "Research"].map((t) => (
+                  <SelectItem key={t} value={t}>{t}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
         </Field>
 
         {/* Non-research: liaison fields */}

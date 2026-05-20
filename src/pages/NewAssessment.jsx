@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { ClipboardList, Lock } from "lucide-react";
 import IntakeForm from "../components/cas/IntakeForm";
-import { canCreateAssessments } from "@/lib/roles";
+import { canCreateAssessments, canCreateResearchIntake, isResearcherUser } from "@/lib/roles";
 import { useAuth } from "@/lib/AuthContext";
 
 export default function NewAssessment() {
@@ -16,7 +16,9 @@ export default function NewAssessment() {
     </div>
   );
 
-  const canCreate = canCreateAssessments(user?.role);
+  const canCreate = canCreateAssessments(user?.role, user);
+  const canResearchIntake = canCreateResearchIntake(user?.role, user);
+  const isResearcher = isResearcherUser(user);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 p-6 md:p-8">
@@ -27,11 +29,25 @@ export default function NewAssessment() {
           </div>
           <div>
             <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">New Assessment</h1>
-            <p className="text-slate-500 dark:text-slate-400 text-sm">Complete all fields to initiate a CAS certification assessment</p>
+            <p className="text-slate-500 dark:text-slate-400 text-sm">
+              {isResearcher
+                ? "Submit a Research intake form for admin review and approval."
+                : "Complete all fields to initiate a CAS certification assessment"}
+            </p>
           </div>
         </div>
 
-        {!canCreate || isObserver ? (
+        {isResearcher && (
+          <Card className="border-amber-200 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 shadow-sm">
+            <CardContent className="py-4 px-5">
+              <p className="text-amber-800 dark:text-amber-300 text-sm font-medium">
+                <strong>Researcher Access:</strong> You may submit Research-type intake forms. Scoring, certification, and full assessment workflows require admin authorization. Your submission will be reviewed by a CAS Authority.
+              </p>
+            </CardContent>
+          </Card>
+        )}
+
+        {(!canResearchIntake) || isObserver ? (
           <Card className="border-none shadow-xl">
             <CardContent className="flex flex-col items-center justify-center py-20 text-center gap-3">
               <Lock className="w-10 h-10 text-slate-300 dark:text-slate-600" />
@@ -41,7 +57,7 @@ export default function NewAssessment() {
               <p className="text-sm text-slate-500 dark:text-slate-400">
                 {isObserver
                   ? "Observers can browse the platform but cannot create assessments."
-                  : "Only CAS Accredited Assessors can create new assessments."}
+                  : "Only CAS Accredited Assessors and Researchers can initiate assessments."}
               </p>
             </CardContent>
           </Card>
@@ -50,11 +66,16 @@ export default function NewAssessment() {
             <CardHeader className="border-b border-slate-100 dark:border-slate-700 pb-5">
               <CardTitle className="text-slate-800 dark:text-slate-100">Assessment Intake Form</CardTitle>
               <CardDescription>
-                All fields are required. Scoring functionality will be unlocked after this form is completed.
+                {isResearcher
+                  ? "Complete the Research intake form. Your submission will be reviewed by a CAS Authority before proceeding."
+                  : "All fields are required. Scoring functionality will be unlocked after this form is completed."}
               </CardDescription>
             </CardHeader>
             <CardContent className="pt-6">
-              <IntakeForm onSuccess={(assessment) => navigate(`/assessment/${assessment.id}`)} />
+              <IntakeForm
+                onSuccess={(assessment) => navigate(`/assessment/${assessment.id}`)}
+                restrictToResearch={isResearcher}
+              />
             </CardContent>
           </Card>
         )}

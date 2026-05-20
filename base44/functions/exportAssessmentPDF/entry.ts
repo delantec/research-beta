@@ -125,6 +125,23 @@ Deno.serve(async (req) => {
     doc.setTextColor(0, 0, 0);
     y += 12;
 
+    // ── CITATION ──
+    checkNewPage(16);
+    const citationYear = assessment.certification_issued_at
+      ? new Date(assessment.certification_issued_at).getFullYear()
+      : new Date().getFullYear();
+    const citationText = `Clarke, D. (${citationYear}). Cognitive Attentional Standards Platform (CAS) Assessment Report: ${assessment.organization_name}. Attention Safeguard Models and Sociological Impact Assessment Output.`;
+    doc.setFontSize(8);
+    doc.setFont(undefined, 'italic');
+    doc.setTextColor(100, 100, 100);
+    doc.setFillColor(245, 247, 255);
+    doc.rect(margin, y - 2, contentWidth, 12, 'F');
+    const citLines = doc.splitTextToSize(`Citation: ${citationText}`, contentWidth - 6);
+    doc.text(citLines, margin + 3, y + 3);
+    doc.setTextColor(0, 0, 0);
+    doc.setFont(undefined, 'normal');
+    y += citLines.length * 4.5 + 8;
+
     // ── 1. INTAKE / ASSESSMENT DETAILS ──
     addSectionHeader('1. Assessment Details');
     addField('Organization', assessment.organization_name);

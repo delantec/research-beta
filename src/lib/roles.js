@@ -55,7 +55,10 @@ export const hasRole = (user, role) => {
 
 const effectiveRole = (user) => isDelante(user) ? 'admin' : (user?.role ?? '');
 
-export const canCreateAssessments = (role, user) => isDelante(user) || ['admin', 'assessor', 'researcher'].includes(role) || hasRole(user, 'assessor') || hasRole(user, 'researcher');
+// Researchers can only submit Research-type intake forms; full assessments (scoring, certification) are admin-only
+export const canCreateAssessments = (role, user) => isDelante(user) || ['admin', 'assessor'].includes(role) || hasRole(user, 'assessor');
+export const canCreateResearchIntake = (role, user) => isDelante(user) || ['admin', 'assessor', 'researcher'].includes(role) || hasRole(user, 'assessor') || hasRole(user, 'researcher');
+export const canRunFullAssessment = (role, user) => isDelante(user) || role === 'admin' || hasRole(user, 'admin');
 export const canEnterScores = (role, user) => isDelante(user) || ['admin', 'assessor'].includes(role) || hasRole(user, 'assessor');
 export const canApprove = (role, user) => isDelante(user) || role === 'admin' || hasRole(user, 'admin');
 export const canManageUsers = (role, user) => isDelante(user) || role === 'admin' || hasRole(user, 'admin');
@@ -66,6 +69,11 @@ export const canViewReports = (role, user) => isDelante(user) || ['admin', 'asse
 // Observer = read-only; Delante gets full access regardless of role
 export const isObserverUser = (user) =>
   user?.role === 'observer' && !isDelante(user) && !hasRole(user, 'admin') && !hasRole(user, 'assessor');
+
+// Researcher = can only access Research-type intake + view research assessments they submitted
+export const isResearcherUser = (user) =>
+  user?.role === 'researcher' && !isDelante(user) && !hasRole(user, 'admin') && !hasRole(user, 'assessor');
+
 export const canTakeActions = (user) => !isObserverUser(user);
 
 export const isIntakeComplete = (assessment) => {
