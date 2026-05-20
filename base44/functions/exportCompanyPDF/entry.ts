@@ -571,7 +571,7 @@ function buildAssessmentSections(builder, assessments, enrichments) {
         rfy += 5;
       });
       builder.y += 54;
-      builder.spacer(3);
+      builder.spacer(4);
     }
 
     // ── Basic Info ──
