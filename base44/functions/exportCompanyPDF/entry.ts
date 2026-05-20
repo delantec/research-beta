@@ -420,12 +420,18 @@ async function buildCoverPage(builder, assessments) {
      doc.text(exportedByEmail, PAGE_W / 2, cy + 25, { align: 'center' });
    }
 
-  // Footer note
+  // Footer note — conditional based on research mode
+  const isResearchMode = assessments && assessments.some(a => a.assessment_type === 'Research');
   doc.setFont('helvetica', 'italic');
   doc.setFontSize(7.5);
   doc.setTextColor(85, 95, 145);
-  doc.text('CONFIDENTIAL — For authorized use only', PAGE_W / 2, PAGE_H - 14, { align: 'center' });
-  doc.text('Cognitive Attentional Standard (CAS) · Attention Safeguard Model (ASM)', PAGE_W / 2, PAGE_H - 9, { align: 'center' });
+  if (isResearchMode) {
+    doc.text('For research use only', PAGE_W / 2, PAGE_H - 14, { align: 'center' });
+    doc.text('Cognitive Attentional Standards Platform (CAS), Attention Safeguard Models (ASM)', PAGE_W / 2, PAGE_H - 9, { align: 'center' });
+  } else {
+    doc.text('CONFIDENTIAL — For authorized use only', PAGE_W / 2, PAGE_H - 14, { align: 'center' });
+    doc.text('Cognitive Attentional Standard (CAS) · Attention Safeguard Model (ASM)', PAGE_W / 2, PAGE_H - 9, { align: 'center' });
+  }
 
   builder.pageNum = 1;
   }
