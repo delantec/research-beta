@@ -28,6 +28,7 @@ import PreliminaryReportPanel from "../components/cas/PreliminaryReportPanel";
 import OutputDocumentsPanel from "../components/cas/OutputDocumentsPanel";
 import SIAModule from "../components/sia/SIAModule";
 import ResearchDisclaimerBanner from "../components/cas/ResearchDisclaimerBanner";
+import ResearchMetadataBlock from "../components/cas/ResearchMetadataBlock";
 import AlgorithmScanReport from "../components/cas/AlgorithmScanReport.jsx";
 
 export default function AssessmentDetail() {
@@ -139,6 +140,9 @@ export default function AssessmentDetail() {
 
         {/* Research disclaimer always visible at top */}
         <ResearchDisclaimerBanner assessment={assessment} />
+
+        {/* Research metadata block for research assessments */}
+        {isResearch && <ResearchMetadataBlock assessment={assessment} />}
 
         <Tabs defaultValue="intake">
           <TabsList className="bg-slate-100 dark:bg-slate-800 p-1 rounded-xl flex-wrap h-auto gap-1">

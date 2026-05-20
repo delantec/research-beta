@@ -125,6 +125,47 @@ Deno.serve(async (req) => {
     doc.setTextColor(0, 0, 0);
     y += 12;
 
+    // ── RESEARCH METADATA BLOCK (if research mode) ──
+    if (assessment.assessment_type === 'Research') {
+      checkNewPage(50);
+      doc.setFillColor(254, 243, 224); // amber-50
+      doc.rect(margin, y - 2, contentWidth, 48, 'F');
+      doc.setDrawColor(217, 119, 6); // amber-600
+      doc.setLineWidth(0.5);
+      doc.rect(margin, y - 2, contentWidth, 48);
+      
+      let resY = y + 3;
+      const fields = [
+        ['CAS Assessment Report'],
+        ['Author:', assessment.researcher_full_name || assessment.organization_name],
+        ['School:', assessment.researcher_school || '—'],
+        ['System:', 'Cognitive Attentional Standards Platform'],
+        ['Framework Originator:', 'Delante Clarke'],
+        ['Framework Components:', 'Attention Safeguard Models, Sociological Impact Assessment'],
+        ['Year:', '2026'],
+        ['Subject:', assessment.system_product_name],
+        ['Mode:', 'Research Mode (Non-Certifying)']
+      ];
+      
+      doc.setFontSize(9);
+      fields.forEach((field) => {
+        if (field.length === 1) {
+          doc.setFont(undefined, 'bold');
+          doc.text(field[0], margin + 3, resY);
+        } else {
+          doc.setFont(undefined, 'normal');
+          doc.text(field[0], margin + 3, resY);
+          doc.setFont(undefined, 'normal');
+          const lines = doc.splitTextToSize(field[1], contentWidth - 50);
+          doc.text(lines, margin + 40, resY);
+          if (lines.length > 1) resY += (lines.length - 1) * 4;
+        }
+        resY += 4.5;
+      });
+      
+      y += 52;
+    }
+
     // ── CITATION ──
     checkNewPage(16);
     const citationYear = assessment.certification_issued_at
