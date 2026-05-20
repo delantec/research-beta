@@ -345,75 +345,80 @@ class PDFBuilder {
 
 // ─── Cover Page ───────────────────────────────────────────────────────────────
 
-async function buildCoverPage(builder) {
-  const { doc, companyName, exportedByName, exportedByEmail, exportDate } = builder;
+async function buildCoverPage(builder, assessments) {
+   const { doc, companyName, exportedByName, exportedByEmail, exportDate } = builder;
 
-  // Fetch the hardcoded cover logo
-  let coverLogoBase64 = null;
-  let coverLogoDims = null;
-  try {
-    const imgRes = await fetch(COVER_LOGO_URL);
-    if (imgRes.ok) {
-      const buf = await imgRes.arrayBuffer();
-      const uint8 = new Uint8Array(buf);
-      let bin = '';
-      const CHUNK = 8192;
-      for (let i = 0; i < uint8.length; i += CHUNK) {
-        bin += String.fromCharCode(...uint8.subarray(i, i + CHUNK));
-      }
-      coverLogoBase64 = btoa(bin);
-      coverLogoDims = await getImageDimensions(coverLogoBase64);
-      if (!coverLogoDims) coverLogoDims = { width: 826, height: 1024 }; // portrait fallback
-    }
-  } catch (_) {}
+   // Fetch the hardcoded cover logo
+   let coverLogoBase64 = null;
+   let coverLogoDims = null;
+   try {
+     const imgRes = await fetch(COVER_LOGO_URL);
+     if (imgRes.ok) {
+       const buf = await imgRes.arrayBuffer();
+       const uint8 = new Uint8Array(buf);
+       let bin = '';
+       const CHUNK = 8192;
+       for (let i = 0; i < uint8.length; i += CHUNK) {
+         bin += String.fromCharCode(...uint8.subarray(i, i + CHUNK));
+       }
+       coverLogoBase64 = btoa(bin);
+       coverLogoDims = await getImageDimensions(coverLogoBase64);
+       if (!coverLogoDims) coverLogoDims = { width: 826, height: 1024 }; // portrait fallback
+     }
+   } catch (_) {}
 
-  // Dark background — full page
-  doc.setFillColor(14, 20, 50);
-  doc.rect(0, 0, PAGE_W, PAGE_H, 'F');
+   // Dark background — full page
+   doc.setFillColor(14, 20, 50);
+   doc.rect(0, 0, PAGE_W, PAGE_H, 'F');
 
-  // ── Cover logo — fills upper ~60% of page, aspect-ratio preserved ──
-  if (coverLogoBase64 && coverLogoDims) {
-    try {
-      const maxW = PAGE_W - 20;   // nearly full width
-      const maxH = PAGE_H * 0.60; // upper 60% of page
-      const aspect = coverLogoDims.width / coverLogoDims.height;
-      let w = maxW;
-      let h = w / aspect;
-      if (h > maxH) { h = maxH; w = h * aspect; }
-      // Center horizontally, start near top
-      const x = (PAGE_W - w) / 2;
-      const y = 8;
-      doc.addImage(coverLogoBase64, 'PNG', x, y, w, h, undefined, 'FAST');
-    } catch (_) {}
-  }
+   // ── Cover logo — fills upper ~60% of page, aspect-ratio preserved ──
+   if (coverLogoBase64 && coverLogoDims) {
+     try {
+       const maxW = PAGE_W - 20;   // nearly full width
+       const maxH = PAGE_H * 0.60; // upper 60% of page
+       const aspect = coverLogoDims.width / coverLogoDims.height;
+       let w = maxW;
+       let h = w / aspect;
+       if (h > maxH) { h = maxH; w = h * aspect; }
+       // Center horizontally, start near top
+       const x = (PAGE_W - w) / 2;
+       const y = 8;
+       doc.addImage(coverLogoBase64, 'PNG', x, y, w, h, undefined, 'FAST');
+     } catch (_) {}
+   }
 
-  // Accent strip below image area
-  doc.setFillColor(75, 95, 220);
-  doc.rect(0, PAGE_H * 0.62, PAGE_W, 1.5, 'F');
+   // Accent strip below image area
+   doc.setFillColor(75, 95, 220);
+   doc.rect(0, PAGE_H * 0.62, PAGE_W, 1.5, 'F');
 
-  // Company name
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(22);
-  doc.setTextColor(238, 242, 255);
-  const nameLines = doc.splitTextToSize(companyName, PAGE_W - 40);
-  let cy = PAGE_H * 0.66;
-  nameLines.forEach(line => {
-    doc.text(line, PAGE_W / 2, cy, { align: 'center' });
-    cy += 12;
-  });
+   // Company name
+   doc.setFont('helvetica', 'bold');
+   doc.setFontSize(22);
+   doc.setTextColor(238, 242, 255);
+   const nameLines = doc.splitTextToSize(companyName, PAGE_W - 40);
+   let cy = PAGE_H * 0.66;
+   nameLines.forEach(line => {
+     doc.text(line, PAGE_W / 2, cy, { align: 'center' });
+     cy += 12;
+   });
 
-  // Thin rule
-  doc.setDrawColor(75, 95, 220);
-  doc.setLineWidth(0.4);
-  doc.line(MARGIN + 20, cy + 3, PAGE_W - MARGIN - 20, cy + 3);
+   // Thin rule
+   doc.setDrawColor(75, 95, 220);
+   doc.setLineWidth(0.4);
+   doc.line(MARGIN + 20, cy + 3, PAGE_W - MARGIN - 20, cy + 3);
 
-  // Metadata
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
-  doc.setTextColor(155, 165, 210);
-  doc.text(`Export Date: ${exportDate}`, PAGE_W / 2, cy + 11, { align: 'center' });
-  doc.text(`Prepared by: ${exportedByName}`, PAGE_W / 2, cy + 18, { align: 'center' });
-  doc.text(exportedByEmail, PAGE_W / 2, cy + 25, { align: 'center' });
+   // Research metadata block if applicable
+   if (assessments && assessments.some(a => a.assessment_type === 'Research')) {
+     buildResearchMetadataBlockForCover(doc, assessments);
+   } else {
+     // Metadata — fallback when no research assessments
+     doc.setFont('helvetica', 'normal');
+     doc.setFontSize(9);
+     doc.setTextColor(155, 165, 210);
+     doc.text(`Export Date: ${exportDate}`, PAGE_W / 2, cy + 11, { align: 'center' });
+     doc.text(`Prepared by: ${exportedByName}`, PAGE_W / 2, cy + 18, { align: 'center' });
+     doc.text(exportedByEmail, PAGE_W / 2, cy + 25, { align: 'center' });
+   }
 
   // Footer note
   doc.setFont('helvetica', 'italic');
@@ -423,7 +428,55 @@ async function buildCoverPage(builder) {
   doc.text('Cognitive Attentional Standard (CAS) · Attention Safeguard Model (ASM)', PAGE_W / 2, PAGE_H - 9, { align: 'center' });
 
   builder.pageNum = 1;
-}
+  }
+
+  // Research metadata block to be injected on cover if research assessments exist
+  function buildResearchMetadataBlockForCover(doc, assessments) {
+  if (assessments.length === 0 || !assessments.some(a => a.assessment_type === 'Research')) return;
+
+  const researchAssessments = assessments.filter(a => a.assessment_type === 'Research');
+  if (researchAssessments.length === 0) return;
+
+  const a = researchAssessments[0]; // Use first research assessment
+  const boxY = PAGE_H * 0.68;
+
+  // Metadata box
+  doc.setFillColor(254, 243, 224);
+  doc.roundedRect(MARGIN, boxY, CONTENT_W, 52, 2, 2, 'F');
+  doc.setDrawColor(217, 119, 6);
+  doc.setLineWidth(0.5);
+  doc.roundedRect(MARGIN, boxY, CONTENT_W, 52, 2, 2, 'D');
+  // Left accent
+  doc.setFillColor(217, 119, 6);
+  doc.rect(MARGIN, boxY, 3, 52, 'F');
+
+  const resFields = [
+   ['CAS Assessment Report', null],
+   ['Author', a.researcher_full_name || a.organization_name],
+   ['School', a.researcher_school || '—'],
+   ['System', 'Cognitive Attentional Standards Platform'],
+   ['Framework Originator', 'Delante Clarke'],
+   ['Framework Components', 'Attention Safeguard Models, Sociological Impact Assessment'],
+   ['Year', '2026'],
+   ['Subject', a.system_product_name],
+   ['Mode', 'Research Mode (Non-Certifying)'],
+  ];
+
+  let rfy = boxY + 5;
+  resFields.forEach(([label, value]) => {
+   doc.setFont('helvetica', 'bold');
+   doc.setFontSize(8);
+   doc.setTextColor(100, 60, 0);
+   doc.text(label, MARGIN + 7, rfy);
+   if (value !== null) {
+     doc.setFont('helvetica', 'normal');
+     doc.setTextColor(50, 30, 0);
+     const vLines = doc.splitTextToSize(String(value), CONTENT_W - 60);
+     doc.text(vLines, MARGIN + 52, rfy);
+   }
+   rfy += 5;
+  });
+  }
 
 // ─── Executive Summary Page ──────────────────────────────────────────────────
 
@@ -530,49 +583,6 @@ function buildAssessmentSections(builder, assessments, enrichments) {
     builder.checkY(20, 'CAS Assessments');
     builder.recordBanner(`Assessment ${i + 1}: ${a.organization_name} — ${a.system_product_name}`, [58, 74, 185]);
     builder.spacer(3);
-
-    // ── Research Metadata Block (research mode only) ──
-    if (a.assessment_type === 'Research') {
-      builder.checkY(52, 'CAS Assessments');
-      const b = builder.doc;
-      const ry = builder.y;
-      b.setFillColor(254, 243, 224);
-      b.roundedRect(MARGIN, ry, CONTENT_W, 50, 2, 2, 'F');
-      b.setDrawColor(217, 119, 6);
-      b.setLineWidth(0.5);
-      b.roundedRect(MARGIN, ry, CONTENT_W, 50, 2, 2, 'D');
-      // Left accent
-      b.setFillColor(217, 119, 6);
-      b.rect(MARGIN, ry, 3, 50, 'F');
-
-      const resFields = [
-        ['CAS Assessment Report', null],
-        ['Author', a.researcher_full_name || a.organization_name],
-        ['School', a.researcher_school || '—'],
-        ['System', 'Cognitive Attentional Standards Platform'],
-        ['Framework Originator', 'Delante Clarke'],
-        ['Framework Components', 'Attention Safeguard Models, Sociological Impact Assessment'],
-        ['Year', '2026'],
-        ['Subject', a.system_product_name],
-        ['Mode', 'Research Mode (Non-Certifying)'],
-      ];
-      let rfy = ry + 5;
-      resFields.forEach(([label, value]) => {
-        b.setFont('helvetica', 'bold');
-        b.setFontSize(8);
-        b.setTextColor(100, 60, 0);
-        b.text(label, MARGIN + 7, rfy);
-        if (value !== null) {
-          b.setFont('helvetica', 'normal');
-          b.setTextColor(50, 30, 0);
-          const vLines = b.splitTextToSize(String(value), CONTENT_W - 60);
-          b.text(vLines, MARGIN + 52, rfy);
-        }
-        rfy += 5;
-      });
-      builder.y += 54;
-      builder.spacer(4);
-    }
 
     // ── Basic Info ──
     builder.heading3('Organization & System Information');
@@ -1272,7 +1282,7 @@ Deno.serve(async (req) => {
     // Pass 1: build full content to collect TOC entries and page numbers
     doc.addPage();
     builder.pageNum = 0;
-    await buildCoverPage(builder);
+    await buildCoverPage(builder, assessments);
 
     // Reserve TOC page slot
     builder.addPage('Table of Contents');
