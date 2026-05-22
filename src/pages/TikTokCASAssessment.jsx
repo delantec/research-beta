@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -10,6 +10,11 @@ import FieldSelector from "@/components/tiktok/FieldSelector";
 import CASScoreDisplay from "@/components/tiktok/CASScoreDisplay";
 
 export default function TikTokCASAssessment() {
+  const [user, setUser] = useState(null);
+  useEffect(() => {
+    base44.auth.me().then(setUser).catch(console.error);
+  }, []);
+
   const [selectedFields, setSelectedFields] = useState([
     "like_count", "comment_count", "share_count", "view_count",
     "total_session_duration", "items_served_per_minute",
@@ -116,8 +121,8 @@ export default function TikTokCASAssessment() {
           <div className="flex items-center gap-3 p-3 bg-slate-800/30 rounded-lg border border-slate-700">
             <div className="w-7 h-7 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex-shrink-0" />
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold text-slate-100 truncate">Doe</p>
-              <p className="text-xs text-slate-500 truncate">doe@cas.com</p>
+              <p className="text-xs font-semibold text-slate-100 truncate">{user?.full_name || user?.email || "User"}</p>
+              <p className="text-xs text-slate-500 truncate">{user?.email}</p>
             </div>
           </div>
         </div>
