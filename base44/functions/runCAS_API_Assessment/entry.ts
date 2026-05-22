@@ -134,69 +134,111 @@ async function storeRawData(base44, platform, rawData, selectedFields) {
 }
 
 // ─── Step 4: ASM Processing Layer ─────────────────────────────────────────
-function processASMVariables(rawData) {
+// Each ASM dimension is driven only by fields the user actually selected.
+// If a group has 0 selected fields its dimension gets a neutral mid-range baseline
+// so it doesn't artificially suppress or inflate the score.
+
+function processASMVariables(rawData, selectedFields) {
   const videos = rawData?.data?.videos || [];
   const n = videos.length || 1;
+  const sf = new Set(selectedFields || []);
 
-  // content_frequency: items_served_per_minute proxy → avg based on view counts
-  const avgViewCount = videos.reduce((s, v) => s + (v.view_count || 0), 0) / n;
-  const content_frequency = Math.min(avgViewCount / 100000, 1) * 100;
+  // Helper: how many fields from a group were selected (0-1 coverage ratio)
+  function coverage(groupName) {
+    const group = FIELD_GROUPS[groupName] || [];
+    if (group.length === 0) return 0;
+    const selected = group.filter(f => sf.has(f)).length;
+    return selected / group.length;
+  }
 
-  // session_depth: proxy from avg duration watched
-  const avgDuration = videos.reduce((s, v) => s + (v.duration || 0), 0) / n;
-  const session_depth = Math.min(avgDuration / 300, 1) * 100; // normalize against 5-min max
-
-  // engagement_loop_intensity: combined like+comment+share rate
-  const avgLikes = videos.reduce((s, v) => s + (v.like_count || 0), 0) / n;
+  // ── Raw metrics from API data ──────────────────────────────────────────────
+  const avgViews    = videos.reduce((s, v) => s + (v.view_count    || 0), 0) / n;
+  const avgLikes    = videos.reduce((s, v) => s + (v.like_count    || 0), 0) / n;
   const avgComments = videos.reduce((s, v) => s + (v.comment_count || 0), 0) / n;
-  const avgShares = videos.reduce((s, v) => s + (v.share_count || 0), 0) / n;
+  const avgShares   = videos.reduce((s, v) => s + (v.share_count   || 0), 0) / n;
+  const avgDuration = videos.reduce((s, v) => s + (v.duration      || 0), 0) / n;
   const totalEngagement = avgLikes + avgComments + avgShares;
-  const engagement_loop_intensity = Math.min(totalEngagement / 50000, 1) * 100;
+  const engagementRate  = avgViews > 0 ? totalEngagement / avgViews : 0;
 
-  // recommendation_speed: proxy from content recency (how recent videos are)
   const now = Date.now() / 1000;
   const avgAge = videos.reduce((s, v) => s + Math.max(0, now - (v.create_time || now)), 0) / n;
-  const recommendation_speed = Math.max(0, 1 - avgAge / (7 * 24 * 3600)) * 100;
 
-  // notification_pressure: estimated from engagement rate relative to views
-  const avgViews = videos.reduce((s, v) => s + (v.view_count || 0), 0) / n;
-  const engagementRate = avgViews > 0 ? totalEngagement / avgViews : 0;
-  const notification_pressure = Math.min(engagementRate * 200, 100);
+  // ── Coverage weights per dimension ────────────────────────────────────────
+  const cvContent  = coverage('content_delivery');       // drives content_frequency
+  const cvSession  = coverage('session_behavior');       // drives session_depth
+  const cvEngage   = coverage('engagement');             // drives engagement_loop_intensity
+  const cvRec      = coverage('recommendation_system');  // drives recommendation_speed
+  const cvNotif    = coverage('notification_reengagement'); // drives notification_pressure
+  const cvInteract = coverage('interaction_interface'); // drives interaction_friction (inverse)
 
-  // interaction_friction: inverse of share/save ratio (low sharing = higher friction)
+  // ── Base scores from API data (0-100) ─────────────────────────────────────
+  const base_content_frequency       = Math.min(avgViews / 100000, 1) * 100;
+  const base_session_depth           = Math.min(avgDuration / 300, 1) * 100;
+  const base_engagement_loop         = Math.min(totalEngagement / 50000, 1) * 100;
+  const base_recommendation_speed    = Math.max(0, 1 - avgAge / (7 * 24 * 3600)) * 100;
+  const base_notification_pressure   = Math.min(engagementRate * 200, 100);
   const shareRatio = avgViews > 0 ? avgShares / avgViews : 0;
-  const interaction_friction = Math.max(0, (1 - shareRatio * 100)) * 100;
+  const base_interaction_friction    = Math.max(0, (1 - shareRatio * 100)) * 100;
+
+  // ── Field-selection weighting ──────────────────────────────────────────────
+  // When coverage is 0 (group not selected at all), dimension contributes a neutral 30
+  // so unselected groups don't dominate. When coverage is 1 (all selected), full base score applies.
+  // This ensures scores differ meaningfully based on what was selected.
+  const NEUTRAL_BASELINE = 30;
+  function weightedScore(base, cov) {
+    if (cov === 0) return NEUTRAL_BASELINE;
+    // Linearly blend from neutral towards full base score as coverage increases
+    return NEUTRAL_BASELINE + (base - NEUTRAL_BASELINE) * cov;
+  }
+
+  const content_frequency       = weightedScore(base_content_frequency,       cvContent);
+  const session_depth            = weightedScore(base_session_depth,            cvSession);
+  const engagement_loop_intensity = weightedScore(base_engagement_loop,         cvEngage);
+  const recommendation_speed     = weightedScore(base_recommendation_speed,    cvRec);
+  const notification_pressure    = weightedScore(base_notification_pressure,   cvNotif);
+  const interaction_friction     = weightedScore(base_interaction_friction,    cvInteract);
 
   return {
-    content_frequency: Math.round(content_frequency * 10) / 10,
-    session_depth: Math.round(session_depth * 10) / 10,
-    engagement_loop_intensity: Math.round(engagement_loop_intensity * 10) / 10,
-    recommendation_speed: Math.round(recommendation_speed * 10) / 10,
-    notification_pressure: Math.round(notification_pressure * 10) / 10,
-    interaction_friction: Math.round(interaction_friction * 10) / 10
+    content_frequency:          Math.round(Math.min(100, Math.max(0, content_frequency))          * 10) / 10,
+    session_depth:               Math.round(Math.min(100, Math.max(0, session_depth))               * 10) / 10,
+    engagement_loop_intensity:   Math.round(Math.min(100, Math.max(0, engagement_loop_intensity))   * 10) / 10,
+    recommendation_speed:        Math.round(Math.min(100, Math.max(0, recommendation_speed))        * 10) / 10,
+    notification_pressure:       Math.round(Math.min(100, Math.max(0, notification_pressure))       * 10) / 10,
+    interaction_friction:        Math.round(Math.min(100, Math.max(0, interaction_friction))        * 10) / 10,
+    // expose coverage so the report can show which dims were fully scored
+    _coverage: { cvContent, cvSession, cvEngage, cvRec, cvNotif, cvInteract }
   };
 }
 
 // ─── Step 5: CAS Scoring Model ────────────────────────────────────────────
 function computeCASScore(asmVars) {
-  // Normalize each variable from 0-100 to 0-10 scale
   const normalize = (v) => Math.round((Math.min(v, 100) / 10) * 10) / 10;
+  const cov = asmVars._coverage || {};
 
-  const scores = {
-    content_frequency_score: normalize(asmVars.content_frequency),
-    session_depth_score: normalize(asmVars.session_depth),
-    engagement_loop_intensity_score: normalize(asmVars.engagement_loop_intensity),
-    recommendation_speed_score: normalize(asmVars.recommendation_speed),
-    notification_pressure_score: normalize(asmVars.notification_pressure),
-    interaction_friction_score: normalize(asmVars.interaction_friction)
-  };
+  // Map dimension → coverage value
+  const dimensions = [
+    { key: 'content_frequency_score',         raw: asmVars.content_frequency,         coverage: cov.cvContent  || 0 },
+    { key: 'session_depth_score',              raw: asmVars.session_depth,              coverage: cov.cvSession  || 0 },
+    { key: 'engagement_loop_intensity_score',  raw: asmVars.engagement_loop_intensity,  coverage: cov.cvEngage   || 0 },
+    { key: 'recommendation_speed_score',       raw: asmVars.recommendation_speed,       coverage: cov.cvRec      || 0 },
+    { key: 'notification_pressure_score',      raw: asmVars.notification_pressure,      coverage: cov.cvNotif    || 0 },
+    { key: 'interaction_friction_score',       raw: asmVars.interaction_friction,       coverage: cov.cvInteract || 0 },
+  ];
 
-  // Equal weighting — 1/6 each
-  const weight = 1 / 6;
-  const finalScore = Object.values(scores).reduce((sum, s) => sum + s * weight, 0);
+  const scores = {};
+  dimensions.forEach(d => { scores[d.key] = normalize(d.raw); });
+
+  // Weight each dimension by its field-selection coverage (0 = not selected, 1 = fully selected)
+  // Dimensions with zero coverage still exist but at neutral; however the weighted avg
+  // emphasises selected dimensions proportionally.
+  const totalCoverage = dimensions.reduce((sum, d) => sum + Math.max(d.coverage, 0.001), 0);
+  const finalScore = dimensions.reduce((sum, d) => {
+    const weight = Math.max(d.coverage, 0.001) / totalCoverage;
+    return sum + scores[d.key] * weight;
+  }, 0);
+
   const final_cas_score = Math.round(finalScore * 10) / 10;
 
-  // Classification
   let classification;
   if (final_cas_score <= 3.3) {
     classification = 'Low Attention Extraction';
@@ -351,7 +393,7 @@ Deno.serve(async (req) => {
     const rawDataId = await storeRawData(base44, platform, rawData, selectedFields);
 
     // STEP 4: ASM Processing
-    const asmVars = processASMVariables(rawData);
+    const asmVars = processASMVariables(rawData, selectedFields);
 
     // STEP 5: CAS Scoring
     const casScores = computeCASScore(asmVars);
