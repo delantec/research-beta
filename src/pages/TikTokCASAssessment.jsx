@@ -46,6 +46,50 @@ export default function TikTokCASAssessment() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex">
+      {/* Left Sidebar */}
+      <div className="w-64 border-r border-slate-800 bg-slate-900/70 p-6 flex flex-col overflow-y-auto">
+        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-4">Navigation</p>
+        <nav className="space-y-1 flex-1 text-sm">
+          {[
+            { icon: "📊", label: "Dashboard" },
+            { icon: "➕", label: "New Assessment" },
+            { icon: "📋", label: "Assessments" },
+            { icon: "👥", label: "User Management" },
+            { icon: "📜", label: "Audit Log" },
+            { icon: "🌐", label: "Social Pressure" },
+            { icon: "🛡️", label: "Scorer Control" },
+            { icon: "📥", label: "Export Center" },
+            { icon: "🔍", label: "Algorithm Detection..." },
+            { icon: "📊", label: "SIA Dashboard" },
+            { icon: "✅", label: "Approval Queue" },
+            { icon: "🔄", label: "My Assessor Queue" }
+          ].map((item, idx) => (
+            <div key={idx} className="text-xs text-slate-400 py-2 px-3 rounded hover:bg-slate-800/50 cursor-pointer transition-colors flex items-center gap-2">
+              <span>{item.icon}</span>
+              <span>{item.label}</span>
+            </div>
+          ))}
+          <div className="text-xs text-indigo-300 py-2 px-3 rounded bg-indigo-900/40 cursor-pointer transition-colors font-semibold border border-indigo-600/40 flex items-center gap-2 mt-2">
+            <span>🎬</span>
+            <span>TikTok CAS</span>
+          </div>
+        </nav>
+
+        <div className="border-t border-slate-800 pt-4 space-y-3">
+          <button className="w-full text-xs text-slate-400 py-2 px-3 rounded hover:bg-slate-800/50 transition-colors text-left flex items-center gap-2">
+            <span>💡</span>
+            <span>Light Mode</span>
+          </button>
+          <div className="flex items-center gap-3 p-3 bg-slate-800/30 rounded-lg border border-slate-700">
+            <div className="w-7 h-7 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex-shrink-0" />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-slate-100 truncate">Doe</p>
+              <p className="text-xs text-slate-500 truncate">doe@cas.com</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Main Content */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Progress Indicator */}
@@ -233,49 +277,6 @@ export default function TikTokCASAssessment() {
         </div>
       </div>
 
-      {/* Right Sidebar */}
-      <div className="w-64 border-l border-slate-800 bg-slate-900/70 p-6 flex flex-col overflow-y-auto">
-        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-4">Navigation</p>
-        <nav className="space-y-1 flex-1 text-sm">
-          {[
-            { icon: "📊", label: "Dashboard" },
-            { icon: "➕", label: "New Assessment" },
-            { icon: "📋", label: "Assessments" },
-            { icon: "👥", label: "User Management" },
-            { icon: "📜", label: "Audit Log" },
-            { icon: "🌐", label: "Social Pressure" },
-            { icon: "🛡️", label: "Scorer Control" },
-            { icon: "📥", label: "Export Center" },
-            { icon: "🔍", label: "Algorithm Detection..." },
-            { icon: "📊", label: "SIA Dashboard" },
-            { icon: "✅", label: "Approval Queue" },
-            { icon: "🔄", label: "My Assessor Queue" }
-          ].map((item, idx) => (
-            <div key={idx} className="text-xs text-slate-400 py-2 px-3 rounded hover:bg-slate-800/50 cursor-pointer transition-colors flex items-center gap-2">
-              <span>{item.icon}</span>
-              <span>{item.label}</span>
-            </div>
-          ))}
-          <div className="text-xs text-indigo-300 py-2 px-3 rounded bg-indigo-900/40 cursor-pointer transition-colors font-semibold border border-indigo-600/40 flex items-center gap-2 mt-2">
-            <span>🎬</span>
-            <span>TikTok CAS</span>
-          </div>
-        </nav>
-
-        <div className="border-t border-slate-800 pt-4 space-y-3">
-          <button className="w-full text-xs text-slate-400 py-2 px-3 rounded hover:bg-slate-800/50 transition-colors text-left flex items-center gap-2">
-            <span>💡</span>
-            <span>Light Mode</span>
-          </button>
-          <div className="flex items-center gap-3 p-3 bg-slate-800/30 rounded-lg border border-slate-700">
-            <div className="w-7 h-7 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex-shrink-0" />
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold text-slate-100 truncate">Doe</p>
-              <p className="text-xs text-slate-500 truncate">doe@cas.com</p>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
