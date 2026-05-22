@@ -125,7 +125,7 @@ export default function TikTokCASAssessment() {
           <div>
             <div className="flex items-center gap-3 mb-1">
               <div className="w-8 h-8 bg-white text-slate-950 rounded-lg flex items-center justify-center font-black text-xs">TK</div>
-              <h1 className="text-xl font-bold">TikTok CAS Assessment</h1>
+              <h1 className="text-xl font-bold">TikTok Assessment</h1>
             </div>
             <p className="text-sm text-slate-400 ml-11">Data-driven CAS scoring powered by live TikTok API inputs</p>
           </div>

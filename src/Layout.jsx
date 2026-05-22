@@ -80,7 +80,7 @@ export default function Layout({ children, currentPageName }) {
     { title: "SIA Dashboard", url: "/sia-dashboard", icon: BarChart2 },
     { title: "Approval Queue", url: "/approval-queue", icon: ClipboardCheck },
     { title: "My Assessor Queue", url: "/assessor-queue", icon: RotateCcw },
-    { title: "TikTok CAS", url: "/tiktok-cas", icon: Tv2 },
+    { title: "TikTok Assessment", url: "/tiktok-cas", icon: Tv2 },
   ];
 
   const isActive = (url) => location.pathname === url;
