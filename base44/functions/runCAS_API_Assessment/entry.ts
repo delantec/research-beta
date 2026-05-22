@@ -209,6 +209,96 @@ function computeCASScore(asmVars) {
   return { ...scores, final_cas_score, classification };
 }
 
+// ─── ASM Analysis ────────────────────────────────────────────────────────
+function runASMAnalysis(casScores) {
+  // Map CAS scores (0-10) to ASM platform input format (0-100 for cf, 0-10 for others)
+  const content_frequency = casScores.content_frequency_score * 10;
+  const algorithmic_amplification = casScores.recommendation_speed_score;
+  const emotional_salience = casScores.engagement_loop_intensity_score;
+  const engagement_velocity = casScores.notification_pressure_score;
+  const feedback_intensity = (10 - casScores.interaction_friction_score); // inverse — lower friction = higher feedback
+
+  // Attention Pressure Index (nonlinear CAS formula)
+  const cf = content_frequency / 100;
+  const aa = algorithmic_amplification / 10;
+  const es = emotional_salience / 10;
+  const ev = engagement_velocity / 10;
+  const fi = feedback_intensity / 10;
+  const basePressure = cf * Math.pow(Math.max(aa, 0.01), 1.4) * (1 + es);
+  const feedbackLoop = ev * fi * (1 + cf);
+  const api = Math.min(100, Math.round((basePressure * 0.6 + feedbackLoop * 0.4) * 100 * 10) / 10);
+
+  // ASM Behaviors
+  const behaviors = [];
+  if (api > 20) behaviors.push("selective_exposure");
+  if (api > 40) behaviors.push("muting");
+  if (api > 55) behaviors.push("avoidance");
+  if (api > 70) behaviors.push("disengagement");
+  if (api > 85) behaviors.push("withdrawal");
+
+  // ASM Score
+  const safeguardFreq = Math.min(10, (api / 100) * 10);
+  const loadVolatility = Math.min(10, Math.abs(api - 50) / 10);
+  const recovery = Math.max(0, 10 - (api / 100) * 8);
+  const behaviorDepth = behaviors.length;
+
+  const safeguardEffectiveness = api > 0 ? (safeguardFreq / 10) * (api / 100) * 20 : 0;
+  const stabilityBonus = (1 - loadVolatility / 10) * 25;
+  const recoveryContribution = (recovery / 10) * 30;
+  const adaptationScore = (behaviorDepth / 5) * 15;
+  const collapsePenalty = api > 80 && recovery < 3 ? -15 : 0;
+  const asm_score = Math.max(0, Math.min(100, Math.round((safeguardEffectiveness + stabilityBonus + recoveryContribution + adaptationScore + collapsePenalty) * 10) / 10));
+
+  // ASM Determination
+  let asm_determination;
+  if (asm_score >= 75) asm_determination = "Meets ASM Standards";
+  else if (asm_score >= 35) asm_determination = "Partially Meets ASM Standards";
+  else asm_determination = "Does Not Meet ASM Standards";
+
+  return { api, asm_score, asm_determination, behaviors, safeguard_activation_frequency: Math.round(safeguardFreq * 10) / 10, attention_load_volatility: Math.round(loadVolatility * 10) / 10, recovery_score: Math.round(recovery * 10) / 10 };
+}
+
+// ─── SIA Flag Scoring ─────────────────────────────────────────────────────
+function runSIAScoring(api, asmScore, behaviors) {
+  function norm(val, max) { return Math.min(100, Math.max(0, (val / max) * 100)); }
+  function clamp(val, min = 0, max = 100) { return Math.min(max, Math.max(min, val)); }
+
+  const apiContrib = norm(api, 100) * 0.35;
+  const asmInverse = clamp(100 - asmScore, 0, 100) * 0.15;
+  const disengaged = behaviors.includes("disengagement") || behaviors.includes("withdrawal");
+  const behaviorContrib = disengaged ? 20 : behaviors.includes("avoidance") ? 10 : 0;
+  const algoBoost = 15; // TikTok is always highAlgo
+  const baseFloor = 12;
+
+  // Score key AIO flags relevant to TikTok (social platform with children + adolescents)
+  const aio_scores = {
+    "AIO-A1": Math.round(clamp(baseFloor + (apiContrib + asmInverse + behaviorContrib + algoBoost) * 1.0)),
+    "AIO-A2": Math.round(clamp(baseFloor + (apiContrib + asmInverse + behaviorContrib) * 0.9)),
+    "AIO-Y1": Math.round(clamp(baseFloor + (apiContrib + asmInverse + algoBoost + (behaviors.includes("muting") ? 10 : 0)) * 1.0))
+  };
+
+  // DDIO flags
+  const ddio_base = baseFloor + (norm(api, 100) * 0.25 + clamp(100 - asmScore, 0, 100) * 0.1) * 1.0;
+  const ddio_scores = {
+    "DD-1A": Math.round(clamp(ddio_base * 0.6)),
+    "DD-1B": Math.round(clamp(ddio_base * 1.0)),
+    "DD-2A": Math.round(clamp(ddio_base * 0.7))
+  };
+
+  // RSIO flags
+  const rsio_base = baseFloor + (norm(api, 100) * 0.2 + clamp(100 - asmScore, 0, 100) * 0.1 + (api > 60 ? 15 : api > 40 ? 8 : 0)) * 0.65;
+  const rsio_scores = {
+    "RSIO-R2": Math.round(clamp(rsio_base * 1.0)),
+    "RSIO-R4": Math.round(clamp(rsio_base * 1.0))
+  };
+
+  const all_scores = { ...aio_scores, ...ddio_scores, ...rsio_scores };
+  const confirmed_count = Object.values(all_scores).filter(s => s >= 40).length;
+  const avg_sia_score = Math.round(Object.values(all_scores).reduce((a, b) => a + b, 0) / Object.values(all_scores).length);
+
+  return { flag_scores: all_scores, confirmed_count, avg_sia_score };
+}
+
 // ─── Step 6: Store Processed + Report ─────────────────────────────────────
 async function storeProcessedData(base44, platform, rawDataId, asmVars) {
   const record = await base44.asServiceRole.entities.ASMProcessedData.create({
@@ -266,6 +356,12 @@ Deno.serve(async (req) => {
     // STEP 5: CAS Scoring
     const casScores = computeCASScore(asmVars);
 
+    // STEP 5b: ASM Analysis (run CAS scores through ASM framework)
+    const asmAnalysis = runASMAnalysis(casScores);
+
+    // STEP 5c: SIA Flag Scoring (run through SIA framework using ASM outputs)
+    const siaResults = runSIAScoring(asmAnalysis.api, asmAnalysis.asm_score, asmAnalysis.behaviors);
+
     // STEP 6: Report Generation
     const processedDataId = await storeProcessedData(base44, platform, rawDataId, asmVars);
     const report = await storeReport(base44, platform, rawDataId, processedDataId, casScores, selectedFields);
@@ -277,6 +373,8 @@ Deno.serve(async (req) => {
       report_id: report.id,
       asm_variables: asmVars,
       cas_scores: casScores,
+      asm_analysis: asmAnalysis,
+      sia_results: siaResults,
       platform,
       timestamp: report.timestamp
     });

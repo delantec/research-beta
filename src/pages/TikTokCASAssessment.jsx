@@ -237,14 +237,18 @@ export default function TikTokCASAssessment() {
                       <CheckCircle2 className="w-5 h-5 text-emerald-500 flex-shrink-0" />
                       <p className="text-sm text-emerald-300">Assessment completed successfully</p>
                     </div>
-                    <CASScoreDisplay report={{
-                      ...lastResult.cas_scores,
-                      report_id: lastResult.report_id,
-                      raw_data_id: lastResult.raw_data_id,
-                      timestamp: lastResult.timestamp,
-                      classification: lastResult.cas_scores.classification,
-                      final_cas_score: lastResult.cas_scores.final_cas_score
-                    }} />
+                    <CASScoreDisplay
+                      report={{
+                        ...lastResult.cas_scores,
+                        report_id: lastResult.report_id,
+                        raw_data_id: lastResult.raw_data_id,
+                        timestamp: lastResult.timestamp,
+                        classification: lastResult.cas_scores.classification,
+                        final_cas_score: lastResult.cas_scores.final_cas_score
+                      }}
+                      asmAnalysis={lastResult.asm_analysis}
+                      siaResults={lastResult.sia_results}
+                    />
                   </div>
                 )}
 
