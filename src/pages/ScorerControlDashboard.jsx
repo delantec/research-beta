@@ -142,7 +142,7 @@ export default function ScorerControlDashboard() {
   const isRunEditable = !selectedRun || selectedRun.status === "IDLE" || selectedRun.status === "TERMINATED";
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 p-4 md:p-6">
+    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 p-4 md:p-6">
       <div className="max-w-7xl mx-auto space-y-6">
 
         {/* Header */}
@@ -168,12 +168,12 @@ export default function ScorerControlDashboard() {
 
           {/* LEFT: Run History */}
           <div className="lg:col-span-1">
-            <div className="bg-slate-900/60 border border-slate-700/50 rounded-2xl p-4">
+            <div className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/50 rounded-2xl p-4">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-sm font-bold text-slate-300 flex items-center gap-2">
+                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-300 flex items-center gap-2">
                   <History className="w-4 h-4 text-indigo-400" /> Observation Runs
                 </h2>
-                <Button size="icon" variant="ghost" onClick={() => refetch()} className="h-7 w-7 text-slate-400">
+                <Button size="icon" variant="ghost" onClick={() => refetch()} className="h-7 w-7 text-slate-400 dark:text-slate-400">
                   <RefreshCw className="w-3.5 h-3.5" />
                 </Button>
               </div>
@@ -188,29 +188,29 @@ export default function ScorerControlDashboard() {
 
           {/* RIGHT: Main Panel */}
           <div className="lg:col-span-2">
-            <div className="bg-slate-900/60 border border-slate-700/50 rounded-2xl p-5">
+            <div className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/50 rounded-2xl p-5">
               <Tabs value={tab} onValueChange={setTab}>
-                <TabsList className="bg-slate-800/60 border border-slate-700/50 mb-5">
-                  <TabsTrigger value="new" className="data-[state=active]:bg-indigo-600 data-[state=active]:text-white text-slate-400 text-xs">
+                <TabsList className="bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/50 mb-5">
+                  <TabsTrigger value="new" className="data-[state=active]:bg-indigo-600 data-[state=active]:text-white text-slate-700 dark:text-slate-400 text-xs">
                     New Run
                   </TabsTrigger>
-                  <TabsTrigger value="control" className="data-[state=active]:bg-indigo-600 data-[state=active]:text-white text-slate-400 text-xs" disabled={!selectedRun}>
+                  <TabsTrigger value="control" className="data-[state=active]:bg-indigo-600 data-[state=active]:text-white text-slate-700 dark:text-slate-400 text-xs" disabled={!selectedRun}>
                     Scorer Control
                   </TabsTrigger>
-                  <TabsTrigger value="report" className="data-[state=active]:bg-indigo-600 data-[state=active]:text-white text-slate-400 text-xs" disabled={!selectedRun?.report_data}>
+                  <TabsTrigger value="report" className="data-[state=active]:bg-indigo-600 data-[state=active]:text-white text-slate-700 dark:text-slate-400 text-xs" disabled={!selectedRun?.report_data}>
                     <FileText className="w-3.5 h-3.5 mr-1" /> Evaluation Report
                   </TabsTrigger>
-                  <TabsTrigger value="alerts" className="data-[state=active]:bg-indigo-600 data-[state=active]:text-white text-slate-400 text-xs">
+                  <TabsTrigger value="alerts" className="data-[state=active]:bg-indigo-600 data-[state=active]:text-white text-slate-700 dark:text-slate-400 text-xs">
                     <Bell className="w-3.5 h-3.5 mr-1" /> Alerts
                   </TabsTrigger>
-                  <TabsTrigger value="analytics" className="data-[state=active]:bg-indigo-600 data-[state=active]:text-white text-slate-400 text-xs">
+                  <TabsTrigger value="analytics" className="data-[state=active]:bg-indigo-600 data-[state=active]:text-white text-slate-700 dark:text-slate-400 text-xs">
                     <BarChart2 className="w-3.5 h-3.5 mr-1" /> Analytics
                   </TabsTrigger>
                 </TabsList>
 
                 {/* NEW RUN TAB */}
                 <TabsContent value="new" className="space-y-5">
-                  <h3 className="text-sm font-bold text-slate-300">Configure Observation Run</h3>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-300">Configure Observation Run</h3>
                   <ASMRunForm formData={formData} onChange={setFormData} disabled={false} />
                   <Button
                     onClick={handleCreate}
@@ -226,8 +226,8 @@ export default function ScorerControlDashboard() {
                   {selectedRun ? (
                     <>
                       {/* State machine controls */}
-                      <div className="bg-slate-800/40 rounded-xl p-4 border border-slate-700/50 space-y-4">
-                        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Scorer State Controls</h3>
+                      <div className="bg-slate-100 dark:bg-slate-800/40 rounded-xl p-4 border border-slate-200 dark:border-slate-700/50 space-y-4">
+                        <h3 className="text-xs font-bold text-slate-700 dark:text-slate-400 uppercase tracking-wider">Scorer State Controls</h3>
                         <ScorerStateControls
                           status={selectedRun.status}
                           onStart={handleStart}
@@ -239,8 +239,8 @@ export default function ScorerControlDashboard() {
                       </div>
 
                       {/* Run config (read/edit if IDLE or TERMINATED) */}
-                      <div className="bg-slate-800/40 rounded-xl p-4 border border-slate-700/50 space-y-3">
-                        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Run Configuration</h3>
+                      <div className="bg-slate-100 dark:bg-slate-800/40 rounded-xl p-4 border border-slate-200 dark:border-slate-700/50 space-y-3">
+                        <h3 className="text-xs font-bold text-slate-700 dark:text-slate-400 uppercase tracking-wider">Run Configuration</h3>
                         <ASMRunForm
                           formData={formData}
                           onChange={setFormData}
@@ -250,13 +250,13 @@ export default function ScorerControlDashboard() {
 
                       {/* Live signals if ACTIVE */}
                       {selectedRun.status === "ACTIVE" && selectedRun.collected_signals && (
-                        <div className="bg-emerald-900/20 border border-emerald-500/30 rounded-xl p-4 space-y-3">
-                          <h3 className="text-xs font-bold text-emerald-400 uppercase tracking-wider">Live Ingested Signals</h3>
+                        <div className="bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-500/30 rounded-xl p-4 space-y-3">
+                          <h3 className="text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">Live Ingested Signals</h3>
                           <div className="grid grid-cols-2 gap-2">
                             {Object.entries(JSON.parse(selectedRun.collected_signals)).map(([k, v]) => (
-                              <div key={k} className="bg-slate-800/50 rounded-lg p-2.5">
-                                <div className="text-[10px] text-slate-500 mb-0.5">{k.replace(/_/g, " ")}</div>
-                                <div className="text-slate-200 font-bold text-sm">{typeof v === "number" ? v.toFixed(2) : v}</div>
+                              <div key={k} className="bg-slate-100 dark:bg-slate-800/50 rounded-lg p-2.5">
+                                <div className="text-[10px] text-slate-600 dark:text-slate-500 mb-0.5">{k.replace(/_/g, " ")}</div>
+                                <div className="text-slate-900 dark:text-slate-200 font-bold text-sm">{typeof v === "number" ? v.toFixed(2) : v}</div>
                               </div>
                             ))}
                           </div>
@@ -264,7 +264,7 @@ export default function ScorerControlDashboard() {
                       )}
                     </>
                   ) : (
-                    <div className="text-center text-slate-500 py-12 italic text-sm">
+                    <div className="text-center text-slate-600 dark:text-slate-500 py-12 italic text-sm">
                       Select a run from the history panel or create a new one.
                     </div>
                   )}
@@ -282,7 +282,7 @@ export default function ScorerControlDashboard() {
                       loading={loading}
                     />
                   ) : (
-                    <div className="text-center text-slate-500 py-12 italic text-sm">
+                    <div className="text-center text-slate-600 dark:text-slate-500 py-12 italic text-sm">
                       No report yet. Terminate a run to generate the ASM Evaluation Report.
                     </div>
                   )}
