@@ -87,7 +87,7 @@ export default function CASScoreDisplay({ report, asmAnalysis, siaResults }) {
         <div className="flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">TikTok Assessment Report</p>
-            <p className="text-xs text-slate-500">{new Date(report.timestamp).toLocaleString()}</p>
+            <p className="text-xs text-slate-500">{new Date(report.timestamp).toLocaleString('en-US', { timeZone: 'America/New_York' })}</p>
           </div>
           <div className="text-right">
             <div className={`text-4xl font-black ${scoreTextColor(finalScore)}`}>{finalScore?.toFixed(1)}</div>
