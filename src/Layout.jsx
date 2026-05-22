@@ -28,19 +28,27 @@ export default function Layout({ children, currentPageName }) {
   const [user, setUser] = useState(null);
   const [dark, setDark] = useState(() => {
     const saved = localStorage.getItem("cas-theme");
-    if (saved) return saved === "dark";
-    return true;
+    return saved ? saved === "dark" : true;
   });
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  // Apply on mount immediately
   useEffect(() => {
-    if (dark) {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
-    localStorage.setItem("cas-theme", dark ? "dark" : "light");
-  }, [dark]);
+    const isDark = (() => {
+      const saved = localStorage.getItem("cas-theme");
+      return saved ? saved === "dark" : true;
+    })();
+    document.documentElement.classList.toggle("dark", isDark);
+  }, []);
+
+  const toggleTheme = () => {
+    setDark((prev) => {
+      const next = !prev;
+      document.documentElement.classList.toggle("dark", next);
+      localStorage.setItem("cas-theme", next ? "dark" : "light");
+      return next;
+    });
+  };
 
   useEffect(() => {
     base44.auth.me().then(setUser).catch(console.error);
@@ -79,7 +87,7 @@ export default function Layout({ children, currentPageName }) {
 
       <div className="border-t border-slate-800 p-4 space-y-3">
         <button
-          onClick={() => setDark((d) => !d)}
+          onClick={toggleTheme}
           className="w-full text-xs text-slate-400 py-2 px-3 rounded hover:bg-slate-800/50 transition-colors text-left flex items-center gap-2"
         >
           {dark ? <Sun className="w-4 h-4 text-yellow-400" /> : <Moon className="w-4 h-4 text-indigo-400" />}

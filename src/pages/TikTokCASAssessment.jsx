@@ -114,9 +114,14 @@ export default function TikTokCASAssessment() {
         </nav>
 
         <div className="border-t border-slate-800 pt-4 space-y-3">
-          <button className="w-full text-xs text-slate-400 py-2 px-3 rounded hover:bg-slate-800/50 transition-colors text-left flex items-center gap-2">
+          <button
+            onClick={() => {
+              const isDark = document.documentElement.classList.toggle("dark");
+              localStorage.setItem("cas-theme", isDark ? "dark" : "light");
+            }}
+            className="w-full text-xs text-slate-400 py-2 px-3 rounded hover:bg-slate-800/50 transition-colors text-left flex items-center gap-2">
             <span>💡</span>
-            <span>Light Mode</span>
+            <span>Toggle Theme</span>
           </button>
           <div className="flex items-center gap-3 p-3 bg-slate-800/30 rounded-lg border border-slate-700">
             <div className="w-7 h-7 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex-shrink-0" />
