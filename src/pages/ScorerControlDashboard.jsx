@@ -142,7 +142,7 @@ export default function ScorerControlDashboard() {
   const isRunEditable = !selectedRun || selectedRun.status === "IDLE" || selectedRun.status === "TERMINATED";
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 p-4 md:p-6">
+    <div className="min-h-screen p-4 md:p-6">
       <div className="max-w-7xl mx-auto space-y-6">
 
         {/* Header */}

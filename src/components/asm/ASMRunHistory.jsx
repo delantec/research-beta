@@ -35,21 +35,21 @@ export default function ASMRunHistory({ runs, selectedRunId, onSelect, onDelete 
           onClick={() => onSelect(run)}
           className={`rounded-xl p-3 border cursor-pointer transition-all duration-150 ${
             selectedRunId === run.id
-              ? "border-indigo-500/60 bg-indigo-900/20"
-              : "border-slate-700/50 bg-slate-800/30 hover:bg-slate-800/60"
+              ? "border-indigo-500/60 bg-indigo-50 dark:bg-indigo-900/20"
+              : "border-slate-200 dark:border-slate-700/50 bg-white dark:bg-slate-800/30 hover:bg-slate-50 dark:hover:bg-slate-800/60"
           }`}
         >
           <div className="flex items-start justify-between gap-2">
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-sm font-semibold text-slate-200 truncate">{run.target_identifier}</span>
+                <span className="text-sm font-semibold text-slate-900 dark:text-slate-200 truncate">{run.target_identifier}</span>
                 <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${STATUS_STYLES[run.status]}`}>
                   {run.status}
                 </span>
               </div>
-              <div className="text-xs text-slate-500 mt-0.5 truncate">{run.target_type}</div>
+              <div className="text-xs text-slate-600 dark:text-slate-500 mt-0.5 truncate">{run.target_type}</div>
               <div className="flex items-center gap-3 mt-1.5 flex-wrap">
-                <span className="text-[10px] text-slate-500 font-mono">{run.run_identifier}</span>
+                <span className="text-[10px] text-slate-600 dark:text-slate-500 font-mono">{run.run_identifier}</span>
                 {run.report_status && run.report_status !== "not_generated" && (
                   <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${REPORT_STYLES[run.report_status]}`}>
                     {run.report_status.replace("_", " ")}
