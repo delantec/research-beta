@@ -285,9 +285,19 @@ export default function TikTokCASAssessment() {
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    <div className="flex items-center gap-3 p-4 bg-emerald-900/20 border border-emerald-700/50 rounded-lg">
-                      <CheckCircle2 className="w-5 h-5 text-emerald-500 flex-shrink-0" />
-                      <p className="text-sm text-emerald-300">Assessment completed successfully</p>
+                    <div className="flex items-center justify-between p-4 bg-emerald-900/20 border border-emerald-700/50 rounded-lg">
+                      <div className="flex items-center gap-3">
+                        <CheckCircle2 className="w-5 h-5 text-emerald-500 flex-shrink-0" />
+                        <p className="text-sm text-emerald-300">Assessment completed successfully</p>
+                      </div>
+                      <Button
+                        onClick={handleExportPDF}
+                        disabled={exporting}
+                        className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2"
+                      >
+                        {exporting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                        {exporting ? "Exporting..." : "Export PDF"}
+                      </Button>
                     </div>
                     <CASScoreDisplay
                       report={{
