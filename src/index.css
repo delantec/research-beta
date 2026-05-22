@@ -157,70 +157,43 @@ button:focus-visible {
   }
 }
 
-/* Global light mode overrides — force all hardcoded dark slate backgrounds to flip */
-:root:not(.dark) {
-  --page-bg: #f8fafc;
-  --sidebar-bg: #f1f5f9;
-  --sidebar-border: #e2e8f0;
-  --card-bg: #ffffff;
-  --card-border: #e2e8f0;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #94a3b8;
-  --input-bg: #f8fafc;
-  --hover-bg: rgba(0,0,0,0.05);
-}
+/* =====================================================
+   THEME SYSTEM — light is default, dark requires .dark
+   ===================================================== */
 
-:root.dark {
-  --page-bg: #020617;
-  --sidebar-bg: #0f172a;
-  --sidebar-border: #1e293b;
-  --card-bg: #0f172a;
-  --card-border: #1e293b;
-  --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-  --input-bg: #1e293b;
-  --hover-bg: rgba(255,255,255,0.05);
-}
+/* Light mode slate overrides (default — no .dark class) */
+:root:not(.dark) .bg-slate-950 { background-color: #f8fafc !important; }
+:root:not(.dark) .bg-slate-900 { background-color: #f1f5f9 !important; }
+:root:not(.dark) .bg-slate-800 { background-color: #e2e8f0 !important; }
+:root:not(.dark) .bg-slate-700 { background-color: #cbd5e1 !important; }
+:root:not(.dark) .bg-slate-600 { background-color: #94a3b8 !important; }
 
-/* Apply to the entire app shell */
-#root {
-  background-color: var(--page-bg);
-  color: var(--text-primary);
-  min-height: 100vh;
-  transition: background-color 0.2s, color 0.2s;
-}
+/* Opacity variants */
+:root:not(.dark) .bg-slate-900\/70 { background-color: rgba(241,245,249,0.9) !important; }
+:root:not(.dark) .bg-slate-900\/50 { background-color: rgba(241,245,249,0.7) !important; }
+:root:not(.dark) .bg-slate-900\/40 { background-color: rgba(241,245,249,0.6) !important; }
+:root:not(.dark) .bg-slate-900\/30 { background-color: rgba(241,245,249,0.5) !important; }
+:root:not(.dark) .bg-slate-800\/40 { background-color: rgba(226,232,240,0.6) !important; }
+:root:not(.dark) .bg-slate-800\/50 { background-color: rgba(226,232,240,0.7) !important; }
+:root:not(.dark) .bg-slate-800\/60 { background-color: rgba(226,232,240,0.8) !important; }
+:root:not(.dark) .bg-slate-800\/30 { background-color: rgba(226,232,240,0.5) !important; }
 
-/* Sidebar */
-:root:not(.dark) .cas-sidebar {
-  background-color: var(--sidebar-bg) !important;
-  border-color: var(--sidebar-border) !important;
-}
+/* Text overrides */
+:root:not(.dark) .text-slate-100 { color: #0f172a !important; }
+:root:not(.dark) .text-slate-200 { color: #1e293b !important; }
+:root:not(.dark) .text-slate-300 { color: #334155 !important; }
+:root:not(.dark) .text-slate-400 { color: #475569 !important; }
+:root:not(.dark) .text-slate-500 { color: #64748b !important; }
 
-/* Override hardcoded Tailwind dark slate bg classes in light mode */
-:root:not(.dark) [class*="bg-slate-950"],
-:root:not(.dark) [class*="bg-slate-900"] {
-  background-color: var(--page-bg) !important;
-}
-:root:not(.dark) [class*="bg-slate-800"] {
-  background-color: #e2e8f0 !important;
-}
-:root:not(.dark) [class*="bg-slate-700"] {
-  background-color: #cbd5e1 !important;
-}
-:root:not(.dark) [class*="text-slate-100"],
-:root:not(.dark) [class*="text-slate-200"] {
+/* Border overrides */
+:root:not(.dark) .border-slate-800 { border-color: #cbd5e1 !important; }
+:root:not(.dark) .border-slate-700 { border-color: #e2e8f0 !important; }
+
+/* Body / root background */
+:root:not(.dark) body,
+:root:not(.dark) #root {
+  background-color: #f8fafc !important;
   color: #0f172a !important;
 }
-:root:not(.dark) [class*="text-slate-300"],
-:root:not(.dark) [class*="text-slate-400"] {
-  color: #475569 !important;
-}
-:root:not(.dark) [class*="text-slate-500"] {
-  color: #64748b !important;
-}
-:root:not(.dark) [class*="border-slate-800"],
-:root:not(.dark) [class*="border-slate-700"] {
-  border-color: #e2e8f0 !important;
-}
+
+#root { min-height: 100vh; transition: background-color 0.2s, color 0.2s; }

@@ -11,9 +11,11 @@ import CASScoreDisplay from "@/components/tiktok/CASScoreDisplay";
 
 export default function TikTokCASAssessment() {
   const [user, setUser] = useState(null);
-  const [themeLabel, setThemeLabel] = useState(() =>
-    document.documentElement.classList.contains("dark") ? "Light Mode" : "Dark Mode"
-  );
+  const [themeLabel, setThemeLabel] = useState(() => {
+    const saved = localStorage.getItem("cas-theme");
+    const isDark = saved ? saved === "dark" : false;
+    return isDark ? "Light Mode" : "Dark Mode";
+  });
   useEffect(() => {
     base44.auth.me().then(setUser).catch(console.error);
   }, []);

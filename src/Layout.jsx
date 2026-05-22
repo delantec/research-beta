@@ -28,7 +28,7 @@ export default function Layout({ children, currentPageName }) {
   const [user, setUser] = useState(null);
   const [dark, setDark] = useState(() => {
     const saved = localStorage.getItem("cas-theme");
-    return saved ? saved === "dark" : true;
+    return saved ? saved === "dark" : false;
   });
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -36,7 +36,7 @@ export default function Layout({ children, currentPageName }) {
   useEffect(() => {
     const isDark = (() => {
       const saved = localStorage.getItem("cas-theme");
-      return saved ? saved === "dark" : true;
+      return saved ? saved === "dark" : false;
     })();
     document.documentElement.classList.toggle("dark", isDark);
   }, []);
