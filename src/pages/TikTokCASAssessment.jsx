@@ -2,9 +2,8 @@ import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-  Play, RefreshCw, AlertCircle, CheckCircle2, ChevronDown, ChevronUp, Eye, Zap, FileText, Eye as EyeIcon
+  Play, RefreshCw, AlertCircle, CheckCircle2, ChevronDown, ChevronUp, Eye as EyeIcon, Download, FileText
 } from "lucide-react";
 import FieldSelector from "@/components/tiktok/FieldSelector";
 import CASScoreDisplay from "@/components/tiktok/CASScoreDisplay";
@@ -20,6 +19,9 @@ export default function TikTokCASAssessment() {
   const [error, setError] = useState(null);
   const [expandedStep, setExpandedStep] = useState(1);
   const [reviewQueueExpanded, setReviewQueueExpanded] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  // currentStep: 1=setup, 2=running, 3=results, 4=exported
+  const currentStep = lastResult ? 3 : running ? 2 : 1;
 
   const { data: reports = [], refetch: refetchReports } = useQuery({
     queryKey: ["cas_reports"],
@@ -41,6 +43,36 @@ export default function TikTokCASAssessment() {
       setError(err?.response?.data?.error || err.message || "Assessment failed");
     } finally {
       setRunning(false);
+    }
+  };
+
+  const handleExportPDF = async () => {
+    if (!lastResult) return;
+    setExporting(true);
+    try {
+      const res = await base44.functions.invoke("exportTikTokPDF", {
+        report: {
+          ...lastResult.cas_scores,
+          report_id: lastResult.report_id,
+          raw_data_id: lastResult.raw_data_id,
+          timestamp: lastResult.timestamp,
+        },
+        asmAnalysis: lastResult.asm_analysis,
+        siaResults: lastResult.sia_results,
+        narrative: lastResult.narrative
+      });
+      // res.data is arraybuffer via axios — create blob and download
+      const blob = new Blob([res.data], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `TikTok_CAS_Assessment_${Date.now()}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Export failed:', err);
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -95,28 +127,35 @@ export default function TikTokCASAssessment() {
         {/* Progress Indicator */}
         <div className="border-b border-slate-800 px-8 py-6 bg-slate-900/30">
           <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-4">Progress Indicator</p>
-          <div className="flex items-center justify-between gap-8">
+          <div className="flex items-center justify-between gap-4">
             {[
-              { num: 1, emoji: "🎨", label: "Assessment Setup", sub: "(Current state)" },
-              { num: 2, emoji: "⚙️", label: "Pipeline Execution", sub: "" },
-              { num: 3, emoji: "✓", label: "Review Results", sub: "" },
-              { num: 4, emoji: "📄", label: "Reports", sub: "(optional)" }
-            ].map((step, idx) => (
-              <div key={step.num} className="flex items-center flex-1">
-                <div className="flex flex-col items-center gap-2 relative z-10">
-                  <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg border-2 ${step.num === 1 ? "bg-indigo-600 border-indigo-600 text-white" : "bg-slate-800 border-slate-700 text-slate-400"}`}>
-                    {step.emoji}
+              { num: 1, emoji: "🎨", label: "Assessment Setup" },
+              { num: 2, emoji: "⚙️", label: "Pipeline Execution" },
+              { num: 3, emoji: "✓", label: "Review Results" },
+              { num: 4, emoji: "📄", label: "Export Report" }
+            ].map((step, idx) => {
+              const isActive = currentStep === step.num;
+              const isDone = currentStep > step.num;
+              return (
+                <div key={step.num} className="flex items-center flex-1">
+                  <div className="flex flex-col items-center gap-2 relative z-10">
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-base border-2 transition-all duration-300
+                      ${isDone ? "bg-emerald-600 border-emerald-600 text-white"
+                        : isActive ? "bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-500/40"
+                        : "bg-slate-800 border-slate-700 text-slate-500"}`}>
+                      {isDone ? "✓" : step.emoji}
+                    </div>
+                    <div className="text-center whitespace-nowrap">
+                      <p className={`text-xs font-semibold ${isActive ? "text-indigo-300" : isDone ? "text-emerald-400" : "text-slate-500"}`}>{step.label}</p>
+                      {isActive && <p className="text-xs text-slate-500">{running ? "In progress..." : "Current step"}</p>}
+                    </div>
                   </div>
-                  <div className="text-center whitespace-nowrap">
-                    <p className="text-xs font-semibold text-slate-100">{step.label}</p>
-                    {step.sub && <p className="text-xs text-slate-500">{step.sub}</p>}
-                  </div>
+                  {idx < 3 && (
+                    <div className={`h-0.5 flex-1 mx-3 transition-all duration-500 ${isDone ? "bg-emerald-600" : isActive ? "bg-indigo-600" : "bg-slate-800"}`} />
+                  )}
                 </div>
-                {idx < 3 && (
-                  <div className={`h-0.5 flex-1 mx-4 ${step.num === 1 ? "bg-indigo-600" : "bg-slate-800"}`} />
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
@@ -129,14 +168,27 @@ export default function TikTokCASAssessment() {
             </div>
             <p className="text-sm text-slate-400 ml-11">Data-driven CAS scoring powered by live TikTok API inputs</p>
           </div>
-          <Button
-            onClick={handleRunAssessment}
-            disabled={running || selectedFields.length === 0}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2 flex-shrink-0"
-          >
-            {running ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
-            {running ? "Running..." : "Run CAS Assessment"}
-          </Button>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            {lastResult && (
+              <Button
+                onClick={handleExportPDF}
+                disabled={exporting}
+                variant="outline"
+                className="border-slate-600 text-slate-200 hover:bg-slate-800 gap-2"
+              >
+                {exporting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                {exporting ? "Exporting..." : "Export PDF"}
+              </Button>
+            )}
+            <Button
+              onClick={handleRunAssessment}
+              disabled={running || selectedFields.length === 0}
+              className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2"
+            >
+              {running ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
+              {running ? "Running..." : "Run CAS Assessment"}
+            </Button>
+          </div>
         </div>
 
         {/* Accordion Steps */}
@@ -249,6 +301,15 @@ export default function TikTokCASAssessment() {
                       asmAnalysis={lastResult.asm_analysis}
                       siaResults={lastResult.sia_results}
                     />
+                    {lastResult.narrative && (
+                      <div className="rounded-xl border border-slate-700 bg-slate-900/40 p-5 space-y-3">
+                        <div className="flex items-center gap-2">
+                          <FileText className="w-4 h-4 text-amber-400" />
+                          <p className="text-sm font-semibold text-slate-100">Assessment Narrative</p>
+                        </div>
+                        <p className="text-sm text-slate-300 leading-relaxed whitespace-pre-line">{lastResult.narrative}</p>
+                      </div>
+                    )}
                   </div>
                 )}
 

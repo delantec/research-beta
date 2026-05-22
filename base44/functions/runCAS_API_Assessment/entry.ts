@@ -366,6 +366,43 @@ Deno.serve(async (req) => {
     const processedDataId = await storeProcessedData(base44, platform, rawDataId, asmVars);
     const report = await storeReport(base44, platform, rawDataId, processedDataId, casScores, selectedFields);
 
+    // STEP 7: Generate AI Narrative
+    let narrative = null;
+    try {
+      const narrativePrompt = `You are a CAS (Cognitive Attentional Standard) analyst. Write a detailed, professional 3-4 paragraph narrative explaining the following TikTok assessment results. Include what the scores mean, key risk areas, and a summary conclusion.
+
+Platform: TikTok
+Final CAS Score: ${casScores.final_cas_score}/10 (${casScores.classification})
+
+ASM Variable Scores (0-10 scale):
+- Content Frequency: ${casScores.content_frequency_score}
+- Session Depth: ${casScores.session_depth_score}
+- Engagement Loop Intensity: ${casScores.engagement_loop_intensity_score}
+- Recommendation Speed: ${casScores.recommendation_speed_score}
+- Notification Pressure: ${casScores.notification_pressure_score}
+- Interaction Friction: ${casScores.interaction_friction_score}
+
+ASM Analysis:
+- Attention Pressure Index: ${asmAnalysis.api}/100
+- ASM Score: ${asmAnalysis.asm_score}/100
+- ASM Determination: ${asmAnalysis.asm_determination}
+- Recovery Score: ${asmAnalysis.recovery_score}/10
+- Active Behaviors: ${asmAnalysis.behaviors.join(', ') || 'None'}
+
+SIA Flag Results:
+- Confirmed Flags: ${siaResults.confirmed_count}
+- Average SIA Score: ${siaResults.avg_sia_score}/100
+- Flag Breakdown: ${Object.entries(siaResults.flag_scores).map(([k,v]) => `${k}=${v}`).join(', ')}
+
+Write the narrative in plain prose (no bullet points, no headers). Be specific about the numbers and their implications for user attention and platform safety.`;
+
+      const narrativeRes = await base44.asServiceRole.integrations.Core.InvokeLLM({ prompt: narrativePrompt });
+      narrative = narrativeRes;
+    } catch (e) {
+      console.error('Narrative generation failed:', e.message);
+      narrative = null;
+    }
+
     return Response.json({
       success: true,
       raw_data_id: rawDataId,
@@ -375,6 +412,7 @@ Deno.serve(async (req) => {
       cas_scores: casScores,
       asm_analysis: asmAnalysis,
       sia_results: siaResults,
+      narrative,
       platform,
       timestamp: report.timestamp
     });
