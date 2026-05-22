@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
   Play, RefreshCw, AlertCircle, CheckCircle2, ChevronDown, ChevronUp, Eye as EyeIcon, Download, FileText
@@ -83,25 +84,25 @@ export default function TikTokCASAssessment() {
         <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-4">Navigation</p>
         <nav className="space-y-1 flex-1 text-sm">
           {[
-            { icon: "📊", label: "Dashboard" },
-            { icon: "➕", label: "New Assessment" },
-            { icon: "📋", label: "Assessments" },
-            { icon: "👥", label: "User Management" },
-            { icon: "📜", label: "Audit Log" },
-            { icon: "🌐", label: "Social Pressure" },
-            { icon: "🛡️", label: "Scorer Control" },
-            { icon: "📥", label: "Export Center" },
-            { icon: "🔍", label: "Algorithm Detection..." },
-            { icon: "📊", label: "SIA Dashboard" },
-            { icon: "✅", label: "Approval Queue" },
-            { icon: "🔄", label: "My Assessor Queue" }
-          ].map((item, idx) => (
-            <div key={idx} className="text-xs text-slate-400 py-2 px-3 rounded hover:bg-slate-800/50 cursor-pointer transition-colors flex items-center gap-2">
+            { icon: "📊", label: "Dashboard", url: "/cas-dashboard" },
+            { icon: "➕", label: "New Assessment", url: "/new-assessment" },
+            { icon: "📋", label: "Assessments", url: "/assessments" },
+            { icon: "👥", label: "User Management", url: "/user-management" },
+            { icon: "📜", label: "Audit Log", url: "/audit-log" },
+            { icon: "🌐", label: "Social Pressure", url: "/social-pressure" },
+            { icon: "🛡️", label: "Scorer Control", url: "/scorer-control" },
+            { icon: "📥", label: "Export Center", url: "/export" },
+            { icon: "🔍", label: "Algorithm Detection", url: "/algorithm-detection" },
+            { icon: "📊", label: "SIA Dashboard", url: "/sia-dashboard" },
+            { icon: "✅", label: "Approval Queue", url: "/approval-queue" },
+            { icon: "🔄", label: "My Assessor Queue", url: "/assessor-queue" }
+          ].map((item) => (
+            <Link key={item.url} to={item.url} className="text-xs text-slate-400 py-2 px-3 rounded hover:bg-slate-800/50 transition-colors flex items-center gap-2">
               <span>{item.icon}</span>
               <span>{item.label}</span>
-            </div>
+            </Link>
           ))}
-          <div className="text-xs text-indigo-300 py-2 px-3 rounded bg-indigo-900/40 cursor-pointer transition-colors font-semibold border border-indigo-600/40 flex items-center gap-2 mt-2">
+          <div className="text-xs text-indigo-300 py-2 px-3 rounded bg-indigo-900/40 font-semibold border border-indigo-600/40 flex items-center gap-2 mt-2">
             <span>🎬</span>
             <span>TikTok CAS</span>
           </div>
