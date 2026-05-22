@@ -88,7 +88,7 @@ async function fetchTikTokData(keys, selectedFields) {
   ].includes(f) || ['like_count','comment_count','share_count','save_count','view_count'].includes(f));
 
   // Use TikTok Research API - video query endpoint
-  const apiFields = ['id', 'video_description', 'duration', 'create_time', 'like_count', 'comment_count', 'share_count', 'view_count'];
+  const apiFields = ['id', 'video_description', 'create_time', 'like_count', 'comment_count', 'share_count', 'view_count'];
 
   const queryBody = {
     query: {
@@ -98,11 +98,13 @@ async function fetchTikTokData(keys, selectedFields) {
     },
     start_date: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0].replace(/-/g, ''),
     end_date: new Date().toISOString().split('T')[0].replace(/-/g, ''),
-    max_count: 20,
-    fields: apiFields.join(',')
+    max_count: 20
   };
 
-  const dataRes = await fetch('https://open.tiktokapis.com/v2/research/video/query/', {
+  const url = new URL('https://open.tiktokapis.com/v2/research/video/query/');
+  url.searchParams.append('fields', apiFields.join(','));
+
+  const dataRes = await fetch(url.toString(), {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${accessToken}`,
