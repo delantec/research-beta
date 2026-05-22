@@ -25,6 +25,7 @@ import AlgorithmDetection from './pages/AlgorithmDetection';
 import SIADashboard from './pages/SIADashboard';
 import ApprovalQueue from './pages/ApprovalQueue';
 import AssessorQueue from './pages/AssessorQueue';
+import TikTokCASAssessment from './pages/TikTokCASAssessment';
 
 const { Pages, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -73,6 +74,7 @@ const AuthenticatedApp = () => {
       <Route path="/sia-dashboard" element={<LayoutWrapper currentPageName="SIADashboard"><SIADashboard /></LayoutWrapper>} />
       <Route path="/approval-queue" element={<LayoutWrapper currentPageName="ApprovalQueue"><ApprovalQueue /></LayoutWrapper>} />
       <Route path="/assessor-queue" element={<LayoutWrapper currentPageName="AssessorQueue"><AssessorQueue /></LayoutWrapper>} />
+      <Route path="/tiktok-cas" element={<LayoutWrapper currentPageName="TikTokCASAssessment"><TikTokCASAssessment /></LayoutWrapper>} />
 
       {/* Legacy pages from pagesConfig */}
       {Object.entries(Pages).map(([path, Page]) => (

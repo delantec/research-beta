@@ -1,0 +1,47 @@
+{
+  "name": "ASMProcessedData",
+  "type": "object",
+  "properties": {
+    "raw_data_id": {
+      "type": "string",
+      "description": "Reference ID to the RawPlatformData record"
+    },
+    "platform": {
+      "type": "string",
+      "description": "Platform name"
+    },
+    "timestamp": {
+      "type": "string",
+      "description": "ISO timestamp of processing"
+    },
+    "content_frequency": {
+      "type": "number",
+      "description": "Raw content frequency value derived from API data"
+    },
+    "session_depth": {
+      "type": "number",
+      "description": "Raw session depth value derived from API data"
+    },
+    "engagement_loop_intensity": {
+      "type": "number",
+      "description": "Raw engagement loop intensity derived from API data"
+    },
+    "recommendation_speed": {
+      "type": "number",
+      "description": "Raw recommendation speed derived from API data"
+    },
+    "notification_pressure": {
+      "type": "number",
+      "description": "Raw notification pressure derived from API data"
+    },
+    "interaction_friction": {
+      "type": "number",
+      "description": "Raw interaction friction derived from API data"
+    }
+  },
+  "required": [
+    "raw_data_id",
+    "platform",
+    "timestamp"
+  ]
+}
