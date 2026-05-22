@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Sun, Moon, LogOut, User } from "lucide-react";
+import { Sun, Moon, LogOut } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import RoleBadge from "@/components/cas/RoleBadge";
 import ObserverBanner from "@/components/cas/ObserverBanner";
@@ -8,19 +8,19 @@ import { isObserverUser } from "@/lib/roles";
 import CassieChat from "@/components/cassie/CassieChat";
 
 const navItems = [
-  { label: "Dashboard", url: "/cas-dashboard" },
-  { label: "New Assessment", url: "/new-assessment" },
-  { label: "Assessments", url: "/assessments" },
-  { label: "User Management", url: "/user-management" },
-  { label: "Audit Log", url: "/audit-log" },
-  { label: "Social Pressure", url: "/social-pressure" },
-  { label: "Scorer Control", url: "/scorer-control" },
-  { label: "Export Center", url: "/export" },
-  { label: "Algorithm Detection", url: "/algorithm-detection" },
-  { label: "SIA Dashboard", url: "/sia-dashboard" },
-  { label: "Approval Queue", url: "/approval-queue" },
-  { label: "My Assessor Queue", url: "/assessor-queue" },
-  { label: "TikTok Assessment", url: "/tiktok-cas" },
+  { icon: "📊", label: "Dashboard", url: "/cas-dashboard" },
+  { icon: "➕", label: "New Assessment", url: "/new-assessment" },
+  { icon: "📋", label: "Assessments", url: "/assessments" },
+  { icon: "👥", label: "User Management", url: "/user-management" },
+  { icon: "📜", label: "Audit Log", url: "/audit-log" },
+  { icon: "🌐", label: "Social Pressure", url: "/social-pressure" },
+  { icon: "🛡️", label: "Scorer Control", url: "/scorer-control" },
+  { icon: "📥", label: "Export Center", url: "/export" },
+  { icon: "🔍", label: "Algorithm Detection", url: "/algorithm-detection" },
+  { icon: "📊", label: "SIA Dashboard", url: "/sia-dashboard" },
+  { icon: "✅", label: "Approval Queue", url: "/approval-queue" },
+  { icon: "🔄", label: "My Assessor Queue", url: "/assessor-queue" },
+  { icon: "🎬", label: "TikTok CAS", url: "/tiktok-cas" },
 ];
 
 export default function Layout({ children, currentPageName }) {
@@ -47,12 +47,11 @@ export default function Layout({ children, currentPageName }) {
 
   const isActive = (url) => location.pathname === url;
 
-  const Sidebar = () => (
+  const SidebarContent = () => (
     <div className="w-64 flex-shrink-0 bg-slate-900 border-r border-slate-800 flex flex-col h-full overflow-y-auto">
-      {/* Nav links */}
       <nav className="flex-1 p-6">
         <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-4">Navigation</p>
-        <div className="space-y-1 text-sm">
+        <div className="space-y-1">
           {navItems.map((item) => {
             const active = isActive(item.url);
             return (
@@ -60,20 +59,20 @@ export default function Layout({ children, currentPageName }) {
                 key={item.url}
                 to={item.url}
                 onClick={() => setMobileOpen(false)}
-                className={`block text-xs py-2 px-3 rounded transition-colors ${
+                className={`flex items-center gap-2 text-xs py-2 px-3 rounded transition-colors ${
                   active
                     ? "text-indigo-300 bg-indigo-900/40 font-semibold border border-indigo-600/40"
                     : "text-slate-400 hover:bg-slate-800/50 hover:text-slate-100"
                 }`}
               >
-                {item.label}
+                <span>{item.icon}</span>
+                <span>{item.label}</span>
               </Link>
             );
           })}
         </div>
       </nav>
 
-      {/* Footer */}
       <div className="border-t border-slate-800 p-4 space-y-3">
         <button
           onClick={() => setDark((d) => !d)}
@@ -107,7 +106,7 @@ export default function Layout({ children, currentPageName }) {
     <div className="min-h-screen flex w-full bg-slate-950 text-slate-100">
       {/* Desktop sidebar */}
       <div className="hidden md:flex md:flex-col md:fixed md:inset-y-0 md:w-64 z-30">
-        <Sidebar />
+        <SidebarContent />
       </div>
 
       {/* Mobile overlay */}
@@ -115,14 +114,13 @@ export default function Layout({ children, currentPageName }) {
         <div className="fixed inset-0 z-40 flex md:hidden">
           <div className="fixed inset-0 bg-black/60" onClick={() => setMobileOpen(false)} />
           <div className="relative flex flex-col w-64 h-full z-50">
-            <Sidebar />
+            <SidebarContent />
           </div>
         </div>
       )}
 
       {/* Main content */}
       <div className="flex-1 flex flex-col md:pl-64 min-h-screen">
-        {/* Mobile header */}
         <header className="md:hidden bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center gap-3">
           <button
             onClick={() => setMobileOpen(true)}
