@@ -3,9 +3,8 @@ import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  Play, Database, FileBarChart2, RefreshCw, AlertCircle, CheckCircle2
+  Play, RefreshCw, AlertCircle, CheckCircle2, ChevronDown, ChevronUp, Eye, Zap, FileText, Eye as EyeIcon
 } from "lucide-react";
 import FieldSelector from "@/components/tiktok/FieldSelector";
 import CASScoreDisplay from "@/components/tiktok/CASScoreDisplay";
@@ -19,20 +18,12 @@ export default function TikTokCASAssessment() {
   const [running, setRunning] = useState(false);
   const [lastResult, setLastResult] = useState(null);
   const [error, setError] = useState(null);
+  const [expandedStep, setExpandedStep] = useState(1);
+  const [reviewQueueExpanded, setReviewQueueExpanded] = useState(false);
 
   const { data: reports = [], refetch: refetchReports } = useQuery({
     queryKey: ["cas_reports"],
     queryFn: () => base44.entities.CASReport.list("-created_date", 20)
-  });
-
-  const { data: rawRecords = [] } = useQuery({
-    queryKey: ["raw_platform_data"],
-    queryFn: () => base44.entities.RawPlatformData.list("-created_date", 10)
-  });
-
-  const { data: processedRecords = [] } = useQuery({
-    queryKey: ["asm_processed_data"],
-    queryFn: () => base44.entities.ASMProcessedData.list("-created_date", 10)
   });
 
   const handleRunAssessment = async () => {
@@ -44,6 +35,7 @@ export default function TikTokCASAssessment() {
         selectedFields
       });
       setLastResult(res.data);
+      setExpandedStep(3);
       refetchReports();
     } catch (err) {
       setError(err?.response?.data?.error || err.message || "Assessment failed");
@@ -53,181 +45,236 @@ export default function TikTokCASAssessment() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 p-6 md:p-8">
-      <div className="max-w-6xl mx-auto space-y-6">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex">
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col overflow-hidden">
+        {/* Progress Indicator */}
+        <div className="border-b border-slate-800 px-8 py-6 bg-slate-900/30">
+          <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-4">Progress Indicator</p>
+          <div className="flex items-center justify-between gap-8">
+            {[
+              { num: 1, emoji: "🎨", label: "Assessment Setup", sub: "(Current state)" },
+              { num: 2, emoji: "⚙️", label: "Pipeline Execution", sub: "" },
+              { num: 3, emoji: "✓", label: "Review Results", sub: "" },
+              { num: 4, emoji: "📄", label: "Reports", sub: "(optional)" }
+            ].map((step, idx) => (
+              <div key={step.num} className="flex items-center flex-1">
+                <div className="flex flex-col items-center gap-2 relative z-10">
+                  <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg border-2 ${step.num === 1 ? "bg-indigo-600 border-indigo-600 text-white" : "bg-slate-800 border-slate-700 text-slate-400"}`}>
+                    {step.emoji}
+                  </div>
+                  <div className="text-center whitespace-nowrap">
+                    <p className="text-xs font-semibold text-slate-100">{step.label}</p>
+                    {step.sub && <p className="text-xs text-slate-500">{step.sub}</p>}
+                  </div>
+                </div>
+                {idx < 3 && (
+                  <div className={`h-0.5 flex-1 mx-4 ${step.num === 1 ? "bg-indigo-600" : "bg-slate-800"}`} />
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
 
-        {/* Header */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        {/* Header + Controls */}
+        <div className="border-b border-slate-800 px-8 py-5 flex items-center justify-between bg-slate-900/50">
           <div>
             <div className="flex items-center gap-3 mb-1">
-              <div className="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
-                <span className="text-white text-xs font-black">TK</span>
-              </div>
-              <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">TikTok CAS Assessment</h1>
+              <div className="w-8 h-8 bg-white text-slate-950 rounded-lg flex items-center justify-center font-black text-xs">TK</div>
+              <h1 className="text-xl font-bold">TikTok CAS Assessment</h1>
             </div>
-            <p className="text-sm text-slate-500 dark:text-slate-400">Data-driven CAS scoring powered by live TikTok API inputs</p>
+            <p className="text-sm text-slate-400 ml-11">Data-driven CAS scoring powered by live TikTok API inputs</p>
           </div>
           <Button
             onClick={handleRunAssessment}
             disabled={running || selectedFields.length === 0}
-            className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-lg gap-2"
+            className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2 flex-shrink-0"
           >
             {running ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
-            {running ? "Running Pipeline..." : "Run CAS Assessment"}
+            {running ? "Running..." : "Run CAS Assessment"}
           </Button>
         </div>
 
-        {/* Pipeline Status */}
-        {(lastResult || error) && (
-          <Card className={`border-2 ${error ? "border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/20" : "border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-900/20"}`}>
-            <CardContent className="flex items-start gap-3 p-5">
-              {error
-                ? <AlertCircle className="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" />
-                : <CheckCircle2 className="w-5 h-5 text-emerald-600 mt-0.5 flex-shrink-0" />
-              }
-              <div>
-                {error
-                  ? <p className="text-sm font-semibold text-red-700 dark:text-red-400">{error}</p>
-                  : <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
-                      Assessment pipeline completed successfully. Report ID: {lastResult?.report_id}
-                    </p>
-                }
+        {/* Accordion Steps */}
+        <div className="flex-1 overflow-y-auto px-8 py-6 space-y-4">
+
+          {/* Step 1: Select Fields */}
+          <div className="border border-slate-700 rounded-lg overflow-hidden bg-slate-900/40">
+            <button
+              onClick={() => setExpandedStep(expandedStep === 1 ? 0 : 1)}
+              className="w-full flex items-center justify-between px-6 py-4 bg-slate-800/40 hover:bg-slate-800/60 transition-colors border-b border-slate-700"
+            >
+              <div className="flex items-center gap-3 text-left flex-1">
+                <span className="text-xl font-bold text-indigo-500">1</span>
+                <h2 className="text-base font-semibold">Select Fields</h2>
               </div>
-            </CardContent>
-          </Card>
-        )}
+              {expandedStep === 1 ? <ChevronUp className="w-5 h-5 text-slate-400" /> : <ChevronDown className="w-5 h-5 text-slate-400" />}
+            </button>
+            {expandedStep === 1 && (
+              <div className="px-6 py-6 space-y-4 max-h-96 overflow-y-auto">
+                <FieldSelector selectedFields={selectedFields} onChange={setSelectedFields} />
+              </div>
+            )}
+          </div>
 
-        <Tabs defaultValue="run">
-          <TabsList className="bg-slate-100 dark:bg-slate-800">
-            <TabsTrigger value="run">Run Assessment</TabsTrigger>
-            <TabsTrigger value="reports">Reports ({reports.length})</TabsTrigger>
-            <TabsTrigger value="raw">Raw Data ({rawRecords.length})</TabsTrigger>
-            <TabsTrigger value="processed">Processed ({processedRecords.length})</TabsTrigger>
-          </TabsList>
-
-          {/* ── Run Tab ── */}
-          <TabsContent value="run" className="space-y-6 mt-4">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-              {/* Field Selector */}
-              <Card className="border-none shadow-lg">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <Database className="w-4 h-4 text-indigo-500" />
-                    Field Selection
-                  </CardTitle>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Only selected fields will be requested from the TikTok API</p>
-                </CardHeader>
-                <CardContent className="max-h-[600px] overflow-y-auto">
-                  <FieldSelector selectedFields={selectedFields} onChange={setSelectedFields} />
-                </CardContent>
-              </Card>
-
-              {/* Result */}
-              <div className="space-y-4">
-                <Card className="border-none shadow-lg">
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <FileBarChart2 className="w-4 h-4 text-purple-500" />
-                      Pipeline Architecture
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-2">
-                      {[
-                        { step: "1", label: "API Key Retrieval", desc: "Reads TIKTOK_CLIENT_ID / KEY / SECRET from env vars" },
-                        { step: "2", label: "API Data Fetch", desc: "Authenticates and queries TikTok Research API" },
-                        { step: "3", label: "Raw Data Storage", desc: "Stores unmodified JSON in RawPlatformData" },
-                        { step: "4", label: "ASM Processing", desc: "Transforms to 6 standardized ASM variables" },
-                        { step: "5", label: "CAS Scoring", desc: "Normalizes to 0-10, applies equal 16.7% weighting" },
-                        { step: "6", label: "Report Generation", desc: "Stores scores + classification in CASReport" }
-                      ].map(s => (
-                        <div key={s.step} className="flex items-start gap-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50">
-                          <div className="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">{s.step}</div>
-                          <div>
-                            <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{s.label}</p>
-                            <p className="text-xs text-slate-500 dark:text-slate-400">{s.desc}</p>
-                          </div>
-                        </div>
-                      ))}
+          {/* Step 2: View Pipeline */}
+          <div className="border border-slate-700 rounded-lg overflow-hidden bg-slate-900/40">
+            <button
+              onClick={() => setExpandedStep(expandedStep === 2 ? 0 : 2)}
+              className="w-full flex items-center justify-between px-6 py-4 bg-slate-800/40 hover:bg-slate-800/60 transition-colors border-b border-slate-700"
+            >
+              <div className="flex items-center gap-3 text-left flex-1">
+                <span className="text-xl font-bold text-slate-500">2</span>
+                <h2 className="text-base font-semibold">View Pipeline</h2>
+              </div>
+              {expandedStep === 2 ? <ChevronUp className="w-5 h-5 text-slate-400" /> : <ChevronDown className="w-5 h-5 text-slate-400" />}
+            </button>
+            {expandedStep === 2 && (
+              <div className="px-6 py-6 space-y-4">
+                <p className="text-xs text-slate-400 font-semibold uppercase tracking-wide mb-4">Pipeline Architecture</p>
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    { num: 1, icon: "🔑", label: "API Key Retrieval", desc: "Reads TIKTOK_CLIENT_ID / KEY / SECRET" },
+                    { num: 2, icon: "☁️", label: "API Data Fetch", desc: "Authenticates and queries TikTok" },
+                    { num: 3, icon: "💾", label: "Raw Data Storage", desc: "Stores unmodified JSON" },
+                    { num: 4, icon: "⚙️", label: "ASM Processing", desc: "Transforms to 6 ASM variables" },
+                    { num: 5, icon: "📊", label: "CAS Scoring", desc: "Normalizes 0-10, equal 16.7% weighting" },
+                    { num: 6, icon: "📁", label: "Report Generation", desc: "Stores scores + classification" }
+                  ].map(s => (
+                    <div key={s.num} className="flex items-start gap-3 p-3 bg-slate-800/30 rounded border border-slate-700">
+                      <div className="w-8 h-8 rounded-full bg-indigo-500/20 flex items-center justify-center text-base flex-shrink-0">{s.icon}</div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-slate-100">{s.label}</p>
+                        <p className="text-xs text-slate-400 mt-0.5">{s.desc}</p>
+                      </div>
                     </div>
-                  </CardContent>
-                </Card>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
 
-                {lastResult && (
-                  <CASScoreDisplay report={{
-                    ...lastResult.cas_scores,
-                    report_id: lastResult.report_id,
-                    raw_data_id: lastResult.raw_data_id,
-                    timestamp: lastResult.timestamp,
-                    classification: lastResult.cas_scores.classification,
-                    final_cas_score: lastResult.cas_scores.final_cas_score
-                  }} />
+          {/* Step 3: Run & Review Results */}
+          <div className="border border-slate-700 rounded-lg overflow-hidden bg-slate-900/40">
+            <button
+              onClick={() => setExpandedStep(expandedStep === 3 ? 0 : 3)}
+              className="w-full flex items-center justify-between px-6 py-4 bg-slate-800/40 hover:bg-slate-800/60 transition-colors border-b border-slate-700"
+            >
+              <div className="flex items-center gap-3 text-left flex-1">
+                <span className="text-xl font-bold text-slate-500">3</span>
+                <h2 className="text-base font-semibold">Run & Review Results</h2>
+              </div>
+              {expandedStep === 3 ? <ChevronUp className="w-5 h-5 text-slate-400" /> : <ChevronDown className="w-5 h-5 text-slate-400" />}
+            </button>
+            {expandedStep === 3 && (
+              <div className="px-6 py-6 space-y-6">
+                {error ? (
+                  <div className="border border-red-700/50 bg-red-900/20 rounded-lg p-4 flex items-start gap-3">
+                    <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
+                    <p className="text-sm text-red-300">{error}</p>
+                  </div>
+                ) : !lastResult ? (
+                  <div className="border border-indigo-700/50 bg-indigo-900/20 rounded-lg p-6 text-center">
+                    <p className="text-slate-200 font-medium mb-4">Configuration looks good. Select an action:</p>
+                    <div className="flex gap-3 justify-center">
+                      <Button variant="outline" className="gap-2 border-slate-600 text-slate-200 hover:bg-slate-800">
+                        <EyeIcon className="w-4 h-4" />
+                        Preview Run
+                      </Button>
+                      <Button onClick={handleRunAssessment} className="bg-indigo-600 hover:bg-indigo-700 gap-2">
+                        <Play className="w-4 h-4" />
+                        Initiate Full Run
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-3 p-4 bg-emerald-900/20 border border-emerald-700/50 rounded-lg">
+                      <CheckCircle2 className="w-5 h-5 text-emerald-500 flex-shrink-0" />
+                      <p className="text-sm text-emerald-300">Assessment completed successfully</p>
+                    </div>
+                    <CASScoreDisplay report={{
+                      ...lastResult.cas_scores,
+                      report_id: lastResult.report_id,
+                      raw_data_id: lastResult.raw_data_id,
+                      timestamp: lastResult.timestamp,
+                      classification: lastResult.cas_scores.classification,
+                      final_cas_score: lastResult.cas_scores.final_cas_score
+                    }} />
+                  </div>
                 )}
+
+                {/* Review Queue */}
+                <div className="border border-slate-700 rounded-lg overflow-hidden">
+                  <button
+                    onClick={() => setReviewQueueExpanded(!reviewQueueExpanded)}
+                    className="w-full flex items-center justify-between px-4 py-3 bg-slate-800/40 hover:bg-slate-800/60 transition-colors"
+                  >
+                    <p className="text-sm font-semibold flex items-center gap-2">
+                      <span>📋 Review Queue</span>
+                      <span className="text-xs bg-slate-700 px-2 py-1 rounded text-slate-300">Show CASSIE</span>
+                    </p>
+                    {reviewQueueExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                  </button>
+                  {reviewQueueExpanded && (
+                    <div className="p-4 bg-slate-900/20 border-t border-slate-700">
+                      <div className="grid grid-cols-3 gap-4 text-xs font-semibold text-slate-400 mb-2 pb-2 border-b border-slate-700">
+                        <span>Field Group</span>
+                        <span>Selected Fields</span>
+                        <span>Notes</span>
+                      </div>
+                      <div className="text-xs text-slate-500">No data yet. Run assessment to populate.</div>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          </TabsContent>
+            )}
+          </div>
+        </div>
+      </div>
 
-          {/* ── Reports Tab ── */}
-          <TabsContent value="reports" className="mt-4">
-            <div className="space-y-4">
-              {reports.length === 0 ? (
-                <Card className="border-none shadow"><CardContent className="text-center py-12 text-slate-400">No reports yet. Run an assessment to generate one.</CardContent></Card>
-              ) : reports.map(r => (
-                <CASScoreDisplay key={r.id} report={r} />
-              ))}
+      {/* Right Sidebar */}
+      <div className="w-64 border-l border-slate-800 bg-slate-900/70 p-6 flex flex-col overflow-y-auto">
+        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-4">Navigation</p>
+        <nav className="space-y-1 flex-1 text-sm">
+          {[
+            { icon: "📊", label: "Dashboard" },
+            { icon: "➕", label: "New Assessment" },
+            { icon: "📋", label: "Assessments" },
+            { icon: "👥", label: "User Management" },
+            { icon: "📜", label: "Audit Log" },
+            { icon: "🌐", label: "Social Pressure" },
+            { icon: "🛡️", label: "Scorer Control" },
+            { icon: "📥", label: "Export Center" },
+            { icon: "🔍", label: "Algorithm Detection..." },
+            { icon: "📊", label: "SIA Dashboard" },
+            { icon: "✅", label: "Approval Queue" },
+            { icon: "🔄", label: "My Assessor Queue" }
+          ].map((item, idx) => (
+            <div key={idx} className="text-xs text-slate-400 py-2 px-3 rounded hover:bg-slate-800/50 cursor-pointer transition-colors flex items-center gap-2">
+              <span>{item.icon}</span>
+              <span>{item.label}</span>
             </div>
-          </TabsContent>
+          ))}
+          <div className="text-xs text-indigo-300 py-2 px-3 rounded bg-indigo-900/40 cursor-pointer transition-colors font-semibold border border-indigo-600/40 flex items-center gap-2 mt-2">
+            <span>🎬</span>
+            <span>TikTok CAS</span>
+          </div>
+        </nav>
 
-          {/* ── Raw Data Tab ── */}
-          <TabsContent value="raw" className="mt-4">
-            <div className="space-y-3">
-              {rawRecords.length === 0 ? (
-                <Card className="border-none shadow"><CardContent className="text-center py-12 text-slate-400">No raw data stored yet.</CardContent></Card>
-              ) : rawRecords.map(r => (
-                <Card key={r.id} className="border-none shadow">
-                  <CardContent className="p-4 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-sm text-slate-800 dark:text-slate-100">{r.platform}</span>
-                      <span className="text-xs text-slate-400">{new Date(r.timestamp).toLocaleString()}</span>
-                    </div>
-                    <p className="text-xs text-slate-500 font-mono">ID: {r.id}</p>
-                    <details className="text-xs">
-                      <summary className="cursor-pointer text-indigo-600 dark:text-indigo-400 font-medium">View raw JSON</summary>
-                      <pre className="mt-2 p-3 bg-slate-100 dark:bg-slate-800 rounded overflow-auto max-h-48 text-xs">{(() => { try { return JSON.stringify(JSON.parse(r.raw_json), null, 2); } catch { return r.raw_json; } })()}</pre>
-                    </details>
-                  </CardContent>
-                </Card>
-              ))}
+        <div className="border-t border-slate-800 pt-4 space-y-3">
+          <button className="w-full text-xs text-slate-400 py-2 px-3 rounded hover:bg-slate-800/50 transition-colors text-left flex items-center gap-2">
+            <span>💡</span>
+            <span>Light Mode</span>
+          </button>
+          <div className="flex items-center gap-3 p-3 bg-slate-800/30 rounded-lg border border-slate-700">
+            <div className="w-7 h-7 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex-shrink-0" />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-slate-100 truncate">Doe</p>
+              <p className="text-xs text-slate-500 truncate">doe@cas.com</p>
             </div>
-          </TabsContent>
-
-          {/* ── Processed Tab ── */}
-          <TabsContent value="processed" className="mt-4">
-            <div className="space-y-3">
-              {processedRecords.length === 0 ? (
-                <Card className="border-none shadow"><CardContent className="text-center py-12 text-slate-400">No processed data yet.</CardContent></Card>
-              ) : processedRecords.map(r => (
-                <Card key={r.id} className="border-none shadow">
-                  <CardContent className="p-4 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-sm text-slate-800 dark:text-slate-100">{r.platform}</span>
-                      <span className="text-xs text-slate-400">{new Date(r.timestamp).toLocaleString()}</span>
-                    </div>
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                      {["content_frequency","session_depth","engagement_loop_intensity","recommendation_speed","notification_pressure","interaction_friction"].map(k => (
-                        <div key={k} className="bg-slate-50 dark:bg-slate-800 rounded-lg p-3">
-                          <p className="text-xs text-slate-500 font-mono mb-1">{k}</p>
-                          <p className="text-lg font-bold text-slate-800 dark:text-slate-100">{r[k]?.toFixed(1) ?? "—"}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </TabsContent>
-        </Tabs>
+          </div>
+        </div>
       </div>
     </div>
   );

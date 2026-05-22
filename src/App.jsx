@@ -74,7 +74,7 @@ const AuthenticatedApp = () => {
       <Route path="/sia-dashboard" element={<LayoutWrapper currentPageName="SIADashboard"><SIADashboard /></LayoutWrapper>} />
       <Route path="/approval-queue" element={<LayoutWrapper currentPageName="ApprovalQueue"><ApprovalQueue /></LayoutWrapper>} />
       <Route path="/assessor-queue" element={<LayoutWrapper currentPageName="AssessorQueue"><AssessorQueue /></LayoutWrapper>} />
-      <Route path="/tiktok-cas" element={<LayoutWrapper currentPageName="TikTokCASAssessment"><TikTokCASAssessment /></LayoutWrapper>} />
+      <Route path="/tiktok-cas" element={<TikTokCASAssessment />} />
 
       {/* Legacy pages from pagesConfig */}
       {Object.entries(Pages).map(([path, Page]) => (
