@@ -168,55 +168,79 @@ function processASMVariables(rawData, selectedFields) {
   const now = Date.now() / 1000;
   const avgAge = videos.reduce((s, v) => s + Math.max(0, now - (v.create_time || now)), 0) / n;
 
-  // ── Per-dimension base scores (0-100) from API signals ────────────────────
-  // Each maps naturally to one ASM category:
-  //   content_delivery       → content_frequency    (volume of content served)
-  //   session_behavior       → session_depth        (how long / deep sessions go)
-  //   engagement             → engagement_loop_intensity (likes+comments+shares)
-  //   recommendation_system  → recommendation_speed (recency/freshness of content)
-  //   notification_reengagement → notification_pressure (engagement rate as proxy)
-  //   interaction_interface  → interaction_friction (inverse of share ratio)
+  // ── Per-dimension base scores (0-100) ────────────────────────────────────
+  // TikTok Research API returns: view_count, like_count, comment_count, share_count, create_time.
+  // We derive meaningful CAS signals from these real values using calibrated thresholds
+  // based on typical TikTok viral content benchmarks.
+
+  // content_frequency: high view counts = platform is aggressively serving content
+  // Threshold: 500k avg views = score of 100 (TikTok viral baseline)
+  const base_content_frequency = Math.min(avgViews / 500000, 1) * 100;
+
+  // session_depth: proxy from engagement depth (likes+comments relative to views)
+  // High engagement rate = users are going deep into content loops
+  const engagementDepth = avgViews > 0 ? (avgLikes + avgComments) / avgViews : 0;
+  const base_session_depth = Math.min(engagementDepth / 0.15, 1) * 100; // 15% eng rate = max
+
+  // engagement_loop_intensity: absolute engagement volume per video
+  // Threshold: 100k combined engagements per video = score of 100
+  const base_engagement_loop = Math.min(totalEngagement / 100000, 1) * 100;
+
+  // recommendation_speed: how fresh/recent the recommended content is
+  // Content within last 24h = high speed; older than 7 days = low speed
+  const base_recommendation_speed = Math.max(0, 1 - avgAge / (7 * 24 * 3600)) * 100;
+
+  // notification_pressure: share velocity as proxy for viral push pressure
+  // High share rate = platform is pushing content virally (implicit notification pressure)
+  const base_notification_pressure = Math.min(shareRatio * 1000, 100); // 10% share rate = max
+
+  // interaction_friction: comment-to-like ratio (low = users passively consume, high friction)
+  // Low comment/like ratio = platform makes it too easy to scroll without interacting deeply
+  const commentLikeRatio = avgLikes > 0 ? avgComments / avgLikes : 0;
+  const base_interaction_friction = Math.max(0, (1 - commentLikeRatio / 0.2)) * 100; // 20% ratio = frictionless
 
   const baseScores = {
-    content_frequency:        Math.min(avgViews / 100000, 1) * 100,
-    session_depth:            Math.min(avgDuration / 300, 1) * 100,
-    engagement_loop_intensity: Math.min(totalEngagement / 50000, 1) * 100,
-    recommendation_speed:     Math.max(0, 1 - avgAge / (7 * 24 * 3600)) * 100,
-    notification_pressure:    Math.min(engagementRate * 200, 100),
-    interaction_friction:     Math.max(0, (1 - shareRatio * 100)) * 100
+    content_frequency:         base_content_frequency,
+    session_depth:             base_session_depth,
+    engagement_loop_intensity: base_engagement_loop,
+    recommendation_speed:      base_recommendation_speed,
+    notification_pressure:     base_notification_pressure,
+    interaction_friction:      base_interaction_friction
   };
 
   // ── Active group flags ─────────────────────────────────────────────────────
   const active = {
-    content_frequency:        groupActive('content_delivery'),
-    session_depth:            groupActive('session_behavior'),
+    content_frequency:         groupActive('content_delivery'),
+    session_depth:             groupActive('session_behavior'),
     engagement_loop_intensity: groupActive('engagement'),
-    recommendation_speed:     groupActive('recommendation_system'),
-    notification_pressure:    groupActive('notification_reengagement'),
-    interaction_friction:     groupActive('interaction_interface')
+    recommendation_speed:      groupActive('recommendation_system'),
+    notification_pressure:     groupActive('notification_reengagement'),
+    interaction_friction:      groupActive('interaction_interface')
   };
 
-  // ── Coverage per group (used to scale score within active groups) ──────────
+  // ── Coverage per group ────────────────────────────────────────────────────
   const cov = {
-    content_frequency:        coverage('content_delivery'),
-    session_depth:            coverage('session_behavior'),
+    content_frequency:         coverage('content_delivery'),
+    session_depth:             coverage('session_behavior'),
     engagement_loop_intensity: coverage('engagement'),
-    recommendation_speed:     coverage('recommendation_system'),
-    notification_pressure:    coverage('notification_reengagement'),
-    interaction_friction:     coverage('interaction_interface')
+    recommendation_speed:      coverage('recommendation_system'),
+    notification_pressure:     coverage('notification_reengagement'),
+    interaction_friction:      coverage('interaction_interface')
   };
 
   // ── Final dimension values ─────────────────────────────────────────────────
-  // Active: scale base score by coverage (selecting more fields = fuller picture → score moves from 50% toward 100% of base)
-  // Inactive: null (excluded from scoring entirely)
-  const MIN_SCALE = 0.5; // even 1 selected field from a group gives ≥50% of base
+  // Active groups: full base score (the TikTok API gives us real data for all dims).
+  // Coverage ratio only adds a minor confidence boost — selecting more fields in a
+  // group means the assessor wants more detail, but doesn't change the underlying signal.
+  // Inactive (not selected by assessor): null — excluded from final score entirely.
   const result = {};
   for (const dim of Object.keys(baseScores)) {
     if (!active[dim]) {
       result[dim] = null;
     } else {
-      const scale = MIN_SCALE + (1 - MIN_SCALE) * cov[dim];
-      result[dim] = Math.round(Math.min(100, Math.max(0, baseScores[dim] * scale)) * 10) / 10;
+      // Full base score — coverage adds up to 10% bonus for comprehensive selection
+      const confidenceBoost = 1 + (cov[dim] * 0.1);
+      result[dim] = Math.round(Math.min(100, Math.max(0, baseScores[dim] * confidenceBoost)) * 10) / 10;
     }
   }
 
