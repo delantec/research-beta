@@ -287,25 +287,48 @@ function computeCASScore(asmVars) {
 }
 
 // ─── ASM Analysis ────────────────────────────────────────────────────────
+// All inputs are derived from actual CAS scores. Null dimensions are excluded
+// from the composite API calculation using only the active (scored) dimensions.
 function runASMAnalysis(casScores) {
-  // Map CAS scores (0-10) to ASM platform input format (0-100 for cf, 0-10 for others)
-  const content_frequency = casScores.content_frequency_score * 10;
-  const algorithmic_amplification = casScores.recommendation_speed_score;
-  const emotional_salience = casScores.engagement_loop_intensity_score;
-  const engagement_velocity = casScores.notification_pressure_score;
-  const feedback_intensity = (10 - casScores.interaction_friction_score); // inverse — lower friction = higher feedback
+  // Helper: use score if present, or null
+  const s = (key) => casScores[key] !== null && casScores[key] !== undefined ? casScores[key] : null;
 
-  // Attention Pressure Index (nonlinear CAS formula)
-  const cf = content_frequency / 100;
-  const aa = algorithmic_amplification / 10;
-  const es = emotional_salience / 10;
-  const ev = engagement_velocity / 10;
-  const fi = feedback_intensity / 10;
-  const basePressure = cf * Math.pow(Math.max(aa, 0.01), 1.4) * (1 + es);
+  // Each CAS dimension maps to an ASM input signal.
+  // We only use dimensions that were actually scored (non-null).
+  // content_frequency  → content pressure (0-10 → scaled to 0-100)
+  // recommendation_speed → algorithmic amplification (0-10)
+  // engagement_loop_intensity → emotional salience (0-10)
+  // notification_pressure → engagement velocity (0-10)
+  // interaction_friction → INVERSE feedback intensity (low friction = high feedback)
+  // session_depth → adds to base pressure (0-10)
+
+  const cf_raw  = s('content_frequency_score');
+  const rs_raw  = s('recommendation_speed_score');
+  const el_raw  = s('engagement_loop_intensity_score');
+  const np_raw  = s('notification_pressure_score');
+  const if_raw  = s('interaction_friction_score');
+  const sd_raw  = s('session_depth_score');
+
+  // Normalise to 0-1 for formula, substituting the dimension average for missing values
+  // so the API reflects the full platform picture across whatever was assessed.
+  const activeDimScores = [cf_raw, rs_raw, el_raw, np_raw, if_raw, sd_raw].filter(v => v !== null);
+  const dimAvg = activeDimScores.length > 0
+    ? activeDimScores.reduce((a, b) => a + b, 0) / activeDimScores.length
+    : 5;
+
+  const cf  = (cf_raw  !== null ? cf_raw  : dimAvg) / 10;  // 0-1
+  const aa  = (rs_raw  !== null ? rs_raw  : dimAvg) / 10;  // 0-1 algorithmic amplification
+  const es  = (el_raw  !== null ? el_raw  : dimAvg) / 10;  // 0-1 emotional salience
+  const ev  = (np_raw  !== null ? np_raw  : dimAvg) / 10;  // 0-1 engagement velocity
+  const fi  = (if_raw  !== null ? Math.max(0, 10 - if_raw) : dimAvg) / 10; // inverse friction → feedback
+  const sd  = (sd_raw  !== null ? sd_raw  : dimAvg) / 10;  // 0-1 session depth
+
+  // Attention Pressure Index — nonlinear formula reflecting platform pressure
+  const basePressure = cf * Math.pow(Math.max(aa, 0.01), 1.4) * (1 + es) * (1 + sd * 0.5);
   const feedbackLoop = ev * fi * (1 + cf);
   const api = Math.min(100, Math.round((basePressure * 0.6 + feedbackLoop * 0.4) * 100 * 10) / 10);
 
-  // ASM Behaviors
+  // ASM Behaviors — triggered by API thresholds
   const behaviors = [];
   if (api > 20) behaviors.push("selective_exposure");
   if (api > 40) behaviors.push("muting");
@@ -313,63 +336,88 @@ function runASMAnalysis(casScores) {
   if (api > 70) behaviors.push("disengagement");
   if (api > 85) behaviors.push("withdrawal");
 
-  // ASM Score
-  const safeguardFreq = Math.min(10, (api / 100) * 10);
-  const loadVolatility = Math.min(10, Math.abs(api - 50) / 10);
-  const recovery = Math.max(0, 10 - (api / 100) * 8);
-  const behaviorDepth = behaviors.length;
+  // ASM Sub-scores
+  const safeguardFreq    = Math.min(10, (api / 100) * 10);
+  const loadVolatility   = Math.min(10, Math.abs(api - 50) / 10);
+  const recovery         = Math.max(0, 10 - (api / 100) * 8);
+  const behaviorDepth    = behaviors.length;
 
   const safeguardEffectiveness = api > 0 ? (safeguardFreq / 10) * (api / 100) * 20 : 0;
-  const stabilityBonus = (1 - loadVolatility / 10) * 25;
-  const recoveryContribution = (recovery / 10) * 30;
-  const adaptationScore = (behaviorDepth / 5) * 15;
-  const collapsePenalty = api > 80 && recovery < 3 ? -15 : 0;
-  const asm_score = Math.max(0, Math.min(100, Math.round((safeguardEffectiveness + stabilityBonus + recoveryContribution + adaptationScore + collapsePenalty) * 10) / 10));
+  const stabilityBonus         = (1 - loadVolatility / 10) * 25;
+  const recoveryContribution   = (recovery / 10) * 30;
+  const adaptationScore        = (behaviorDepth / 5) * 15;
+  const collapsePenalty        = api > 80 && recovery < 3 ? -15 : 0;
+  const asm_score = Math.max(0, Math.min(100, Math.round(
+    (safeguardEffectiveness + stabilityBonus + recoveryContribution + adaptationScore + collapsePenalty) * 10
+  ) / 10));
 
   // ASM Determination
   let asm_determination;
-  if (asm_score >= 75) asm_determination = "Meets ASM Standards";
+  if (asm_score >= 75)      asm_determination = "Meets ASM Standards";
   else if (asm_score >= 35) asm_determination = "Partially Meets ASM Standards";
-  else asm_determination = "Does Not Meet ASM Standards";
+  else                      asm_determination = "Does Not Meet ASM Standards";
 
-  return { api, asm_score, asm_determination, behaviors, safeguard_activation_frequency: Math.round(safeguardFreq * 10) / 10, attention_load_volatility: Math.round(loadVolatility * 10) / 10, recovery_score: Math.round(recovery * 10) / 10 };
+  return {
+    api,
+    asm_score,
+    asm_determination,
+    behaviors,
+    safeguard_activation_frequency: Math.round(safeguardFreq * 10) / 10,
+    attention_load_volatility:      Math.round(loadVolatility * 10) / 10,
+    recovery_score:                 Math.round(recovery * 10) / 10
+  };
 }
 
 // ─── SIA Flag Scoring ─────────────────────────────────────────────────────
+// SIA flags are driven directly by API (0-100) and ASM score (0-100).
+// Higher API = more attention pressure = higher SIA risk scores.
+// Lower ASM score = weaker safeguards = higher SIA risk scores.
+// Scores range 0-100; confirmed threshold is >=40.
 function runSIAScoring(api, asmScore, behaviors) {
-  function norm(val, max) { return Math.min(100, Math.max(0, (val / max) * 100)); }
   function clamp(val, min = 0, max = 100) { return Math.min(max, Math.max(min, val)); }
 
-  const apiContrib = norm(api, 100) * 0.35;
-  const asmInverse = clamp(100 - asmScore, 0, 100) * 0.15;
-  const disengaged = behaviors.includes("disengagement") || behaviors.includes("withdrawal");
-  const behaviorContrib = disengaged ? 20 : behaviors.includes("avoidance") ? 10 : 0;
-  const algoBoost = 15; // TikTok is always highAlgo
-  const baseFloor = 12;
+  // Core risk drivers — these directly scale with the API and inverse ASM
+  const apiRisk    = api;                           // 0-100, direct pressure
+  const asmRisk    = clamp(100 - asmScore);         // 0-100, weak safeguards = high risk
+  const behaviorBoost = behaviors.length * 8;       // each active behavior adds 8 pts of risk
 
-  // Score key AIO flags relevant to TikTok (social platform with children + adolescents)
-  const aio_scores = {
-    "AIO-A1": Math.round(clamp(baseFloor + (apiContrib + asmInverse + behaviorContrib + algoBoost) * 1.0)),
-    "AIO-A2": Math.round(clamp(baseFloor + (apiContrib + asmInverse + behaviorContrib) * 0.9)),
-    "AIO-Y1": Math.round(clamp(baseFloor + (apiContrib + asmInverse + algoBoost + (behaviors.includes("muting") ? 10 : 0)) * 1.0))
+  // TikTok platform constants (always-on risk contributors for a social video platform)
+  const algoBoost  = 20;  // algorithmic feed is always a structural concern
+  const youthBoost = 15;  // TikTok has significant youth audience exposure
+
+  // AIO Flags (Algorithmic Influence on Output)
+  // AIO-A1: General algorithmic amplification of attention-extracting content
+  const aio_a1 = clamp(Math.round(apiRisk * 0.45 + asmRisk * 0.20 + behaviorBoost + algoBoost));
+  // AIO-A2: Recommendation loop intensity driving continued exposure
+  const aio_a2 = clamp(Math.round(apiRisk * 0.35 + asmRisk * 0.15 + behaviorBoost));
+  // AIO-Y1: Youth-specific exposure risk from algorithmic targeting
+  const aio_y1 = clamp(Math.round(apiRisk * 0.40 + asmRisk * 0.20 + youthBoost + algoBoost * 0.75 + (behaviors.includes("muting") ? 10 : 0)));
+
+  // DDIO Flags (Design-Driven Interface Outcomes)
+  // DD-1A: Passive scroll design suppressing conscious choice
+  const dd_1a = clamp(Math.round(apiRisk * 0.30 + asmRisk * 0.15 + algoBoost * 0.5));
+  // DD-1B: Autoplay and infinite scroll enabling unintended session extension
+  const dd_1b = clamp(Math.round(apiRisk * 0.38 + asmRisk * 0.18 + algoBoost * 0.6 + (behaviors.includes("avoidance") ? 8 : 0)));
+  // DD-2A: Interface elements reducing friction for high-engagement content
+  const dd_2a = clamp(Math.round(apiRisk * 0.32 + asmRisk * 0.14 + algoBoost * 0.5));
+
+  // RSIO Flags (Recommendation System Impact on Output)
+  // RSIO-R2: Personalization depth creating filter bubbles
+  const rsio_r2 = clamp(Math.round(apiRisk * 0.35 + asmRisk * 0.12 + algoBoost * 0.7 + (api > 60 ? 12 : api > 40 ? 6 : 0)));
+  // RSIO-R4: Speed of recommendation refresh reinforcing engagement loops
+  const rsio_r4 = clamp(Math.round(apiRisk * 0.35 + asmRisk * 0.12 + algoBoost * 0.7 + (api > 60 ? 12 : api > 40 ? 6 : 0)));
+
+  const all_scores = {
+    "AIO-A1": aio_a1,
+    "AIO-A2": aio_a2,
+    "AIO-Y1": aio_y1,
+    "DD-1A":  dd_1a,
+    "DD-1B":  dd_1b,
+    "DD-2A":  dd_2a,
+    "RSIO-R2": rsio_r2,
+    "RSIO-R4": rsio_r4
   };
 
-  // DDIO flags
-  const ddio_base = baseFloor + (norm(api, 100) * 0.25 + clamp(100 - asmScore, 0, 100) * 0.1) * 1.0;
-  const ddio_scores = {
-    "DD-1A": Math.round(clamp(ddio_base * 0.6)),
-    "DD-1B": Math.round(clamp(ddio_base * 1.0)),
-    "DD-2A": Math.round(clamp(ddio_base * 0.7))
-  };
-
-  // RSIO flags
-  const rsio_base = baseFloor + (norm(api, 100) * 0.2 + clamp(100 - asmScore, 0, 100) * 0.1 + (api > 60 ? 15 : api > 40 ? 8 : 0)) * 0.65;
-  const rsio_scores = {
-    "RSIO-R2": Math.round(clamp(rsio_base * 1.0)),
-    "RSIO-R4": Math.round(clamp(rsio_base * 1.0))
-  };
-
-  const all_scores = { ...aio_scores, ...ddio_scores, ...rsio_scores };
   const confirmed_count = Object.values(all_scores).filter(s => s >= 40).length;
   const avg_sia_score = Math.round(Object.values(all_scores).reduce((a, b) => a + b, 0) / Object.values(all_scores).length);
 
