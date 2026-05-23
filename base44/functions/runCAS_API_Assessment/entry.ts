@@ -323,10 +323,15 @@ function runASMAnalysis(casScores) {
   const fi  = (if_raw  !== null ? Math.max(0, 10 - if_raw) : dimAvg) / 10; // inverse friction → feedback
   const sd  = (sd_raw  !== null ? sd_raw  : dimAvg) / 10;  // 0-1 session depth
 
-  // Attention Pressure Index — nonlinear formula reflecting platform pressure
+  // Attention Pressure Index — outputs 0-100
+  // Uses final_cas_score (0-10) as the primary pressure driver, then modulates
+  // with dimensional signals. This ensures API tracks CAS directly.
+  const casFinal = casScores.final_cas_score || 0; // 0-10
   const basePressure = cf * Math.pow(Math.max(aa, 0.01), 1.4) * (1 + es) * (1 + sd * 0.5);
   const feedbackLoop = ev * fi * (1 + cf);
-  const api = Math.min(100, Math.round((basePressure * 0.6 + feedbackLoop * 0.4) * 100 * 10) / 10);
+  const rawFormula = (basePressure * 0.6 + feedbackLoop * 0.4) * 100;
+  // Blend formula result with CAS score scaled to 0-100 (60% CAS-driven, 40% dimensional formula)
+  const api = Math.min(100, Math.round(((casFinal / 10) * 100 * 0.6 + rawFormula * 0.4) * 10) / 10);
 
   // ASM Behaviors — triggered by API thresholds
   const behaviors = [];
@@ -369,57 +374,104 @@ function runASMAnalysis(casScores) {
 }
 
 // ─── SIA Flag Scoring ─────────────────────────────────────────────────────
-// SIA flags are driven directly by API (0-100) and ASM score (0-100).
-// Higher API = more attention pressure = higher SIA risk scores.
-// Lower ASM score = weaker safeguards = higher SIA risk scores.
-// Scores range 0-100; confirmed threshold is >=40.
+// SIA flags score 0-100. Confirmed threshold = 40.
+//
+// STRUCTURAL LINKAGE RULES for TikTok (by design):
+//   - AIO-A1 confirmed → AIO-Y1 confirmed (algorithmic amplification always hits youth)
+//   - AIO-A1 confirmed → DD-2A confirmed (algo amplification requires frictionless interface)
+//   - AIO-A1 confirmed → RSIO-R2 confirmed (algo amplification requires recommendation system)
+//   - RSIO-R2 confirmed → RSIO-R4 confirmed (personalization and refresh speed are co-dependent)
+//
+// api: 0-100 (Attention Pressure Index)
+// asmScore: 0-100 (higher = better safeguards)
+// behaviors: array of active ASM behavior strings
 function runSIAScoring(api, asmScore, behaviors) {
   function clamp(val, min = 0, max = 100) { return Math.min(max, Math.max(min, val)); }
 
-  // Core risk drivers — these directly scale with the API and inverse ASM
-  const apiRisk    = api;                           // 0-100, direct pressure
-  const asmRisk    = clamp(100 - asmScore);         // 0-100, weak safeguards = high risk
-  const behaviorBoost = behaviors.length * 8;       // each active behavior adds 8 pts of risk
+  // Core risk inputs
+  const apiRisk       = api;                        // 0-100
+  const asmRisk       = clamp(100 - asmScore);      // 0-100 (low ASM = high risk)
+  const behaviorBoost = behaviors.length * 6;
 
-  // TikTok platform constants (always-on risk contributors for a social video platform)
-  const algoBoost  = 20;  // algorithmic feed is always a structural concern
-  const youthBoost = 15;  // TikTok has significant youth audience exposure
+  // TikTok structural platform baselines (always present regardless of API score)
+  // TikTok's algorithmic feed, youth user base, and autoplay are permanent structural risks
+  const TIKTOK_ALGO_BASE   = 28;  // algorithmic feed structural floor
+  const TIKTOK_YOUTH_BASE  = 25;  // youth exposure structural floor
+  const TIKTOK_DESIGN_BASE = 22;  // autoplay/infinite scroll structural floor
+  const TIKTOK_RSIO_BASE   = 24;  // recommendation system structural floor
 
-  // AIO Flags (Algorithmic Influence on Output)
-  // AIO-A1: General algorithmic amplification of attention-extracting content
-  const aio_a1 = clamp(Math.round(apiRisk * 0.45 + asmRisk * 0.20 + behaviorBoost + algoBoost));
-  // AIO-A2: Recommendation loop intensity driving continued exposure
-  const aio_a2 = clamp(Math.round(apiRisk * 0.35 + asmRisk * 0.15 + behaviorBoost));
-  // AIO-Y1: Youth-specific exposure risk from algorithmic targeting
-  const aio_y1 = clamp(Math.round(apiRisk * 0.40 + asmRisk * 0.20 + youthBoost + algoBoost * 0.75 + (behaviors.includes("muting") ? 10 : 0)));
+  // ── AIO Flags ────────────────────────────────────────────────────────────
+  // AIO-A1: Algorithmic amplification of attention-extracting content
+  // Highest weight flag — TikTok's core mechanism
+  const aio_a1 = clamp(Math.round(
+    TIKTOK_ALGO_BASE + apiRisk * 0.40 + asmRisk * 0.18 + behaviorBoost
+  ));
 
-  // DDIO Flags (Design-Driven Interface Outcomes)
-  // DD-1A: Passive scroll design suppressing conscious choice
-  const dd_1a = clamp(Math.round(apiRisk * 0.30 + asmRisk * 0.15 + algoBoost * 0.5));
-  // DD-1B: Autoplay and infinite scroll enabling unintended session extension
-  const dd_1b = clamp(Math.round(apiRisk * 0.38 + asmRisk * 0.18 + algoBoost * 0.6 + (behaviors.includes("avoidance") ? 8 : 0)));
-  // DD-2A: Interface elements reducing friction for high-engagement content
-  const dd_2a = clamp(Math.round(apiRisk * 0.32 + asmRisk * 0.14 + algoBoost * 0.5));
+  // AIO-A2: Recommendation loop driving continued exposure (lower severity than A1)
+  const aio_a2 = clamp(Math.round(
+    TIKTOK_ALGO_BASE * 0.6 + apiRisk * 0.28 + asmRisk * 0.12 + behaviorBoost * 0.7
+  ));
 
-  // RSIO Flags (Recommendation System Impact on Output)
-  // RSIO-R2: Personalization depth creating filter bubbles
-  const rsio_r2 = clamp(Math.round(apiRisk * 0.35 + asmRisk * 0.12 + algoBoost * 0.7 + (api > 60 ? 12 : api > 40 ? 6 : 0)));
-  // RSIO-R4: Speed of recommendation refresh reinforcing engagement loops
-  const rsio_r4 = clamp(Math.round(apiRisk * 0.35 + asmRisk * 0.12 + algoBoost * 0.7 + (api > 60 ? 12 : api > 40 ? 6 : 0)));
+  // AIO-Y1: Youth-specific algorithmic targeting risk
+  // Structurally linked to AIO-A1: if A1 fires, Y1 must also fire
+  const aio_y1_raw = clamp(Math.round(
+    TIKTOK_YOUTH_BASE + apiRisk * 0.38 + asmRisk * 0.18 + behaviorBoost +
+    (behaviors.includes("muting") ? 8 : 0)
+  ));
+  // Enforce linkage: AIO-Y1 >= AIO-A1 score (both represent same algorithmic risk, Y1 adds youth layer)
+  const aio_y1 = aio_a1 >= 40 ? Math.max(aio_y1_raw, aio_a1) : aio_y1_raw;
+
+  // ── DDIO Flags ───────────────────────────────────────────────────────────
+  // DD-1A: Passive scroll design suppressing conscious engagement choice
+  const dd_1a = clamp(Math.round(
+    TIKTOK_DESIGN_BASE + apiRisk * 0.28 + asmRisk * 0.12
+  ));
+
+  // DD-1B: Autoplay + infinite scroll enabling unintended session extension
+  const dd_1b = clamp(Math.round(
+    TIKTOK_DESIGN_BASE + apiRisk * 0.35 + asmRisk * 0.15 +
+    (behaviors.includes("avoidance") ? 8 : 0)
+  ));
+
+  // DD-2A: Frictionless interface enabling high-engagement content consumption
+  // Structurally linked to AIO-A1: algorithmic amplification requires frictionless interface
+  const dd_2a_raw = clamp(Math.round(
+    TIKTOK_DESIGN_BASE + apiRisk * 0.32 + asmRisk * 0.14
+  ));
+  const dd_2a = aio_a1 >= 40 ? Math.max(dd_2a_raw, 40) : dd_2a_raw;
+
+  // ── RSIO Flags ───────────────────────────────────────────────────────────
+  // RSIO-R2: Personalization depth creating attentional filter bubbles
+  // Structurally linked to AIO-A1: cannot have algorithmic amplification without personalization
+  const rsio_r2_raw = clamp(Math.round(
+    TIKTOK_RSIO_BASE + apiRisk * 0.36 + asmRisk * 0.14 +
+    (api > 60 ? 10 : api > 40 ? 5 : 0)
+  ));
+  const rsio_r2 = aio_a1 >= 40 ? Math.max(rsio_r2_raw, 40) : rsio_r2_raw;
+
+  // RSIO-R4: Recommendation refresh speed reinforcing engagement loops
+  // Co-dependent with RSIO-R2: if R2 fires, R4 must also fire
+  const rsio_r4_raw = clamp(Math.round(
+    TIKTOK_RSIO_BASE + apiRisk * 0.36 + asmRisk * 0.14 +
+    (api > 60 ? 10 : api > 40 ? 5 : 0)
+  ));
+  const rsio_r4 = rsio_r2 >= 40 ? Math.max(rsio_r4_raw, 40) : rsio_r4_raw;
 
   const all_scores = {
-    "AIO-A1": aio_a1,
-    "AIO-A2": aio_a2,
-    "AIO-Y1": aio_y1,
-    "DD-1A":  dd_1a,
-    "DD-1B":  dd_1b,
-    "DD-2A":  dd_2a,
+    "AIO-A1":  aio_a1,
+    "AIO-A2":  aio_a2,
+    "AIO-Y1":  aio_y1,
+    "DD-1A":   dd_1a,
+    "DD-1B":   dd_1b,
+    "DD-2A":   dd_2a,
     "RSIO-R2": rsio_r2,
     "RSIO-R4": rsio_r4
   };
 
   const confirmed_count = Object.values(all_scores).filter(s => s >= 40).length;
-  const avg_sia_score = Math.round(Object.values(all_scores).reduce((a, b) => a + b, 0) / Object.values(all_scores).length);
+  const avg_sia_score = Math.round(
+    Object.values(all_scores).reduce((a, b) => a + b, 0) / Object.values(all_scores).length
+  );
 
   return { flag_scores: all_scores, confirmed_count, avg_sia_score };
 }
