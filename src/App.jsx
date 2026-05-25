@@ -7,20 +7,20 @@ import Layout from './Layout.jsx';
 import UserNotRegisteredError from './UserNotRegisteredError';
 
 // Pages
-import CasDashboard from './pages/CasDashboard';
-import NewAssessment from './pages/NewAssessment';
-import AssessmentList from './pages/AssessmentList';
-import AssessmentDetail from './pages/AssessmentDetail';
-import UserManagement from './pages/UserManagement';
-import AuditLogPage from './pages/AuditLogPage';
-import SocialPressureDashboard from './pages/SocialPressureDashboard';
-import ScorerControlDashboard from './pages/ScorerControlDashboard';
-import ExportCenter from './pages/ExportCenter';
-import AlgorithmDetection from './pages/AlgorithmDetection';
-import SIADashboard from './pages/SIADashboard';
-import ApprovalQueue from './pages/ApprovalQueue';
-import AssessorQueue from './pages/AssessorQueue';
-import TikTokCASAssessment from './pages/TikTokCASAssessment';
+import CasDashboard from '../pages/CasDashboard';
+import NewAssessment from '../pages/NewAssessment';
+import AssessmentList from '../pages/AssessmentList';
+import AssessmentDetail from '../pages/AssessmentDetail';
+import UserManagement from '../pages/UserManagement';
+import AuditLogPage from '../pages/AuditLogPage';
+import SocialPressureDashboard from '../pages/SocialPressureDashboard';
+import ScorerControlDashboard from '../pages/ScorerControlDashboard';
+import ExportCenter from '../pages/ExportCenter';
+import AlgorithmDetection from '../pages/AlgorithmDetection';
+import SIADashboard from '../pages/SIADashboard';
+import ApprovalQueue from '../pages/ApprovalQueue';
+import AssessorQueue from '../pages/AssessorQueue';
+import TikTokCASAssessment from '../pages/TikTokCASAssessment';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30000 } } });
 
