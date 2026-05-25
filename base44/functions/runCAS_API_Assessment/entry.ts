@@ -505,6 +505,100 @@ async function storeReport(base44, platform, rawDataId, processedDataId, casScor
   return record;
 }
 
+// ─── Build detected_signals in website-crawl format from TikTok results ──────
+function buildTikTokSignals(casScores, asmAnalysis, siaResults) {
+  const aea = [];
+  const ais = [];
+  const spi = [];
+
+  // AEA signals (Attention Exposure)
+  if (casScores.content_frequency_score !== null) {
+    aea.push({
+      signal: "High Content Frequency",
+      description: `TikTok content frequency score: ${casScores.content_frequency_score}/10. Platform aggressively serves high-volume content.`,
+      asm_domain: "Exposure",
+      cas_domain: "AEA",
+      label: "Automated Signal – Human Review Required"
+    });
+  }
+  if (casScores.engagement_loop_intensity_score !== null && casScores.engagement_loop_intensity_score >= 4) {
+    aea.push({
+      signal: "Engagement Loop Intensity",
+      description: `Engagement loop score: ${casScores.engagement_loop_intensity_score}/10. Platform drives high-volume engagement reinforcement cycles.`,
+      asm_domain: "Exposure",
+      cas_domain: "AEA",
+      label: "Automated Signal – Human Review Required"
+    });
+  }
+  if (casScores.recommendation_speed_score !== null && casScores.recommendation_speed_score >= 4) {
+    aea.push({
+      signal: "Rapid Content Recommendation",
+      description: `Recommendation speed score: ${casScores.recommendation_speed_score}/10. Fresh content is continuously surfaced at high velocity.`,
+      asm_domain: "Exposure",
+      cas_domain: "AEA",
+      label: "Automated Signal – Human Review Required"
+    });
+  }
+
+  // AIS signals (Attention Inequity)
+  if (siaResults.flag_scores["AIO-Y1"] >= 40) {
+    ais.push({
+      signal: "Youth-Targeted Algorithmic Risk",
+      description: `SIA flag AIO-Y1 confirmed (score: ${siaResults.flag_scores["AIO-Y1"]}). Algorithmic amplification disproportionately affects younger users.`,
+      asm_domain: "Inequity",
+      cas_domain: "AIS",
+      label: "Automated Signal – Human Review Required"
+    });
+  }
+  if (siaResults.flag_scores["DD-1A"] >= 40 || siaResults.flag_scores["DD-1B"] >= 40) {
+    ais.push({
+      signal: "Passive Scroll / Autoplay Design",
+      description: `DDIO flags confirmed (DD-1A: ${siaResults.flag_scores["DD-1A"]}, DD-1B: ${siaResults.flag_scores["DD-1B"]}). Interface design suppresses conscious engagement choice.`,
+      asm_domain: "Inequity",
+      cas_domain: "AIS",
+      label: "Automated Signal – Human Review Required"
+    });
+  }
+
+  // SPI signals (Safeguard)
+  if (asmAnalysis.asm_score < 50) {
+    spi.push({
+      signal: "Insufficient Attention Safeguards",
+      description: `ASM score: ${asmAnalysis.asm_score}/100 (${asmAnalysis.asm_determination}). Platform safeguard mechanisms are insufficient relative to attention pressure.`,
+      asm_domain: "Safeguard",
+      cas_domain: "SPI",
+      label: "Automated Signal – Human Review Required"
+    });
+  }
+  if (siaResults.flag_scores["RSIO-R2"] >= 40) {
+    spi.push({
+      signal: "Personalization Filter Bubble Risk",
+      description: `RSIO-R2 confirmed (score: ${siaResults.flag_scores["RSIO-R2"]}). Deep personalization creates attentional filter bubbles limiting content diversity.`,
+      asm_domain: "Safeguard",
+      cas_domain: "SPI",
+      label: "Automated Signal – Human Review Required"
+    });
+  }
+  if (casScores.notification_pressure_score !== null && casScores.notification_pressure_score >= 4) {
+    spi.push({
+      signal: "Notification Pressure",
+      description: `Notification pressure score: ${casScores.notification_pressure_score}/10. Platform exerts significant re-engagement pressure via notifications.`,
+      asm_domain: "Safeguard",
+      cas_domain: "SPI",
+      label: "Automated Signal – Human Review Required"
+    });
+  }
+
+  return {
+    aea,
+    ais,
+    spi,
+    total: aea.length + ais.length + spi.length,
+    scanned_at: new Date().toISOString(),
+    source: 'tiktok_api',
+  };
+}
+
 // ─── Master Pipeline ───────────────────────────────────────────────────────
 Deno.serve(async (req) => {
   try {
@@ -622,9 +716,36 @@ Write in plain prose (no bullet points, no headers). Be specific about the numbe
         processed_data_id: processedDataId,
         report_id: report.id,
       };
+
+      // Build detected_signals in the same format as website crawl so the
+      // Preliminary Report and downstream scoring pipeline can consume this data.
+      const tiktokSignals = buildTikTokSignals(casScores, asmAnalysis, siaResults);
+
+      // Store a synthetic crawler_data JSON so preliminary report has metadata
+      const syntheticCrawlerData = {
+        source: 'tiktok_api',
+        platform: 'TikTok',
+        pages_crawled: 0,
+        has_robots_txt: false,
+        has_sitemap: false,
+        cas_scores: casScores,
+        asm_analysis: asmAnalysis,
+        scanned_at: new Date().toISOString(),
+      };
+
       await base44.asServiceRole.entities.Assessment.update(assessmentId, {
-        algorithm_detection_report: JSON.stringify(detectionReport)
+        algorithm_detection_report: JSON.stringify(detectionReport),
+        detected_signals: JSON.stringify(tiktokSignals),
+        crawler_data: JSON.stringify(syntheticCrawlerData),
       });
+
+      // Auto-generate the Preliminary Report now that signals are populated
+      try {
+        await base44.asServiceRole.functions.invoke('generatePreliminaryReport', { assessment_id: assessmentId });
+      } catch (e) {
+        console.error('Auto-preliminary report generation failed:', e.message);
+      }
+
       savedToAssessment = true;
     }
 
