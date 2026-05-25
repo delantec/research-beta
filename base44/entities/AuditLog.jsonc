@@ -1,0 +1,49 @@
+{
+  "name": "AuditLog",
+  "type": "object",
+  "properties": {
+    "actor_email": {
+      "type": "string",
+      "description": "Email of the user who performed the action"
+    },
+    "actor_role": {
+      "type": "string",
+      "description": "Role of the actor at time of action"
+    },
+    "action": {
+      "type": "string",
+      "description": "Action performed (e.g. created_assessment, uploaded_evidence)"
+    },
+    "entity_type": {
+      "type": "string",
+      "description": "Type of entity affected (Assessment, Evidence, User)"
+    },
+    "entity_id": {
+      "type": "string",
+      "description": "ID of the entity affected"
+    },
+    "details": {
+      "type": "string",
+      "description": "Additional details about the action (JSON string)"
+    },
+    "timestamp": {
+      "type": "string",
+      "description": "ISO timestamp of the action"
+    }
+  },
+  "required": [
+    "actor_email",
+    "action",
+    "timestamp"
+  ],
+  "rls": {
+    "create": false,
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": false,
+    "delete": false
+  }
+}

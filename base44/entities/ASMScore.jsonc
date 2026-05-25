@@ -1,0 +1,214 @@
+{
+  "name": "ASMScore",
+  "type": "object",
+  "properties": {
+    "platform": {
+      "type": "string",
+      "enum": [
+        "X",
+        "Instagram",
+        "TikTok",
+        "Reddit",
+        "YouTube",
+        "Facebook",
+        "Website"
+      ],
+      "description": "Platform this score is associated with"
+    },
+    "assessment_id": {
+      "type": "string",
+      "description": "Linked assessment ID (optional)"
+    },
+    "snapshot_label": {
+      "type": "string",
+      "description": "Label for this simulation run"
+    },
+    "safeguard_activation_frequency": {
+      "type": "number",
+      "description": "How often safeguard behaviors activate (0-10)"
+    },
+    "attention_load_volatility": {
+      "type": "number",
+      "description": "Variance in attention load over time (0-10)"
+    },
+    "recovery_score": {
+      "type": "number",
+      "description": "Recovery vs collapse after overload (0-10, higher=better recovery)"
+    },
+    "asm_behaviors": {
+      "type": "string",
+      "description": "JSON array of activated ASM behaviors"
+    },
+    "asm_score": {
+      "type": "number",
+      "description": "Final emergent ASM diagnostic score (0-100, higher=better attention regulation)"
+    },
+    "attention_pressure_index": {
+      "type": "number",
+      "description": "API at time of score calculation"
+    },
+    "cas_cycle": {
+      "type": "number",
+      "description": "CAS simulation cycle number"
+    }
+  },
+  "required": [
+    "platform",
+    "asm_score",
+    "attention_pressure_index"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "data.assessment_id": {
+            "$in": {
+              "_entity": "Assessment",
+              "_filter": {
+                "id": "data.assessment_id",
+                "$or": [
+                  {
+                    "created_by": "{{user.email}}"
+                  },
+                  {
+                    "data.assessor_email": "{{user.email}}"
+                  },
+                  {
+                    "data.liaison_email": "{{user.email}}"
+                  },
+                  {
+                    "data.researcher_school_email": "{{user.email}}"
+                  },
+                  {
+                    "user_condition": {
+                      "role": "admin"
+                    }
+                  },
+                  {
+                    "user_condition": {
+                      "role": "authority"
+                    }
+                  },
+                  {
+                    "user_condition": {
+                      "role": "observer"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "authority"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "observer"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "data.assessment_id": {
+            "$in": {
+              "_entity": "Assessment",
+              "_filter": {
+                "id": "data.assessment_id",
+                "$or": [
+                  {
+                    "created_by": "{{user.email}}"
+                  },
+                  {
+                    "data.assessor_email": "{{user.email}}"
+                  },
+                  {
+                    "user_condition": {
+                      "role": "admin"
+                    }
+                  },
+                  {
+                    "user_condition": {
+                      "role": "authority"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "authority"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "data.assessment_id": {
+            "$in": {
+              "_entity": "Assessment",
+              "_filter": {
+                "id": "data.assessment_id",
+                "$or": [
+                  {
+                    "created_by": "{{user.email}}"
+                  },
+                  {
+                    "data.assessor_email": "{{user.email}}"
+                  },
+                  {
+                    "user_condition": {
+                      "role": "admin"
+                    }
+                  },
+                  {
+                    "user_condition": {
+                      "role": "authority"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "authority"
+          }
+        }
+      ]
+    }
+  }
+}

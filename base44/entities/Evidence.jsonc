@@ -1,0 +1,166 @@
+{
+  "name": "Evidence",
+  "type": "object",
+  "properties": {
+    "assessment_id": {
+      "type": "string",
+      "description": "ID of the linked assessment"
+    },
+    "file_url": {
+      "type": "string",
+      "description": "URL of the uploaded evidence file"
+    },
+    "file_name": {
+      "type": "string",
+      "description": "Original filename"
+    },
+    "file_type": {
+      "type": "string",
+      "description": "MIME type of the uploaded file"
+    },
+    "evidence_type": {
+      "type": "string",
+      "enum": [
+        "Policy",
+        "UX",
+        "Governance",
+        "Design"
+      ],
+      "description": "Classification of the evidence"
+    },
+    "cas_domain": {
+      "type": "string",
+      "enum": [
+        "AEA",
+        "AIS",
+        "SPI"
+      ],
+      "description": "Linked CAS domain"
+    },
+    "assessor_notes": {
+      "type": "string",
+      "description": "Assessor notes about this evidence"
+    },
+    "uploaded_by": {
+      "type": "string",
+      "description": "Email of uploader"
+    },
+    "uploaded_at": {
+      "type": "string",
+      "description": "Timestamp of upload"
+    }
+  },
+  "required": [
+    "assessment_id",
+    "file_url",
+    "evidence_type",
+    "cas_domain"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "data.uploaded_by": "{{user.email}}"
+        },
+        {
+          "data.assessment_id": {
+            "$in": {
+              "_entity": "Assessment",
+              "_filter": {
+                "id": "data.assessment_id",
+                "$or": [
+                  {
+                    "created_by": "{{user.email}}"
+                  },
+                  {
+                    "data.assessor_email": "{{user.email}}"
+                  },
+                  {
+                    "data.liaison_email": "{{user.email}}"
+                  },
+                  {
+                    "data.researcher_school_email": "{{user.email}}"
+                  },
+                  {
+                    "user_condition": {
+                      "role": "admin"
+                    }
+                  },
+                  {
+                    "user_condition": {
+                      "role": "authority"
+                    }
+                  },
+                  {
+                    "user_condition": {
+                      "role": "observer"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "authority"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "observer"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "data.uploaded_by": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "authority"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "data.uploaded_by": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "authority"
+          }
+        }
+      ]
+    }
+  }
+}

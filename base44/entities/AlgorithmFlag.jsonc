@@ -1,0 +1,175 @@
+{
+  "name": "AlgorithmFlag",
+  "type": "object",
+  "properties": {
+    "actor_email": {
+      "type": "string",
+      "description": "Email of the actor whose behavior triggered the flag"
+    },
+    "actor_role": {
+      "type": "string",
+      "description": "Role of the flagged actor"
+    },
+    "flag_type": {
+      "type": "string",
+      "enum": [
+        "velocity_burst",
+        "temporal_regularity",
+        "repetition_pattern",
+        "cross_entity_similarity",
+        "input_entropy",
+        "decision_consistency",
+        "policy_violation",
+        "disallowed_automation"
+      ],
+      "description": "Category of detected algorithmic behavior"
+    },
+    "risk_score": {
+      "type": "number",
+      "description": "Numeric risk score 0-100"
+    },
+    "risk_tier": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "description": "Tiered risk level"
+    },
+    "confidence": {
+      "type": "number",
+      "description": "Confidence rating 0-100"
+    },
+    "reason_codes": {
+      "type": "string",
+      "description": "JSON array of human-readable reason codes"
+    },
+    "signals": {
+      "type": "string",
+      "description": "JSON array of contributing signal objects"
+    },
+    "time_trend": {
+      "type": "string",
+      "enum": [
+        "new",
+        "repeating",
+        "escalating",
+        "resolved"
+      ],
+      "default": "new",
+      "description": "Whether this flag is new, repeating, or escalating"
+    },
+    "related_entity_type": {
+      "type": "string",
+      "description": "Entity type involved (Assessment, Score, Evidence)"
+    },
+    "related_entity_id": {
+      "type": "string",
+      "description": "Entity ID involved"
+    },
+    "detected_at": {
+      "type": "string",
+      "description": "ISO timestamp of detection"
+    },
+    "rule_version": {
+      "type": "string",
+      "description": "Detection rule version used"
+    },
+    "review_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "under_review",
+        "confirmed",
+        "dismissed",
+        "escalated"
+      ],
+      "default": "pending",
+      "description": "Human review status"
+    },
+    "reviewer_email": {
+      "type": "string",
+      "description": "Email of the reviewer who actioned this flag"
+    },
+    "reviewer_comment": {
+      "type": "string",
+      "description": "Reviewer's notes on this flag"
+    },
+    "override_reason": {
+      "type": "string",
+      "description": "Reason provided when dismissing or overriding the flag"
+    },
+    "reviewed_at": {
+      "type": "string",
+      "description": "ISO timestamp of review action"
+    },
+    "environment": {
+      "type": "string",
+      "enum": [
+        "production",
+        "staging"
+      ],
+      "default": "production",
+      "description": "Environment in which the flag was detected"
+    }
+  },
+  "required": [
+    "actor_email",
+    "flag_type",
+    "risk_score",
+    "risk_tier",
+    "confidence",
+    "detected_at"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "data.actor_email": "{{user.email}}"
+        },
+        {
+          "data.reviewer_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "authority"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.reviewer_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "authority"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
