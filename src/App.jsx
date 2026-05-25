@@ -1,8 +1,8 @@
-import { Toaster } from "./components/ui/toaster"
+import { Toaster } from "sonner"
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import { useState, useEffect } from 'react';
-import { base44 } from './api/base44Client';
+import { base44 } from '@/api/base44Client';
 import Layout from './Layout.jsx';
 import UserNotRegisteredError from './UserNotRegisteredError.jsx';
 
