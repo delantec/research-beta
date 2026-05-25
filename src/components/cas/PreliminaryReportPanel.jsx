@@ -82,7 +82,7 @@ export default function PreliminaryReportPanel({ assessment, onRefresh }) {
           <div className="p-5 bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-indigo-900/30 dark:to-purple-900/30 border border-indigo-100 dark:border-indigo-800 rounded-xl">
             <h2 className="text-lg font-bold text-indigo-900 dark:text-indigo-200">{report.title}</h2>
             <p className="text-sm text-indigo-600 dark:text-indigo-400 mt-0.5">
-              {report.website_url} · {report.pages_scanned} pages reviewed
+              {report.website_url} · {report.pages_scanned === 0 || report.pages_scanned === undefined ? 'API' : `${report.pages_scanned} pages reviewed`}
             </p>
             <p className="text-xs text-indigo-400 dark:text-indigo-500 mt-1">Generated: {new Date(report.generated_at).toLocaleString()}</p>
           </div>

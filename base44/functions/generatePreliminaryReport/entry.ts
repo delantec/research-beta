@@ -129,9 +129,14 @@ Be specific about which pages/elements triggered each signal where data is avail
     });
 
     // Store the report in the assessment
-    await base44.entities.Assessment.update(assessment_id, {
-      preliminary_report: JSON.stringify({ ...reportData, generated_at: new Date().toISOString() }),
-    });
+     const reportWithSource = { 
+       ...reportData, 
+       generated_at: new Date().toISOString(),
+       source: assessment.api_platform === 'TikTok' ? 'api' : 'crawler'
+     };
+     await base44.entities.Assessment.update(assessment_id, {
+       preliminary_report: JSON.stringify(reportWithSource),
+     });
 
     return Response.json({ report: reportData });
   } catch (error) {
