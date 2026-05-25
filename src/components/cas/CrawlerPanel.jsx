@@ -12,6 +12,7 @@ import { runSignalDetection } from "@/lib/signalDetection";
 import { useToast } from "@/components/ui/use-toast";
 import { mapCrawlerDataToCAS } from "@/lib/crawlerToCAS";
 import { calculateAPI } from "@/lib/casASM";
+import FieldSelector from "@/components/tiktok/FieldSelector";
 
 const SIGNAL_COLORS = {
   AEA: "bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300",
@@ -25,9 +26,17 @@ const DEPTH_OPTIONS = [
   { value: 'unlimited', label: 'Full Site', desc: 'All internal links (slow)' },
 ];
 
+const DEFAULT_TIKTOK_FIELDS = [
+  "like_count", "comment_count", "share_count", "view_count",
+  "total_session_duration", "items_served_per_minute",
+  "notification_frequency_per_day", "engagement_rate_per_item"
+];
+
 export default function CrawlerPanel({ assessment, onRefresh }) {
   const [crawling, setCrawling] = useState(false);
+  const [selectedFields, setSelectedFields] = useState(DEFAULT_TIKTOK_FIELDS);
   const { toast } = useToast();
+  const isTikTok = assessment?.api_platform === "TikTok";
 
   const [crawlerData, setCrawlerData] = useState(null);
   const [signals, setSignals] = useState(null);
@@ -131,6 +140,24 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
     }
   };
 
+  const handleTikTokScan = async () => {
+    if (selectedFields.length === 0) {
+      toast({ title: "No fields selected", description: "Select at least one TikTok data field.", variant: "destructive" });
+      return;
+    }
+    setCrawling(true);
+    try {
+      const res = await base44.functions.invoke("runCAS_API_Assessment", { selectedFields, assessmentId: assessment.id });
+      if (res.data?.error) throw new Error(res.data.error);
+      toast({ title: "TikTok scan complete", description: "Results scored and saved to the assessment." });
+      onRefresh?.();
+    } catch (err) {
+      toast({ title: "TikTok scan failed", description: err.message, variant: "destructive" });
+    } finally {
+      setCrawling(false);
+    }
+  };
+
   const SignalRow = ({ item }) => (
     <div className="p-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl space-y-1">
       <div className="flex items-center gap-2 flex-wrap">
@@ -142,6 +169,41 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
       <p className="text-xs text-amber-700 dark:text-amber-400 font-semibold italic">{item.label}</p>
     </div>
   );
+
+  if (isTikTok) {
+    return (
+      <div className="space-y-5">
+        <div className="p-3 rounded-xl bg-cyan-50 dark:bg-cyan-900/20 border border-cyan-200 dark:border-cyan-800">
+          <p className="text-sm font-semibold text-cyan-700 dark:text-cyan-300">🎵 TikTok API Assessment</p>
+          <p className="text-xs text-cyan-600 dark:text-cyan-400 mt-1">
+            This assessment uses the TikTok Research API. Select data fields to pull and score for CAS algorithm detection.
+          </p>
+        </div>
+
+        <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-4 max-h-[500px] overflow-y-auto">
+          <FieldSelector selectedFields={selectedFields} onChange={setSelectedFields} />
+        </div>
+
+        <Button
+          onClick={handleTikTokScan}
+          disabled={crawling || selectedFields.length === 0}
+          className="w-full bg-indigo-600 hover:bg-indigo-700 text-white gap-2"
+        >
+          {crawling ? <><Loader2 className="w-4 h-4 animate-spin" /> Running TikTok API Scan…</> : <><Globe className="w-4 h-4" /> Run TikTok API Assessment</>}
+        </Button>
+
+        {assessment.algorithm_detection_report && (
+          <div className="flex items-center gap-2 p-3 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-xl text-sm text-emerald-700 dark:text-emerald-300">
+            <CheckCircle2 className="w-4 h-4" /> A TikTok scan report has been saved to this assessment. View it in the Algorithm Scan tab.
+          </div>
+        )}
+
+        <div className="p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl text-xs text-amber-800 dark:text-amber-300 font-medium">
+          ⚠ All outputs are automated signals only. Final determination requires accredited human review.
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">
