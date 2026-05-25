@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
+import { appParams } from "@/lib/app-params";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { runDSARiskEngine, PLATFORM_DEFAULTS, RISK_COLOR } from "@/lib/dsaRiskEngine";
 import DSACategoryBar from "@/components/dsa/DSACategoryBar";
@@ -84,22 +85,44 @@ export default function DSARiskDashboard() {
     setLoading(false);
   };
 
-  const exportJSON = () => {
-    const blob = new Blob([JSON.stringify(display, null, 2)], { type: "application/json" });
+  const triggerDownload = (blob, filename) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `DSA_Risk_${platform}_${moment().format("YYYYMMDD_HHmm")}.json`;
+    a.download = filename;
+    document.body.appendChild(a);
     a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const exportJSON = () => {
+    const blob = new Blob([JSON.stringify(display, null, 2)], { type: "application/json" });
+    triggerDownload(blob, `DSA_Risk_${platform}_${moment().format("YYYYMMDD_HHmm")}.json`);
   };
 
   const exportPDF = async () => {
     setLoading(true);
     try {
-      const res = await base44.functions.invoke("exportDSARiskPDF", { report: display });
-      if (res.data?.pdf_url) window.open(res.data.pdf_url, "_blank");
+      // exportDSARiskPDF returns raw binary PDF — must fetch directly
+      const { serverUrl, appId, token } = appParams;
+      const url = `${serverUrl}/api/apps/${appId}/functions/exportDSARiskPDF`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({ report: display })
+      });
+      if (res.ok) {
+        const blob = await res.blob();
+        triggerDownload(blob, `DSA_Risk_${platform}_${moment().format("YYYYMMDD_HHmm")}.pdf`);
+      } else {
+        exportJSON();
+      }
     } catch (e) {
-      // fallback: export JSON
+      console.error("PDF export failed:", e);
       exportJSON();
     }
     setLoading(false);
