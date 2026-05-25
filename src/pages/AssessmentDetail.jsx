@@ -145,41 +145,41 @@ export default function AssessmentDetail() {
         {isResearch && <ResearchMetadataBlock assessment={assessment} />}
 
         <Tabs defaultValue="intake">
-          <TabsList className="bg-slate-100 dark:bg-slate-800 p-1 rounded-xl flex flex-wrap h-auto gap-1 w-full">
-            <TabsTrigger value="intake" className="rounded-lg font-semibold text-xs px-3 py-2">
+          <TabsList className="bg-slate-100 dark:bg-slate-800 p-1 rounded-xl flex overflow-x-auto h-auto gap-1 w-full scrollbar-hide" style={{flexWrap: 'nowrap'}}>
+            <TabsTrigger value="intake" className="rounded-lg font-semibold text-xs px-3 py-2 shrink-0">
               <ClipboardList className="w-4 h-4 mr-1.5 shrink-0" /> Intake
             </TabsTrigger>
-            <TabsTrigger value="evidence" className="rounded-lg font-semibold text-xs px-3 py-2">
+            <TabsTrigger value="evidence" className="rounded-lg font-semibold text-xs px-3 py-2 shrink-0">
               <Upload className="w-4 h-4 mr-1.5 shrink-0" /> Evidence
             </TabsTrigger>
-            <TabsTrigger value="crawler" className="rounded-lg font-semibold text-xs px-3 py-2">
+            <TabsTrigger value="crawler" className="rounded-lg font-semibold text-xs px-3 py-2 shrink-0">
               <Globe className="w-4 h-4 mr-1.5 shrink-0" /> Crawler
             </TabsTrigger>
-            <TabsTrigger value="preliminary" className="rounded-lg font-semibold text-xs px-3 py-2">
+            <TabsTrigger value="preliminary" className="rounded-lg font-semibold text-xs px-3 py-2 shrink-0">
               <FileSearch className="w-4 h-4 mr-1.5 shrink-0" /> Preliminary
             </TabsTrigger>
-            <TabsTrigger value="scoring" className="rounded-lg font-semibold text-xs px-3 py-2" disabled={!userCanScore}>
+            <TabsTrigger value="scoring" className="rounded-lg font-semibold text-xs px-3 py-2 shrink-0" disabled={!userCanScore}>
               <Shield className="w-4 h-4 mr-1.5 shrink-0" /> Scoring
               {!userCanScore && <Lock className="w-3 h-3 ml-1 text-slate-400" />}
             </TabsTrigger>
             {!isResearch && (
-              <TabsTrigger value="certification" className="rounded-lg font-semibold text-xs px-3 py-2">
+              <TabsTrigger value="certification" className="rounded-lg font-semibold text-xs px-3 py-2 shrink-0">
                 <Award className="w-4 h-4 mr-1.5 shrink-0" /> Certification
               </TabsTrigger>
             )}
-            <TabsTrigger value="documents" className="rounded-lg font-semibold text-xs px-3 py-2">
+            <TabsTrigger value="documents" className="rounded-lg font-semibold text-xs px-3 py-2 shrink-0">
               <FileText className="w-4 h-4 mr-1.5 shrink-0" /> Documents
             </TabsTrigger>
-            <TabsTrigger value="sia" className="rounded-lg font-semibold text-xs px-3 py-2">
+            <TabsTrigger value="sia" className="rounded-lg font-semibold text-xs px-3 py-2 shrink-0">
               <Users className="w-4 h-4 mr-1.5 shrink-0" /> SIA
             </TabsTrigger>
-            <TabsTrigger value="algorithm" className="rounded-lg font-semibold text-xs px-3 py-2">
+            <TabsTrigger value="algorithm" className="rounded-lg font-semibold text-xs px-3 py-2 shrink-0">
               <ScanSearch className="w-4 h-4 mr-1.5 shrink-0" /> Algo Scan
               {assessment.algorithm_detection_report && (
                 <span className="ml-1 w-2 h-2 rounded-full bg-emerald-500 inline-block shrink-0" />
               )}
             </TabsTrigger>
-            <TabsTrigger value="export" className="rounded-lg font-semibold text-xs px-3 py-2">
+            <TabsTrigger value="export" className="rounded-lg font-semibold text-xs px-3 py-2 shrink-0">
               <Download className="w-4 h-4 mr-1.5 shrink-0" /> Export
             </TabsTrigger>
             </TabsList>
