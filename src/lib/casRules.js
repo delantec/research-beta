@@ -1,113 +1,108 @@
-// CAS Certification Rules & Tier Requirements
-// Based on official CAS framework scoring thresholds
-
-export const TIER_REQUIREMENTS = {
-  bronze: { aea_min: 40, ais_min: 24, spi_min: 14, label: "Bronze" },
-  silver: { aea_min: 55, ais_min: 36, spi_min: 21, label: "Silver" },
-  gold: { aea_min: 70, ais_min: 48, spi_min: 28, label: "Gold" },
-};
-
-export const TIER_COLORS = {
-  bronze: "bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-700 text-amber-700 dark:text-amber-300",
-  silver: "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300",
-  gold: "bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-700 text-yellow-700 dark:text-yellow-300",
-};
-
 /**
- * Get all violations for the current scores
- * Returns array of violation objects with code, message, severity
+ * CAS Rule Enforcement Engine
+ *
+ * Thresholds (adjust as needed per CAS spec):
+ *   AEA High Exposure cap  : total > 3.5  → blocks Gold & Platinum
+ *   AIS Structural Inequity cap: total > 25  → blocks Platinum
+ *   SPI Safeguard minimum  : total < 7   → blocks Silver, Gold & Platinum
+ *
+ * Tiers: Bronze < Silver < Gold < Platinum
  */
+
+export const TIERS = ["Bronze", "Silver", "Gold", "Platinum"];
+
+export const TIER_THRESHOLDS = {
+  Bronze:   { aea: 0,   ais: 0,  spi: 0  },
+  Silver:   { aea: 1.5, ais: 10, spi: 7  },
+  Gold:     { aea: 2.5, ais: 18, spi: 10 },
+  Platinum: { aea: 3.5, ais: 22, spi: 13 },
+};
+
+// Returns list of { rule, reason } violations given the three totals
 export function getViolations(aeaTotal, aisTotal, spiTotal) {
   const violations = [];
 
-  // Both AEA and AIS must be scored
-  if (aeaTotal === null && aisTotal === null) {
+  if (aeaTotal !== null && aeaTotal > 3.5) {
     violations.push({
-      code: "MISSING_AEA_AIS",
-      message: "Both AEA and AIS must be scored for certification eligibility.",
-      severity: "error",
+      rule: "High Exposure Cap (AEA)",
+      reason: `AEA total of ${aeaTotal.toFixed(2)} exceeds the High Exposure cap of 3.5. Gold and Platinum tiers are blocked.`,
     });
   }
 
-  // AEA minimum threshold for any tier
-  if (aeaTotal !== null && aeaTotal < 40) {
+  if (aisTotal !== null && aisTotal > 25) {
     violations.push({
-      code: "AEA_TOO_LOW",
-      message: `AEA score (${aeaTotal}) is below minimum threshold of 40.`,
-      severity: "error",
+      rule: "Structural Inequity Cap (AIS)",
+      reason: `AIS total of ${aisTotal} exceeds the Structural Inequity cap of 25. Platinum tier is blocked.`,
     });
   }
 
-  // AIS minimum threshold for any tier
-  if (aisTotal !== null && aisTotal < 24) {
+  if (spiTotal !== null && spiTotal < 7) {
     violations.push({
-      code: "AIS_TOO_LOW",
-      message: `AIS score (${aisTotal}) is below minimum threshold of 24.`,
-      severity: "error",
-    });
-  }
-
-  // SPI is optional but if scored must meet minimum
-  if (spiTotal !== null && spiTotal < 14) {
-    violations.push({
-      code: "SPI_TOO_LOW",
-      message: `SPI score (${spiTotal}) is below recommended threshold of 14.`,
-      severity: "warning",
+      rule: "Safeguard Minimum (SPI)",
+      reason: `SPI total of ${spiTotal} is below the required Safeguard minimum of 7. Silver, Gold, and Platinum tiers are blocked.`,
     });
   }
 
   return violations;
 }
 
-/**
- * Determine the highest tier the assessment qualifies for
- * Returns "gold", "silver", "bronze", or null
- */
+// Returns the set of tiers that are blocked given the three totals
+export function getBlockedTiers(aeaTotal, aisTotal, spiTotal) {
+  const blocked = new Set();
+
+  if (aeaTotal !== null && aeaTotal > 3.5) {
+    blocked.add("Gold");
+    blocked.add("Platinum");
+  }
+
+  if (aisTotal !== null && aisTotal > 25) {
+    blocked.add("Platinum");
+  }
+
+  if (spiTotal !== null && spiTotal < 7) {
+    blocked.add("Silver");
+    blocked.add("Gold");
+    blocked.add("Platinum");
+  }
+
+  return blocked;
+}
+
+// Determine the highest achievable tier given current scores
 export function getEligibleTier(aeaTotal, aisTotal, spiTotal) {
-  // Must have both AEA and AIS
-  if (aeaTotal === null || aisTotal === null) return null;
+  const blocked = getBlockedTiers(aeaTotal, aisTotal, spiTotal);
+  const allScored = aeaTotal !== null && aisTotal !== null && spiTotal !== null;
+  if (!allScored) return null;
 
-  // Check from highest to lowest tier
-  if (aeaTotal >= TIER_REQUIREMENTS.gold.aea_min && aisTotal >= TIER_REQUIREMENTS.gold.ais_min) {
-    return "gold";
+  // Find highest passing tier
+  let best = null;
+  for (const tier of TIERS) {
+    if (blocked.has(tier)) continue;
+    const t = TIER_THRESHOLDS[tier];
+    if (aeaTotal >= t.aea && aisTotal >= t.ais && spiTotal >= t.spi) {
+      best = tier;
+    }
   }
-  if (aeaTotal >= TIER_REQUIREMENTS.silver.aea_min && aisTotal >= TIER_REQUIREMENTS.silver.ais_min) {
-    return "silver";
-  }
-  if (aeaTotal >= TIER_REQUIREMENTS.bronze.aea_min && aisTotal >= TIER_REQUIREMENTS.bronze.ais_min) {
-    return "bronze";
-  }
-
-  return null;
+  return best;
 }
 
-/**
- * Get tier label and color for display
- */
-export function getTierInfo(tier) {
-  if (!tier) return null;
-  return {
-    label: TIER_REQUIREMENTS[tier].label,
-    color: TIER_COLORS[tier],
-  };
-}
-
-/**
- * Calculate certification validity period from issue date
- * Returns expiration date as ISO string (3 years from issue)
- */
-export function getCertificationExpiry(issuedAt) {
-  if (!issuedAt) return null;
-  const date = new Date(issuedAt);
-  date.setFullYear(date.getFullYear() + 3);
-  return date.toISOString();
-}
-
-/**
- * Check if a certification is still valid
- */
-export function isCertificationValid(issuedAt) {
-  if (!issuedAt) return false;
-  const expiry = getCertificationExpiry(issuedAt);
-  return new Date() < new Date(expiry);
-}
+export const ETHICS_CHECKS = [
+  {
+    key: "non_punitive",
+    label: "Non-Punitive Use Confirmation",
+    description:
+      "I confirm that the results of this assessment will not be used for punitive, discriminatory, or retaliatory purposes against any individual or group.",
+  },
+  {
+    key: "conflict_of_interest",
+    label: "Conflict of Interest Attestation",
+    description:
+      "I attest that I have no financial, personal, or professional conflict of interest with the organization being assessed.",
+  },
+  {
+    key: "ethics_code",
+    label: "Ethics Code Acknowledgment",
+    description:
+      "I acknowledge that I have read, understand, and will abide by the CAS Ethics Code throughout this assessment.",
+  },
+];

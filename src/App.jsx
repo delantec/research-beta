@@ -1,88 +1,104 @@
-import { Toaster } from "sonner"
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import './App.css'
+import { Toaster } from "@/components/ui/toaster"
+import { QueryClientProvider } from '@tanstack/react-query'
+import { queryClientInstance } from '@/lib/query-client'
+import VisualEditAgent from '@/lib/VisualEditAgent'
+import NavigationTracker from '@/lib/NavigationTracker'
+import { pagesConfig } from './pages.config'
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
-import { useState, useEffect } from 'react';
-import { base44 } from '@/api/base44Client';
-import Layout from '@/Layout.jsx';
-import UserNotRegisteredError from '@/UserNotRegisteredError.jsx';
+import PageNotFound from './lib/PageNotFound';
+import { AuthProvider, useAuth } from '@/lib/AuthContext';
+import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 
-import CasDashboard from '@/pages/CasDashboard';
-import NewAssessment from '@/pages/NewAssessment';
-import AssessmentList from '@/pages/AssessmentList';
-import AssessmentDetail from '@/pages/AssessmentDetail';
-import UserManagement from '@/pages/UserManagement';
-import AuditLogPage from '@/pages/AuditLogPage';
-import SocialPressureDashboard from '@/pages/SocialPressureDashboard';
-import ScorerControlDashboard from '@/pages/ScorerControlDashboard';
-import ExportCenter from '@/pages/ExportCenter';
-import AlgorithmDetection from '@/pages/AlgorithmDetection';
-import SIADashboard from '@/pages/SIADashboard';
-import ApprovalQueue from '@/pages/ApprovalQueue';
-import AssessorQueue from '@/pages/AssessorQueue';
-import TikTokCASAssessment from '@/pages/TikTokCASAssessment';
+// CAS Platform pages
+import CasDashboard from './pages/CasDashboard';
+import NewAssessment from './pages/NewAssessment';
+import AssessmentList from './pages/AssessmentList';
+import AssessmentDetail from './pages/AssessmentDetail';
+import UserManagement from './pages/UserManagement';
+import AuditLogPage from './pages/AuditLogPage';
+import Layout from './Layout.jsx';
+import SocialPressureDashboard from './pages/SocialPressureDashboard';
+import ScorerControlDashboard from './pages/ScorerControlDashboard';
+import ExportCenter from './pages/ExportCenter';
+import AlgorithmDetection from './pages/AlgorithmDetection';
+import SIADashboard from './pages/SIADashboard';
+import ApprovalQueue from './pages/ApprovalQueue';
+import AssessorQueue from './pages/AssessorQueue';
+import TikTokCASAssessment from './pages/TikTokCASAssessment';
 
-const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30000 } } });
+const { Pages, mainPage } = pagesConfig;
+const mainPageKey = mainPage ?? Object.keys(Pages)[0];
+const MainPage = mainPageKey ? Pages[mainPageKey] : <></>;
 
-function AppContent() {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [notRegistered, setNotRegistered] = useState(false);
+const LayoutWrapper = ({ children, currentPageName }) =>
+  <Layout currentPageName={currentPageName}>{children}</Layout>;
 
-  useEffect(() => {
-    base44.auth.me()
-      .then(u => { setUser(u); setLoading(false); })
-      .catch(err => {
-        setLoading(false);
-        const msg = err?.message || '';
-        if (msg.includes('not registered') || err?.response?.status === 403) {
-          setNotRegistered(true);
-        } else {
-          base44.auth.redirectToLogin(window.location.pathname);
-        }
-      });
-  }, []);
+const AuthenticatedApp = () => {
+  const { isLoadingAuth, isLoadingPublicSettings, authError, isAuthenticated, navigateToLogin } = useAuth();
 
-  if (loading) return (
-    <div className="min-h-screen flex items-center justify-center bg-background">
-      <div className="text-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mx-auto mb-3" />
-        <p className="text-muted-foreground text-sm">Loading CAS Platform...</p>
+  if (isLoadingPublicSettings || isLoadingAuth) {
+    return (
+      <div className="fixed inset-0 flex items-center justify-center bg-white">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-10 h-10 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin" />
+          <p className="text-sm text-slate-500 font-medium">Loading Cognitive Attentional Standard...</p>
+        </div>
       </div>
-    </div>
-  );
+    );
+  }
 
-  if (notRegistered) return <UserNotRegisteredError />;
+  if (authError) {
+    if (authError.type === 'user_not_registered') {
+      return <UserNotRegisteredError />;
+    } else if (authError.type === 'auth_required') {
+      navigateToLogin();
+      return null;
+    }
+  }
 
   return (
     <Routes>
-      <Route element={<Layout user={user} />}>
-        <Route path="/" element={<CasDashboard />} />
-        <Route path="/assessments" element={<AssessmentList />} />
-        <Route path="/new-assessment" element={<NewAssessment />} />
-        <Route path="/assessment/:id" element={<AssessmentDetail />} />
-        <Route path="/users" element={<UserManagement />} />
-        <Route path="/audit-log" element={<AuditLogPage />} />
-        <Route path="/social-pressure" element={<SocialPressureDashboard />} />
-        <Route path="/scorer-control" element={<ScorerControlDashboard />} />
-        <Route path="/export-center" element={<ExportCenter />} />
-        <Route path="/algorithm-detection" element={<AlgorithmDetection />} />
-        <Route path="/sia-dashboard" element={<SIADashboard />} />
-        <Route path="/approval-queue" element={<ApprovalQueue />} />
-        <Route path="/assessor-queue" element={<AssessorQueue />} />
-        <Route path="/tiktok-assessment" element={<TikTokCASAssessment />} />
-      </Route>
-      <Route path="*" element={<div className="p-8 text-center"><h1 className="text-2xl font-bold">Page not found</h1></div>} />
+      {/* CAS Platform routes — wrapped in Layout */}
+      <Route path="/" element={<LayoutWrapper currentPageName="CasDashboard"><CasDashboard /></LayoutWrapper>} />
+      <Route path="/cas-dashboard" element={<LayoutWrapper currentPageName="CasDashboard"><CasDashboard /></LayoutWrapper>} />
+      <Route path="/new-assessment" element={<LayoutWrapper currentPageName="NewAssessment"><NewAssessment /></LayoutWrapper>} />
+      <Route path="/assessments" element={<LayoutWrapper currentPageName="AssessmentList"><AssessmentList /></LayoutWrapper>} />
+      <Route path="/assessment/:id" element={<LayoutWrapper currentPageName="AssessmentDetail"><AssessmentDetail /></LayoutWrapper>} />
+      <Route path="/user-management" element={<LayoutWrapper currentPageName="UserManagement"><UserManagement /></LayoutWrapper>} />
+      <Route path="/audit-log" element={<LayoutWrapper currentPageName="AuditLogPage"><AuditLogPage /></LayoutWrapper>} />
+      <Route path="/social-pressure" element={<LayoutWrapper currentPageName="SocialPressureDashboard"><SocialPressureDashboard /></LayoutWrapper>} />
+      <Route path="/scorer-control" element={<LayoutWrapper currentPageName="ScorerControlDashboard"><ScorerControlDashboard /></LayoutWrapper>} />
+      <Route path="/export" element={<LayoutWrapper currentPageName="ExportCenter"><ExportCenter /></LayoutWrapper>} />
+      <Route path="/algorithm-detection" element={<LayoutWrapper currentPageName="AlgorithmDetection"><AlgorithmDetection /></LayoutWrapper>} />
+      <Route path="/sia-dashboard" element={<LayoutWrapper currentPageName="SIADashboard"><SIADashboard /></LayoutWrapper>} />
+      <Route path="/approval-queue" element={<LayoutWrapper currentPageName="ApprovalQueue"><ApprovalQueue /></LayoutWrapper>} />
+      <Route path="/assessor-queue" element={<LayoutWrapper currentPageName="AssessorQueue"><AssessorQueue /></LayoutWrapper>} />
+      <Route path="/tiktok-cas" element={<TikTokCASAssessment />} />
+
+      {/* Legacy pages from pagesConfig */}
+      {Object.entries(Pages).map(([path, Page]) => (
+        <Route key={path} path={`/${path}`} element={<LayoutWrapper currentPageName={path}><Page /></LayoutWrapper>} />
+      ))}
+
+      <Route path="*" element={<PageNotFound />} />
     </Routes>
   );
+};
+
+function App() {
+  return (
+    <AuthProvider>
+      <QueryClientProvider client={queryClientInstance}>
+        <Router>
+          <NavigationTracker />
+          <AuthenticatedApp />
+        </Router>
+        <Toaster />
+        <VisualEditAgent />
+      </QueryClientProvider>
+    </AuthProvider>
+  )
 }
 
-export default function App() {
-  return (
-    <QueryClientProvider client={queryClient}>
-      <Router>
-        <AppContent />
-        <Toaster />
-      </Router>
-    </QueryClientProvider>
-  );
-}
+export default App

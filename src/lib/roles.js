@@ -1,139 +1,93 @@
-// Role-based access control and permission checking
+/**
+ * CAS Platform Role Definitions
+ * admin      = CAS Authority
+ * assessor   = CAS Accredited Assessor
+ * participant= Institutional Participant
+ * observer   = Observer
+ * researcher = Researcher
+ * trainee    = Trainee
+ */
 
-export const ROLE_LABELS = {
-  admin: "Admin",
-  authority: "CAS Authority",
-  assessor: "CAS Assessor",
-  researcher: "Researcher",
-  observer: "Observer",
-  user: "User",
+export const ROLES = {
+  AUTHORITY: 'admin',
+  ASSESSOR: 'assessor',
+  PARTICIPANT: 'participant',
+  OBSERVER: 'observer',
+  RESEARCHER: 'researcher',
+  TRAINEE: 'trainee',
 };
 
-/**
- * Get all roles for a user (may have multiple)
- */
-export function getUserRoles(user) {
+export const ROLE_LABELS = {
+  admin: 'Authority',
+  assessor: 'CAS Accredited Assessor',
+  participant: 'Institutional Participant',
+  observer: 'Observer',
+  researcher: 'Researcher',
+  trainee: 'Trainee',
+};
+
+export const ROLE_COLORS = {
+  admin: 'bg-purple-100 text-purple-800 border-purple-200',
+  assessor: 'bg-blue-100 text-blue-800 border-blue-200',
+  participant: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+  observer: 'bg-slate-100 text-slate-600 border-slate-200',
+  researcher: 'bg-amber-100 text-amber-800 border-amber-200',
+  trainee: 'bg-cyan-100 text-cyan-800 border-cyan-200',
+};
+
+// Delante is always treated as admin regardless of assigned role
+const isDelante = (user) => user?.full_name?.toLowerCase() === 'delante';
+
+/** Returns all roles for a user (supports multi-role via `roles` array) */
+export const getUserRoles = (user) => {
   if (!user) return [];
-  const roles = [];
-  if (user.roles && Array.isArray(user.roles)) {
-    roles.push(...user.roles);
-  }
-  if (user.role && !roles.includes(user.role)) {
-    roles.push(user.role);
-  }
-  return [...new Set(roles)];
-}
+  const rolesArr = Array.isArray(user.roles) && user.roles.length > 0 ? user.roles : [];
+  const singleRole = user.role || '';
+  // Merge: union of roles array + single role field
+  const all = [...new Set([...rolesArr, ...(singleRole ? [singleRole] : [])])].filter(Boolean);
+  return all;
+};
 
-/**
- * Check if user can create new assessments
- */
-export function canCreateAssessments(role, user) {
-  if (!role) return false;
-  return ["admin", "assessor", "authority"].includes(role);
-}
+export const hasRole = (user, role) => {
+  if (isDelante(user)) return true;
+  return getUserRoles(user).includes(role);
+};
 
-/**
- * Check if user can create research-type assessments
- */
-export function canCreateResearchIntake(role, user) {
-  if (!role) return false;
-  return ["admin", "authority", "researcher"].includes(role);
-}
+const effectiveRole = (user) => isDelante(user) ? 'admin' : (user?.role ?? '');
 
-/**
- * Check if user is a researcher
- */
-export function isResearcherUser(user) {
-  if (!user) return false;
-  const roles = getUserRoles(user);
-  return roles.includes("researcher");
-}
+// Researchers can only submit Research-type intake forms; full assessments (scoring, certification) are admin-only
+export const canCreateAssessments = (role, user) => isDelante(user) || ['admin', 'assessor'].includes(role) || hasRole(user, 'assessor');
+export const canCreateResearchIntake = (role, user) => isDelante(user) || ['admin', 'assessor', 'researcher'].includes(role) || hasRole(user, 'assessor') || hasRole(user, 'researcher');
+export const canRunFullAssessment = (role, user) => isDelante(user) || role === 'admin' || hasRole(user, 'admin');
+export const canEnterScores = (role, user) => isDelante(user) || ['admin', 'assessor'].includes(role) || hasRole(user, 'assessor');
+export const canApprove = (role, user) => isDelante(user) || role === 'admin' || hasRole(user, 'admin');
+export const canManageUsers = (role, user) => isDelante(user) || role === 'admin' || hasRole(user, 'admin');
+export const canUploadEvidence = (role, user) => isDelante(user) || ['admin', 'assessor', 'participant', 'researcher'].includes(role) || hasRole(user, 'assessor') || hasRole(user, 'researcher');
+export const canViewAllAssessments = (role, user) => isDelante(user) || role === 'admin' || hasRole(user, 'admin');
+export const canViewReports = (role, user) => isDelante(user) || ['admin', 'assessor', 'participant', 'researcher'].includes(role);
 
-/**
- * Check if user can upload evidence
- */
-export function canUploadEvidence(role, user) {
-  if (!role) return false;
-  return ["admin", "assessor", "authority"].includes(role);
-}
+// Observer = read-only; Delante gets full access regardless of role
+export const isObserverUser = (user) =>
+  user?.role === 'observer' && !isDelante(user) && !hasRole(user, 'admin') && !hasRole(user, 'assessor');
 
-/**
- * Check if user can enter/edit scores
- */
-export function canEnterScores(role, user) {
-  if (!role) return false;
-  return ["admin", "assessor", "authority"].includes(role);
-}
+// Researcher = can only access Research-type intake + view research assessments they submitted
+export const isResearcherUser = (user) =>
+  user?.role === 'researcher' && !isDelante(user) && !hasRole(user, 'admin') && !hasRole(user, 'assessor');
 
-/**
- * Check if user can approve/certify assessments
- */
-export function canApprove(role, user) {
-  if (!role) return false;
-  return ["admin", "authority"].includes(role);
-}
+export const canTakeActions = (user) => !isObserverUser(user);
 
-/**
- * Check if user can view all assessments (vs only their own)
- */
-export function canViewAllAssessments(role, user) {
-  if (!role) return false;
-  return ["admin", "authority"].includes(role);
-}
-
-/**
- * Check if user can manage other users
- */
-export function canManageUsers(role, user) {
-  if (!role || !user) return false;
-  // Only true admin (role=admin) or Delante (by name check in component)
-  return role === "admin";
-}
-
-/**
- * Check if intake form is complete (all required fields filled)
- */
-export function isIntakeComplete(assessment) {
-  if (!assessment) return false;
-  const required = [
-    "organization_name",
-    "system_product_name",
-    "system_type",
-    "primary_url",
-    "assessment_type",
-    "scope_description",
-    "included_components",
-    "excluded_components",
+export const isIntakeComplete = (assessment) => {
+  const base = [
+    'organization_name', 'system_product_name', 'system_type',
+    'primary_url', 'assessment_type', 'scope_description',
+    'included_components', 'excluded_components',
   ];
-  return required.every(field => assessment[field] && assessment[field].toString().trim());
-}
+  const researchFields = ['researcher_full_name', 'researcher_school', 'researcher_school_email'];
+  const nonResearchFields = ['liaison_name', 'liaison_email'];
 
-/**
- * Check if assessment is in a state where user can view/edit
- */
-export function canViewAssessment(assessment, user) {
-  if (!user || !assessment) return false;
-  const roles = getUserRoles(user);
+  const required = assessment?.assessment_type === 'Research'
+    ? [...base, ...researchFields]
+    : [...base, ...nonResearchFields];
 
-  // Admins and authorities can view all
-  if (roles.includes("admin") || roles.includes("authority")) return true;
-
-  // Assessors can view their own or assessments they're assigned to
-  if (roles.includes("assessor")) {
-    return assessment.created_by === user.email || assessment.assessor_email === user.email;
-  }
-
-  // Researchers can view their own research assessments
-  if (roles.includes("researcher")) {
-    return assessment.created_by === user.email && assessment.assessment_type === "Research";
-  }
-
-  return false;
-}
-
-/**
- * Get human-readable role label
- */
-export function getRoleLabel(role) {
-  return ROLE_LABELS[role] || role;
-}
+  return required.every((f) => assessment?.[f] && String(assessment[f]).trim().length > 0);
+};
