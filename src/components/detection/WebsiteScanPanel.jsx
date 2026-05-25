@@ -389,7 +389,7 @@ export default function WebsiteScanPanel() {
                     : "bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-indigo-300"
                 }`}
               >
-                🎵 TikTok API
+                TikTok API
               </button>
             </div>
           </div>

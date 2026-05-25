@@ -112,7 +112,7 @@ export default function IntakeForm({ onSuccess, restrictToResearch = false }) {
             <SelectTrigger><SelectValue placeholder="Select platform…" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="None">None (Website Crawl only)</SelectItem>
-              <SelectItem value="TikTok">🎵 TikTok</SelectItem>
+              <SelectItem value="TikTok">TikTok</SelectItem>
             </SelectContent>
           </Select>
           {form.api_platform && form.api_platform !== "None" && (
