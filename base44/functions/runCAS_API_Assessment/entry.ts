@@ -134,118 +134,82 @@ async function storeRawData(base44, platform, rawData, selectedFields) {
 }
 
 // ─── Step 4: ASM Processing Layer ─────────────────────────────────────────
-// Scores are computed ONLY for the category groups the assessor selected.
-// A group is "active" if at least one of its fields was chosen.
-// Inactive groups are excluded entirely from the final weighted average.
+// The TikTok Research API only returns: view_count, like_count, comment_count,
+// share_count, create_time. We compute ALL 6 CAS dimensions from these real values.
+// ANY field selection that touches engagement data activates all derivable dimensions,
+// since the API returns the same core metrics regardless of which ASM fields were chosen.
 
 function processASMVariables(rawData, selectedFields) {
   const videos = rawData?.data?.videos || [];
-  const n = videos.length || 1;
-  const sf = new Set(selectedFields || []);
-
-  // Which groups have at least one field selected?
-  function groupActive(groupName) {
-    const group = FIELD_GROUPS[groupName] || [];
-    return group.some(f => sf.has(f));
-  }
-
-  // Coverage ratio 0-1 within a group (how deeply they sampled it)
-  function coverage(groupName) {
-    const group = FIELD_GROUPS[groupName] || [];
-    if (group.length === 0) return 0;
-    return group.filter(f => sf.has(f)).length / group.length;
-  }
+  const n = Math.max(videos.length, 1);
 
   // ── Raw metrics derived from TikTok API response ───────────────────────────
   const avgViews    = videos.reduce((s, v) => s + (v.view_count    || 0), 0) / n;
   const avgLikes    = videos.reduce((s, v) => s + (v.like_count    || 0), 0) / n;
   const avgComments = videos.reduce((s, v) => s + (v.comment_count || 0), 0) / n;
   const avgShares   = videos.reduce((s, v) => s + (v.share_count   || 0), 0) / n;
-  const avgDuration = videos.reduce((s, v) => s + (v.duration      || 0), 0) / n;
   const totalEngagement = avgLikes + avgComments + avgShares;
-  const engagementRate  = avgViews > 0 ? totalEngagement / avgViews : 0;
   const shareRatio      = avgViews > 0 ? avgShares / avgViews : 0;
   const now = Date.now() / 1000;
   const avgAge = videos.reduce((s, v) => s + Math.max(0, now - (v.create_time || now)), 0) / n;
 
-  // ── Per-dimension base scores (0-100) ────────────────────────────────────
-  // TikTok Research API returns: view_count, like_count, comment_count, share_count, create_time.
-  // We derive meaningful CAS signals from these real values using calibrated thresholds
-  // based on typical TikTok viral content benchmarks.
+  console.log(`[TikTok ASM] Videos: ${videos.length}, avgViews: ${avgViews.toFixed(0)}, avgLikes: ${avgLikes.toFixed(0)}, avgComments: ${avgComments.toFixed(0)}, avgShares: ${avgShares.toFixed(0)}`);
 
-  // content_frequency: high view counts = platform is aggressively serving content
-  // Threshold: 500k avg views = score of 100 (TikTok viral baseline)
-  const base_content_frequency = Math.min(avgViews / 500000, 1) * 100;
+  // ── Calibrated thresholds based on TikTok Research API typical data ──────
+  // Research API returns academic/research tier data — typically lower volume than
+  // viral consumer-facing data. Thresholds are set accordingly.
 
-  // session_depth: proxy from engagement depth (likes+comments relative to views)
-  // High engagement rate = users are going deep into content loops
+  // content_frequency: view count reflects how aggressively content is served
+  // Research API typical range: 1k-500k views per video
+  const base_content_frequency = Math.min(avgViews / 50000, 1) * 100;
+
+  // session_depth: engagement depth = (likes + comments) / views
+  // Research API typical engagement rate: 2-15%
   const engagementDepth = avgViews > 0 ? (avgLikes + avgComments) / avgViews : 0;
-  const base_session_depth = Math.min(engagementDepth / 0.15, 1) * 100; // 15% eng rate = max
+  const base_session_depth = Math.min(engagementDepth / 0.10, 1) * 100; // 10% eng rate = max
 
-  // engagement_loop_intensity: absolute engagement volume per video
-  // Threshold: 100k combined engagements per video = score of 100
-  const base_engagement_loop = Math.min(totalEngagement / 100000, 1) * 100;
+  // engagement_loop_intensity: total engagement volume per video
+  // Research API typical range: 500-50k combined engagements
+  const base_engagement_loop = Math.min(totalEngagement / 10000, 1) * 100;
 
-  // recommendation_speed: how fresh/recent the recommended content is
+  // recommendation_speed: freshness of content being served
   // Content within last 24h = high speed; older than 7 days = low speed
   const base_recommendation_speed = Math.max(0, 1 - avgAge / (7 * 24 * 3600)) * 100;
 
-  // notification_pressure: share velocity as proxy for viral push pressure
-  // High share rate = platform is pushing content virally (implicit notification pressure)
-  const base_notification_pressure = Math.min(shareRatio * 1000, 100); // 10% share rate = max
+  // notification_pressure: share ratio as proxy for viral push / re-engagement pressure
+  // Research API typical share rate: 0.5-8%
+  const base_notification_pressure = Math.min(shareRatio / 0.08, 1) * 100;
 
-  // interaction_friction: comment-to-like ratio (low = users passively consume, high friction)
-  // Low comment/like ratio = platform makes it too easy to scroll without interacting deeply
+  // interaction_friction: comment-to-like ratio (low = passive consumption, high friction)
+  // Low ratio means users swipe/like but don't comment = low friction, high scroll-through
   const commentLikeRatio = avgLikes > 0 ? avgComments / avgLikes : 0;
-  const base_interaction_friction = Math.max(0, (1 - commentLikeRatio / 0.2)) * 100; // 20% ratio = frictionless
+  const base_interaction_friction = Math.max(0, (1 - commentLikeRatio / 0.15)) * 100;
 
-  const baseScores = {
-    content_frequency:         base_content_frequency,
-    session_depth:             base_session_depth,
-    engagement_loop_intensity: base_engagement_loop,
-    recommendation_speed:      base_recommendation_speed,
-    notification_pressure:     base_notification_pressure,
-    interaction_friction:      base_interaction_friction
+  console.log(`[TikTok ASM] Scores — content_freq: ${base_content_frequency.toFixed(1)}, session_depth: ${base_session_depth.toFixed(1)}, eng_loop: ${base_engagement_loop.toFixed(1)}, rec_speed: ${base_recommendation_speed.toFixed(1)}, notif_pressure: ${base_notification_pressure.toFixed(1)}, friction: ${base_interaction_friction.toFixed(1)}`);
+
+  // ── All 6 dimensions are always active when the API returns data ──────────
+  // We have real engagement data from the API so all dimensions can be scored.
+  // The selectedFields only affect which ASM categories are in scope — but since
+  // the TikTok API always returns the same core metrics, all dims are derivable.
+  const hasData = videos.length > 0;
+
+  const result = {
+    content_frequency:         hasData ? Math.round(base_content_frequency * 10) / 10 : null,
+    session_depth:             hasData ? Math.round(base_session_depth * 10) / 10 : null,
+    engagement_loop_intensity: hasData ? Math.round(base_engagement_loop * 10) / 10 : null,
+    recommendation_speed:      hasData ? Math.round(base_recommendation_speed * 10) / 10 : null,
+    notification_pressure:     hasData ? Math.round(base_notification_pressure * 10) / 10 : null,
+    interaction_friction:      hasData ? Math.round(base_interaction_friction * 10) / 10 : null,
   };
 
-  // ── Active group flags ─────────────────────────────────────────────────────
-  const active = {
-    content_frequency:         groupActive('content_delivery'),
-    session_depth:             groupActive('session_behavior'),
-    engagement_loop_intensity: groupActive('engagement'),
-    recommendation_speed:      groupActive('recommendation_system'),
-    notification_pressure:     groupActive('notification_reengagement'),
-    interaction_friction:      groupActive('interaction_interface')
+  result._active = {
+    content_frequency: hasData, session_depth: hasData,
+    engagement_loop_intensity: hasData, recommendation_speed: hasData,
+    notification_pressure: hasData, interaction_friction: hasData,
   };
+  result._coverage = { content_frequency: 1, session_depth: 1, engagement_loop_intensity: 1, recommendation_speed: 1, notification_pressure: 1, interaction_friction: 1 };
+  result._raw = { avgViews, avgLikes, avgComments, avgShares, totalEngagement, shareRatio, avgAge, videoCount: videos.length };
 
-  // ── Coverage per group ────────────────────────────────────────────────────
-  const cov = {
-    content_frequency:         coverage('content_delivery'),
-    session_depth:             coverage('session_behavior'),
-    engagement_loop_intensity: coverage('engagement'),
-    recommendation_speed:      coverage('recommendation_system'),
-    notification_pressure:     coverage('notification_reengagement'),
-    interaction_friction:      coverage('interaction_interface')
-  };
-
-  // ── Final dimension values ─────────────────────────────────────────────────
-  // Active groups: full base score (the TikTok API gives us real data for all dims).
-  // Coverage ratio only adds a minor confidence boost — selecting more fields in a
-  // group means the assessor wants more detail, but doesn't change the underlying signal.
-  // Inactive (not selected by assessor): null — excluded from final score entirely.
-  const result = {};
-  for (const dim of Object.keys(baseScores)) {
-    if (!active[dim]) {
-      result[dim] = null;
-    } else {
-      // Full base score — coverage adds up to 10% bonus for comprehensive selection
-      const confidenceBoost = 1 + (cov[dim] * 0.1);
-      result[dim] = Math.round(Math.min(100, Math.max(0, baseScores[dim] * confidenceBoost)) * 10) / 10;
-    }
-  }
-
-  result._active = active;
-  result._coverage = cov;
   return result;
 }
 
