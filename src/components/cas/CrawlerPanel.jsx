@@ -175,7 +175,7 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
     return (
       <div className="space-y-5">
         <div className="p-3 rounded-xl bg-cyan-50 dark:bg-cyan-900/20 border border-cyan-200 dark:border-cyan-800">
-          <p className="text-sm font-semibold text-cyan-700 dark:text-cyan-300">🎵 TikTok API Assessment</p>
+          <p className="text-sm font-semibold text-cyan-700 dark:text-cyan-300">TikTok API Assessment</p>
           <p className="text-xs text-cyan-600 dark:text-cyan-400 mt-1">
             This assessment uses the TikTok Research API. Select data fields to pull and score for CAS algorithm detection.
           </p>
