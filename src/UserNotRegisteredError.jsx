@@ -12,20 +12,17 @@ export default function UserNotRegisteredError() {
               <AlertTriangle className="w-8 h-8 text-red-600 dark:text-red-400" />
             </div>
           </div>
-          
           <div>
             <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Not Registered</h1>
             <p className="text-slate-600 dark:text-slate-400 mt-2">
               Your account doesn't have access to the CAS Assessment Platform yet.
             </p>
           </div>
-
           <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-xl p-4">
             <p className="text-sm text-amber-800 dark:text-amber-300">
-              <strong>Contact your administrator</strong> to be invited to the platform. You'll receive an email with next steps.
+              <strong>Contact your administrator</strong> to be invited to the platform.
             </p>
           </div>
-
           <Button onClick={() => window.location.reload()} variant="outline" className="w-full">
             Try Again
           </Button>
