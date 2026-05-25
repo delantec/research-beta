@@ -170,6 +170,7 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
     </div>
   );
 
+  // TikTok mode
   if (isTikTok) {
     return (
       <div className="space-y-5">
@@ -205,9 +206,9 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
     );
   }
 
+  // Website crawl mode
   return (
     <div className="space-y-5">
-
       {/* Depth Mode Selector */}
       <div className="space-y-2">
         <Label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Crawl Depth</Label>
