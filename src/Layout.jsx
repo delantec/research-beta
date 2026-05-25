@@ -3,8 +3,8 @@ import { Outlet, Link, useLocation } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import {
   LayoutDashboard, ClipboardList, PlusCircle, Users, ScrollText,
-  Activity, Cpu, FileOutput, ShieldAlert, Globe,
-  LogOut, Menu, X, TrendingUp, GraduationCap, ClipboardCheck,
+  Activity, FileOutput, ShieldAlert, Globe,
+  LogOut, Menu, X, TrendingUp, ClipboardCheck,
   ListChecks, Zap, MessageCircle
 } from "lucide-react";
 import { cn } from "@/lib/utils";
