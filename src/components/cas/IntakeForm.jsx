@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CheckCircle2, Loader2, ClipboardList, FlaskConical } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
-import FieldSelector from "@/components/tiktok/FieldSelector";
+
 
 const Field = ({ label, required, children }) => (
   <div className="space-y-1.5">
@@ -35,15 +35,8 @@ const INITIAL = {
   researcher_school_email: "",
 };
 
-const DEFAULT_TIKTOK_FIELDS = [
-  "like_count", "comment_count", "share_count", "view_count",
-  "total_session_duration", "items_served_per_minute",
-  "notification_frequency_per_day", "engagement_rate_per_item"
-];
-
 export default function IntakeForm({ onSuccess, restrictToResearch = false }) {
   const [form, setForm] = useState({ ...INITIAL, assessment_type: restrictToResearch ? "Research" : "" });
-  const [selectedFields, setSelectedFields] = useState(DEFAULT_TIKTOK_FIELDS);
   const [saving, setSaving] = useState(false);
   const { toast } = useToast();
 
@@ -69,7 +62,7 @@ export default function IntakeForm({ onSuccess, restrictToResearch = false }) {
         status: isResearch ? "pending_approval" : "intake_complete",
         assessor_email: user.email,
         intake_completed_at: new Date().toISOString(),
-        ...(form.api_platform === "TikTok" && { detected_signals: JSON.stringify({ tiktok_selected_fields: selectedFields }) }),
+
       });
       await base44.functions.invoke("logAction", {
         action: "created_assessment",
@@ -175,21 +168,6 @@ export default function IntakeForm({ onSuccess, restrictToResearch = false }) {
           </>
         )}
       </div>
-
-      {/* TikTok Field Selector — shown when TikTok API is selected */}
-      {form.api_platform === "TikTok" && (
-        <div className="space-y-3">
-          <div className="p-3 rounded-xl bg-cyan-50 dark:bg-cyan-900/20 border border-cyan-200 dark:border-cyan-800">
-            <p className="text-sm font-semibold text-cyan-700 dark:text-cyan-300">TikTok API — Select Data Fields</p>
-            <p className="text-xs text-cyan-600 dark:text-cyan-400 mt-1">
-              Choose which categories and fields will be pulled from the TikTok Research API during algorithm detection scoring.
-            </p>
-          </div>
-          <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-4 max-h-96 overflow-y-auto">
-            <FieldSelector selectedFields={selectedFields} onChange={setSelectedFields} />
-          </div>
-        </div>
-      )}
 
       <Field label="Scope Description" required>
         <Textarea rows={3} placeholder="Describe the full scope of this assessment..." value={form.scope_description} onChange={(e) => set("scope_description", e.target.value)} />
