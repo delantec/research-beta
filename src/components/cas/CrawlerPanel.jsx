@@ -212,7 +212,7 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
       {/* Depth Mode Selector */}
       <div className="space-y-2">
         <Label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Crawl Depth</Label>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {DEPTH_OPTIONS.map(opt => (
             <button
               key={opt.value}
@@ -306,7 +306,7 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
 
       {/* Crawl summary */}
       {crawlerData && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
           {[
             { label: "Pages Scanned", value: crawlerData.pages_crawled, icon: <Link2 className="w-4 h-4" /> },
             { label: "robots.txt", value: crawlerData.has_robots_txt ? "Found" : "Not found", icon: <FileText className="w-4 h-4" /> },
