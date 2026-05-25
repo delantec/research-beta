@@ -29,7 +29,7 @@ export default function DSAFlagsPanel({ flags = [] }) {
         const { icon: Icon, bg, text, iconColor } = SEV_STYLE[sev];
         return (
           <div key={i} className={`flex items-start gap-2 p-3 rounded-lg border text-xs ${bg}`}>
-            <sev.icon className={`w-4 h-4 mt-0.5 flex-shrink-0 ${iconColor}`} />
+            <Icon className={`w-4 h-4 mt-0.5 flex-shrink-0 ${iconColor}`} />
             <span className={text}>{flag}</span>
           </div>
         );
