@@ -1,0 +1,72 @@
+{
+  "name": "DSARiskSnapshot",
+  "type": "object",
+  "properties": {
+    "platform": {
+      "type": "string",
+      "enum": [
+        "Meta",
+        "TikTok"
+      ],
+      "description": "Platform assessed"
+    },
+    "timestamp": {
+      "type": "string",
+      "description": "ISO8601 timestamp of assessment"
+    },
+    "information_risk": {
+      "type": "number",
+      "description": "IRS score 0-100"
+    },
+    "manipulation_risk": {
+      "type": "number",
+      "description": "MRS score 0-100"
+    },
+    "autonomy_risk": {
+      "type": "number",
+      "description": "UARS score 0-100"
+    },
+    "societal_impact": {
+      "type": "number",
+      "description": "SIRS score 0-100"
+    },
+    "addictiveness_score": {
+      "type": "number",
+      "description": "AS score 0-100"
+    },
+    "total_risk_score": {
+      "type": "number",
+      "description": "Final weighted risk 0-100"
+    },
+    "risk_classification": {
+      "type": "string",
+      "description": "Low/Moderate/High/Severe"
+    },
+    "compliance_flags": {
+      "type": "string",
+      "description": "JSON array of active flags"
+    },
+    "raw_variables": {
+      "type": "string",
+      "description": "JSON of all input sub-variables"
+    },
+    "normalized_data": {
+      "type": "string",
+      "description": "JSON of normalized platform data"
+    },
+    "audit_ready": {
+      "type": "boolean",
+      "default": true
+    },
+    "snapshot_label": {
+      "type": "string",
+      "description": "Optional label for this snapshot"
+    }
+  },
+  "required": [
+    "platform",
+    "timestamp",
+    "total_risk_score",
+    "risk_classification"
+  ]
+}
