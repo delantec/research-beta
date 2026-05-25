@@ -723,7 +723,62 @@ Write in plain prose (no bullet points, no headers). Be specific about the numbe
 
       // Auto-generate the Preliminary Report now that signals are populated
       try {
-        await base44.asServiceRole.functions.invoke('generatePreliminaryReport', { assessment_id: assessmentId });
+        const updatedAssessment = await base44.asServiceRole.entities.Assessment.get(assessmentId);
+        const signals = tiktokSignals;
+        const siaRecords = await base44.asServiceRole.entities.SIARecord.filter({ assessment_id: assessmentId });
+        const sia = siaRecords[0] || null;
+        const siaHpa = sia?.hpa_entries ? JSON.parse(sia.hpa_entries) : [];
+        const siaTre = sia?.tre_fixes ? JSON.parse(sia.tre_fixes) : [];
+        const siaAio = sia?.aio_findings ? JSON.parse(sia.aio_findings) : null;
+        const siaDdio = sia?.ddio_flags ? JSON.parse(sia.ddio_flags) : [];
+        const siaRsio = sia?.rsio_flags ? JSON.parse(sia.rsio_flags) : [];
+        const siaContext = sia
+          ? `SIA Status: ${sia.mode === 'A_include' ? 'Conducted (Mode A)' : 'Exempted (Mode B)'}\nAIO Triggers: ${(siaAio?.triggers || []).length}\nDDIO Flags: ${siaDdio.length}\nRSIO Flags: ${siaRsio.length}\nHPA Harm Entries: ${siaHpa.length}\nTRE Fixes Required: ${siaTre.length}`
+          : 'SIA: Not yet conducted.';
+
+        const reportData = await base44.asServiceRole.integrations.Core.InvokeLLM({
+          prompt: `You are a CAS (Cognitive Accessibility Standards) preliminary assessment generator.
+
+Generate a structured preliminary assessment document for:
+- Organization: ${updatedAssessment.organization_name}
+- System: ${updatedAssessment.system_product_name} (TikTok Platform)
+- URL: ${updatedAssessment.primary_url}
+- Assessment Type: ${updatedAssessment.assessment_type}
+- Data Source: TikTok Research API
+- CAS Score: ${casScores.final_cas_score}/10 (${casScores.classification})
+- ASM Score: ${asmAnalysis.asm_score}/100 (${asmAnalysis.asm_determination})
+- SIA Confirmed Flags: ${siaResults.confirmed_count}
+
+Detected Signals:
+${JSON.stringify(signals, null, 2)}
+
+${siaContext}
+
+Generate a professional CAS Preliminary Assessment document.
+IMPORTANT: Every signal must be labeled "Automated Signal – Human Review Required".
+The report must include a disclaimer that this does not constitute CAS certification.
+All outputs are informational only — no final grades.`,
+          response_json_schema: {
+            type: 'object',
+            properties: {
+              title: { type: 'string' },
+              generated_at: { type: 'string' },
+              website_url: { type: 'string' },
+              organization: { type: 'string' },
+              pages_scanned: { type: 'number' },
+              executive_summary: { type: 'string' },
+              attention_exposure_signals: { type: 'array', items: { type: 'object', properties: { signal: { type: 'string' }, description: { type: 'string' }, asm_domain: { type: 'string' }, cas_domain: { type: 'string' }, label: { type: 'string' } } } },
+              attention_equity_signals: { type: 'array', items: { type: 'object', properties: { signal: { type: 'string' }, description: { type: 'string' }, asm_domain: { type: 'string' }, cas_domain: { type: 'string' }, label: { type: 'string' } } } },
+              safeguard_signals: { type: 'array', items: { type: 'object', properties: { signal: { type: 'string' }, description: { type: 'string' }, asm_domain: { type: 'string' }, cas_domain: { type: 'string' }, label: { type: 'string' } } } },
+              disclaimer: { type: 'string' },
+              next_steps: { type: 'string' },
+            },
+          },
+        });
+
+        await base44.asServiceRole.entities.Assessment.update(assessmentId, {
+          preliminary_report: JSON.stringify({ ...reportData, generated_at: new Date().toISOString() }),
+        });
       } catch (e) {
         console.error('Auto-preliminary report generation failed:', e.message);
       }
