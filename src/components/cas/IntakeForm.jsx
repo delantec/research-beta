@@ -22,6 +22,7 @@ const INITIAL = {
   system_product_name: "",
   system_type: "",
   primary_url: "",
+  api_platform: "None",
   assessment_type: "",
   scope_description: "",
   included_components: "",
@@ -104,6 +105,21 @@ export default function IntakeForm({ onSuccess, restrictToResearch = false }) {
 
         <Field label="Primary URL" required>
           <Input placeholder="https://..." type="url" value={form.primary_url} onChange={(e) => set("primary_url", e.target.value)} />
+        </Field>
+
+        <Field label="API Platform">
+          <Select value={form.api_platform} onValueChange={(v) => set("api_platform", v)}>
+            <SelectTrigger><SelectValue placeholder="Select platform…" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="None">None (Website Crawl only)</SelectItem>
+              <SelectItem value="TikTok">🎵 TikTok</SelectItem>
+            </SelectContent>
+          </Select>
+          {form.api_platform && form.api_platform !== "None" && (
+            <p className="text-xs text-indigo-600 dark:text-indigo-400 mt-1">
+              ✓ Algorithm Detection will use the {form.api_platform} API instead of a website crawl.
+            </p>
+          )}
         </Field>
 
         <Field label="Assessment Type" required>

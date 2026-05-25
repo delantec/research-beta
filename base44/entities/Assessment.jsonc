@@ -25,6 +25,15 @@
       "type": "string",
       "description": "Primary URL of the system"
     },
+    "api_platform": {
+      "type": "string",
+      "enum": [
+        "None",
+        "TikTok"
+      ],
+      "default": "None",
+      "description": "Platform with a native API integration available for this assessment"
+    },
     "assessment_type": {
       "type": "string",
       "enum": [
@@ -171,79 +180,5 @@
     "scope_description",
     "included_components",
     "excluded_components"
-  ],
-  "rls": {
-    "create": true,
-    "read": {
-      "$or": [
-        {
-          "created_by": "{{user.email}}"
-        },
-        {
-          "data.assessor_email": "{{user.email}}"
-        },
-        {
-          "data.liaison_email": "{{user.email}}"
-        },
-        {
-          "data.researcher_school_email": "{{user.email}}"
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "authority"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "observer"
-          }
-        }
-      ]
-    },
-    "update": {
-      "$or": [
-        {
-          "created_by": "{{user.email}}"
-        },
-        {
-          "data.assessor_email": "{{user.email}}"
-        },
-        {
-          "data.research_approved_by": "{{user.email}}"
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "authority"
-          }
-        }
-      ]
-    },
-    "delete": {
-      "$or": [
-        {
-          "created_by": "{{user.email}}"
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "authority"
-          }
-        }
-      ]
-    }
-  }
+  ]
 }
