@@ -3,8 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
-import Layout from './Layout.jsx';
-import UserNotRegisteredError from './UserNotRegisteredError';
+import Layout from './src/Layout.jsx';
+import UserNotRegisteredError from './src/UserNotRegisteredError';
 
 // Pages
 import CasDashboard from './pages/CasDashboard';
