@@ -316,32 +316,46 @@ export default function WebsiteScanPanel() {
     setSaved(false);
     try {
       if (scanType === "tiktok") {
-        const res = await base44.functions.invoke("runCAS_API_Assessment", { selectedFields });
+        const res = await base44.functions.invoke("runCAS_API_Assessment", { selectedFields, assessmentId: selectedAssessmentId });
         if (res.data?.error) throw new Error(res.data.error);
         // Normalise TikTok result into same report shape the panel expects
         const tikResult = res.data;
+        const casScore = tikResult.cas_scores?.final_cas_score ?? 0;
         const syntheticReport = {
           executive_summary: tikResult.narrative || "TikTok API assessment complete.",
-          overall_risk_score: Math.round((tikResult.cas_scores?.final_cas_score ?? 0) * 10),
-          risk_tier: (tikResult.cas_scores?.final_cas_score ?? 0) >= 7 ? "high" : (tikResult.cas_scores?.final_cas_score ?? 0) >= 4 ? "medium" : "low",
-          detected_patterns: [],
+          overall_risk_score: Math.round(casScore * 10),
+          risk_tier: casScore >= 7 ? "high" : casScore >= 4 ? "medium" : "low",
+          detected_patterns: tikResult.sia_results?.flag_scores
+            ? Object.entries(tikResult.sia_results.flag_scores).map(([id, score]) => ({
+                pattern_name: id,
+                severity: score >= 70 ? "critical" : score >= 50 ? "high" : score >= 40 ? "medium" : "low",
+                category: "algorithmic_manipulation",
+                description: `SIA flag ${id} — score ${score}/100`,
+                evidence: `Derived from TikTok API data. Confirmed threshold ≥ 40.`,
+              }))
+            : [],
           asm_scoring: tikResult.asm_analysis ? {
-            synthetic_api_score: tikResult.asm_analysis.attention_pressure_index ?? 0,
+            synthetic_api_score: tikResult.asm_analysis.api ?? 0,
             asm_score: tikResult.asm_analysis.asm_score ?? 0,
-            triggered_behaviors: tikResult.asm_analysis.triggered_behaviors ?? [],
+            triggered_behaviors: tikResult.asm_analysis.behaviors ?? [],
           } : null,
           sia_scoring: tikResult.sia_results ? {
-            flags: tikResult.sia_results.flags ?? [],
-            synthetic_api_score: tikResult.sia_results.attention_pressure_index ?? 0,
-            algorithm_flags_created: 0,
+            flags: Object.entries(tikResult.sia_results.flag_scores || {}).map(([id, score]) => ({
+              flag_id: id,
+              score,
+              confirmed: score >= 40,
+              label: id,
+            })),
+            synthetic_api_score: tikResult.asm_analysis?.api ?? 0,
+            algorithm_flags_created: tikResult.sia_results.confirmed_count ?? 0,
           } : null,
-          fairness_breakdown: tikResult.sia_results?.fairness_breakdown ?? [],
+          fairness_breakdown: [],
           recommendations: [],
           _tiktok_raw: tikResult,
         };
         persistReport(syntheticReport, selectedAssessmentId);
-        setSaved(false); // TikTok run doesn't save to assessment
-        toast({ title: "TikTok scan complete", description: "Results loaded from TikTok API." });
+        setSaved(tikResult.saved_to_assessment ?? false);
+        toast({ title: "TikTok scan complete", description: "Results scored and saved to the assessment." });
       } else {
         const res = await base44.functions.invoke("analyzeWebsiteAlgorithm", { assessmentId: selectedAssessmentId });
         if (res.data?.error) throw new Error(res.data.error);
@@ -394,53 +408,53 @@ export default function WebsiteScanPanel() {
             </div>
           </div>
 
-          {scanType === "website" ? (
-            <>
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Select Assessment</label>
-                <Select value={selectedAssessmentId} onValueChange={handleAssessmentChange}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Choose an assessment to scan…" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {assessments.map(a => (
-                      <SelectItem key={a.id} value={a.id}>
-                        <span className="font-medium">{a.organization_name}</span>
-                        <span className="text-slate-400 ml-2 text-xs">{a.primary_url}</span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+          {/* Assessment picker — shown for both scan types */}
+          <div className="space-y-2">
+            <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Select Assessment</label>
+            <Select value={selectedAssessmentId} onValueChange={handleAssessmentChange}>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Choose an assessment…" />
+              </SelectTrigger>
+              <SelectContent>
+                {assessments.map(a => (
+                  <SelectItem key={a.id} value={a.id}>
+                    <span className="font-medium">{a.organization_name}</span>
+                    <span className="text-slate-400 ml-2 text-xs">{a.primary_url}</span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
-              {selectedAssessment && (
-                <div className="flex items-center gap-3 p-3 rounded-xl bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-800">
-                  <Globe className="w-4 h-4 text-indigo-500 flex-shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-indigo-800 dark:text-indigo-200 truncate">{selectedAssessment.organization_name}</p>
-                    <a href={selectedAssessment.primary_url} target="_blank" rel="noreferrer"
-                      className="text-xs text-indigo-600 dark:text-indigo-400 flex items-center gap-1 hover:underline">
-                      {selectedAssessment.primary_url}
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                  </div>
-                  {saved && (
-                    <span className="flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Saved
-                    </span>
-                  )}
-                </div>
+          {selectedAssessment && (
+            <div className="flex items-center gap-3 p-3 rounded-xl bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-800">
+              <Globe className="w-4 h-4 text-indigo-500 flex-shrink-0" />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-indigo-800 dark:text-indigo-200 truncate">{selectedAssessment.organization_name}</p>
+                <a href={selectedAssessment.primary_url} target="_blank" rel="noreferrer"
+                  className="text-xs text-indigo-600 dark:text-indigo-400 flex items-center gap-1 hover:underline">
+                  {selectedAssessment.primary_url}
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+              {saved && (
+                <span className="flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Saved
+                </span>
               )}
-            </>
-          ) : (
+            </div>
+          )}
+
+          {/* TikTok API field selector — only shown when TikTok scan type is active */}
+          {scanType === "tiktok" && (
             <div className="space-y-3">
-              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
-                <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">🎵 TikTok Research API</p>
-                <p className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">
-                  Select which data fields to pull from the live TikTok API for CAS scoring. No website crawl is performed.
+              <div className="p-3 rounded-xl bg-cyan-50 dark:bg-cyan-900/20 border border-cyan-200 dark:border-cyan-800">
+                <p className="text-xs font-semibold text-cyan-700 dark:text-cyan-300">TikTok Research API — Field Selection</p>
+                <p className="text-xs text-cyan-600 dark:text-cyan-400 mt-0.5">
+                  Select which data fields to pull from the live TikTok API for CAS scoring. Results are scored using the same AEA/AIS/SPI framework and saved to the selected assessment.
                 </p>
               </div>
-              <div className="max-h-80 overflow-y-auto border border-slate-200 dark:border-slate-700 rounded-xl p-4">
+              <div className="max-h-96 overflow-y-auto border border-slate-200 dark:border-slate-700 rounded-xl p-4">
                 <FieldSelector selectedFields={selectedFields} onChange={setSelectedFields} />
               </div>
             </div>
@@ -448,7 +462,7 @@ export default function WebsiteScanPanel() {
 
           <Button
             onClick={handleScan}
-            disabled={(scanType === "website" ? !selectedAssessmentId : selectedFields.length === 0) || scanning}
+            disabled={!selectedAssessmentId || (scanType === "tiktok" && selectedFields.length === 0) || scanning}
             className="gap-2 bg-indigo-600 hover:bg-indigo-700 w-full"
           >
             {scanning

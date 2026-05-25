@@ -517,6 +517,7 @@ Deno.serve(async (req) => {
 
     const body = await req.json();
     const selectedFields = body.selectedFields || [];
+    const assessmentId = body.assessmentId || null;
     const platform = 'TikTok';
 
     // STEP 1: API Key Retrieval
@@ -603,6 +604,30 @@ Write in plain prose (no bullet points, no headers). Be specific about the numbe
       narrative = null;
     }
 
+    // STEP 8: Save report back to the Assessment record (same as website crawl)
+    let savedToAssessment = false;
+    if (assessmentId) {
+      const detectionReport = {
+        source: 'tiktok_api',
+        platform,
+        timestamp: report.timestamp,
+        executive_summary: narrative || 'TikTok API assessment complete.',
+        overall_risk_score: Math.round((casScores.final_cas_score ?? 0) * 10),
+        risk_tier: (casScores.final_cas_score ?? 0) >= 7 ? 'high' : (casScores.final_cas_score ?? 0) >= 4 ? 'medium' : 'low',
+        cas_scores: casScores,
+        asm_analysis: asmAnalysis,
+        sia_results: siaResults,
+        selected_fields: selectedFields,
+        raw_data_id: rawDataId,
+        processed_data_id: processedDataId,
+        report_id: report.id,
+      };
+      await base44.asServiceRole.entities.Assessment.update(assessmentId, {
+        algorithm_detection_report: JSON.stringify(detectionReport)
+      });
+      savedToAssessment = true;
+    }
+
     return Response.json({
       success: true,
       raw_data_id: rawDataId,
@@ -614,7 +639,8 @@ Write in plain prose (no bullet points, no headers). Be specific about the numbe
       sia_results: siaResults,
       narrative,
       platform,
-      timestamp: report.timestamp
+      timestamp: report.timestamp,
+      saved_to_assessment: savedToAssessment,
     });
 
   } catch (error) {
