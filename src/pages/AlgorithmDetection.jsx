@@ -14,6 +14,7 @@ import { useAuth } from "@/lib/AuthContext";
 import FlagRiskBadge from "../components/detection/FlagRiskBadge";
 import FlagReviewModal from "../components/detection/FlagReviewModal";
 import FairnessPanel from "../components/detection/FairnessPanel";
+import ScanFairnessPanel from "../components/detection/ScanFairnessPanel";
 import WebsiteScanPanel from "../components/detection/WebsiteScanPanel";
 
 const FLAG_TYPE_LABELS = {
@@ -93,16 +94,15 @@ export default function AlgorithmDetection() {
       .filter(a => a.algorithm_detection_report)
       .map(a => {
         try {
-          const report = typeof a.algorithm_detection_report === "object"
-            ? a.algorithm_detection_report
-            : JSON.parse(a.algorithm_detection_report);
+          const raw = a.algorithm_detection_report;
+          const report = typeof raw === "object" ? raw : JSON.parse(raw);
           if (!report?.fairness_breakdown?.length) return null;
           return {
             assessment_id: a.id,
             organization_name: a.organization_name,
             system_product_name: a.system_product_name,
             analyzed_at: report.analyzed_at,
-            synthetic_api_score: report.sia_scoring?.synthetic_api_score ?? 0,
+            synthetic_api_score: report.sia_scoring?.synthetic_api_score ?? report.asm_scoring?.synthetic_api_score ?? 0,
             fairness_breakdown: report.fairness_breakdown,
           };
         } catch { return null; }
@@ -301,27 +301,43 @@ export default function AlgorithmDetection() {
 
           {/* FAIRNESS TAB */}
           <TabsContent value="fairness" className="mt-4 space-y-4">
-            {(() => {
-              if (fairnessData.length === 0) return (
-                <div className="text-center py-16 text-slate-500 dark:text-slate-400">
-                  <Scale className="w-12 h-12 mx-auto mb-3 text-slate-300 dark:text-slate-600" />
-                  <p className="font-semibold">No SIA fairness data yet</p>
-                  <p className="text-sm mt-1">Run a Website Algorithm Scan on an assessment to generate fairness scores.</p>
-                </div>
-              );
-              const avgScore = Math.round(fairnessData.reduce((sum, d) => sum + d.synthetic_api_score, 0) / fairnessData.length);
-              const color = avgScore >= 55 ? "text-red-600 dark:text-red-400" : avgScore >= 35 ? "text-yellow-600 dark:text-yellow-400" : "text-emerald-600 dark:text-emerald-400";
-              return (
-                <Card className="border-none shadow-xl">
-                  <CardContent className="pt-8 pb-8 flex flex-col items-center text-center gap-2">
-                    <p className={`text-7xl font-bold ${color}`}>{avgScore}</p>
-                    <p className="text-slate-500 dark:text-slate-400 text-sm font-semibold">SIA Score / 100</p>
-                    <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Average across {fairnessData.length} scanned assessment{fairnessData.length !== 1 ? "s" : ""}</p>
-                  </CardContent>
-                </Card>
-              );
-            })()}
-            <FairnessPanel flags={flags} />
+            {fairnessData.length === 0 ? (
+              <div className="text-center py-16 text-slate-500 dark:text-slate-400">
+                <Scale className="w-12 h-12 mx-auto mb-3 text-slate-300 dark:text-slate-600" />
+                <p className="font-semibold">No SIA fairness data yet</p>
+                <p className="text-sm mt-1">Run a Website Algorithm Scan on an assessment to generate fairness scores.</p>
+              </div>
+            ) : (
+              <>
+                {/* Summary score card */}
+                {(() => {
+                  const avgScore = Math.round(fairnessData.reduce((sum, d) => sum + d.synthetic_api_score, 0) / fairnessData.length);
+                  const color = avgScore >= 55 ? "text-red-600 dark:text-red-400" : avgScore >= 35 ? "text-yellow-600 dark:text-yellow-400" : "text-emerald-600 dark:text-emerald-400";
+                  return (
+                    <Card className="border-none shadow-xl">
+                      <CardContent className="pt-8 pb-8 flex flex-col items-center text-center gap-2">
+                        <p className={`text-7xl font-bold ${color}`}>{avgScore}</p>
+                        <p className="text-slate-500 dark:text-slate-400 text-sm font-semibold">Average API Score / 100</p>
+                        <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Across {fairnessData.length} scanned assessment{fairnessData.length !== 1 ? "s" : ""}</p>
+                      </CardContent>
+                    </Card>
+                  );
+                })()}
+
+                {/* Per-assessment SIA fairness breakdowns */}
+                {fairnessData.map(d => (
+                  <div key={d.assessment_id} className="space-y-2">
+                    <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                      {d.organization_name} — {d.system_product_name}
+                    </p>
+                    <ScanFairnessPanel fairnessBreakdown={d.fairness_breakdown} />
+                  </div>
+                ))}
+
+                {/* Role-level bias panel (from AlgorithmFlag entity) */}
+                <FairnessPanel flags={flags} />
+              </>
+            )}
           </TabsContent>
 
           {/* RULEBOOK TAB */}
