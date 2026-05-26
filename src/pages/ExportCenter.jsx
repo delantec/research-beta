@@ -15,6 +15,20 @@ import { canViewAllAssessments } from "@/lib/roles";
 
 const LOGO_STORAGE_KEY = "cas_asm_logo_url";
 
+// Deduplication: keep only most recent record per key
+const deduplicateByKey = (records, keyFn, timestampFn) => {
+  const map = new Map();
+  records.forEach((record) => {
+    const key = keyFn(record);
+    const timestamp = timestampFn(record) || 0;
+    const existing = map.get(key);
+    if (!existing || timestamp > (timestampFn(existing) || 0)) {
+      map.set(key, record);
+    }
+  });
+  return Array.from(map.values());
+};
+
 export default function ExportCenter() {
   const [user, setUser] = useState(null);
   const [search, setSearch] = useState("");
@@ -97,20 +111,20 @@ export default function ExportCenter() {
     if (!search.trim()) return;
     const q = search.trim().toLowerCase();
 
-    const matchedAssessments = visibleAssessments.filter(
+    let matchedAssessments = visibleAssessments.filter(
       (a) =>
         a.organization_name?.toLowerCase().includes(q) ||
         a.system_product_name?.toLowerCase().includes(q) ||
         a.primary_url?.toLowerCase().includes(q)
     );
 
-    const matchedRuns = isAdmin ? allRuns.filter(
+    let matchedRuns = isAdmin ? allRuns.filter(
       (r) =>
         r.target_identifier?.toLowerCase().includes(q) ||
         r.analysis_scope?.toLowerCase().includes(q)
     ) : [];
 
-    const matchedPressure = isAdmin ? allPressure.filter(
+    let matchedPressure = isAdmin ? allPressure.filter(
       (p) =>
         p.website_label?.toLowerCase().includes(q) ||
         p.website_url?.toLowerCase().includes(q) ||
@@ -118,10 +132,32 @@ export default function ExportCenter() {
         p.platform?.toLowerCase().includes(q)
     ) : [];
 
-    const matchedDSARisks = isAdmin ? allDSARisks.filter(
+    let matchedDSARisks = isAdmin ? allDSARisks.filter(
       (d) =>
         d.platform?.toLowerCase().includes(q)
     ) : [];
+
+    // Deduplicate: keep only most recent per assessment/run/platform
+    matchedAssessments = deduplicateByKey(
+      matchedAssessments,
+      (a) => a.system_product_name,
+      (a) => new Date(a.updated_date).getTime()
+    );
+    matchedRuns = deduplicateByKey(
+      matchedRuns,
+      (r) => r.run_identifier,
+      (r) => new Date(r.started_at).getTime()
+    );
+    matchedPressure = deduplicateByKey(
+      matchedPressure,
+      (p) => (p.website_label || p.platform || p.website_url),
+      (p) => new Date(p.updated_date).getTime()
+    );
+    matchedDSARisks = deduplicateByKey(
+      matchedDSARisks,
+      (d) => d.platform,
+      (d) => new Date(d.timestamp).getTime()
+    );
 
     setResults({ matchedAssessments, matchedRuns, matchedPressure, matchedDSARisks, query: search.trim() });
   };
@@ -309,25 +345,48 @@ export default function ExportCenter() {
                             setShowDropdown(false);
                             setTimeout(() => {
                               const q = name.toLowerCase();
-                              const matchedAssessments = visibleAssessments.filter(
+                              let matchedAssessments = visibleAssessments.filter(
                                 (a) =>
                                   a.organization_name?.toLowerCase().includes(q) ||
                                   a.system_product_name?.toLowerCase().includes(q) ||
                                   a.primary_url?.toLowerCase().includes(q)
                               );
-                              const matchedRuns = isAdmin ? allRuns.filter(
+                              let matchedRuns = isAdmin ? allRuns.filter(
                                 (r) => r.target_identifier?.toLowerCase().includes(q) || r.analysis_scope?.toLowerCase().includes(q)
                               ) : [];
-                              const matchedPressure = isAdmin ? allPressure.filter(
+                              let matchedPressure = isAdmin ? allPressure.filter(
                                 (p) =>
                                   p.website_label?.toLowerCase().includes(q) ||
                                   p.website_url?.toLowerCase().includes(q) ||
                                   p.snapshot_label?.toLowerCase().includes(q) ||
                                   p.platform?.toLowerCase().includes(q)
                               ) : [];
-                              const matchedDSARisks = isAdmin ? allDSARisks.filter(
+                              let matchedDSARisks = isAdmin ? allDSARisks.filter(
                                 (d) => d.platform?.toLowerCase().includes(q)
                               ) : [];
+                              
+                              // Deduplicate
+                              matchedAssessments = deduplicateByKey(
+                                matchedAssessments,
+                                (a) => a.system_product_name,
+                                (a) => new Date(a.updated_date).getTime()
+                              );
+                              matchedRuns = deduplicateByKey(
+                                matchedRuns,
+                                (r) => r.run_identifier,
+                                (r) => new Date(r.started_at).getTime()
+                              );
+                              matchedPressure = deduplicateByKey(
+                                matchedPressure,
+                                (p) => (p.website_label || p.platform || p.website_url),
+                                (p) => new Date(p.updated_date).getTime()
+                              );
+                              matchedDSARisks = deduplicateByKey(
+                                matchedDSARisks,
+                                (d) => d.platform,
+                                (d) => new Date(d.timestamp).getTime()
+                              );
+                              
                               setResults({ matchedAssessments, matchedRuns, matchedPressure, matchedDSARisks, query: name });
                             }, 0);
                           }}
