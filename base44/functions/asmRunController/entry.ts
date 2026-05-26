@@ -40,14 +40,19 @@ function computeASMScores(signals, sensitivity) {
 function computeFinalScore(subScores) {
   const { attention_pressure, volatility, recovery, feedback_loop_intensity, disengagement_rate, stability_index } = subScores;
   
-  // Heavy penalties for high-risk metrics
+  // Any critical failure triggers automatic FAIL (< 40)
+  if (attention_pressure > 60 || volatility > 60 || feedback_loop_intensity > 75 || recovery < 40) {
+    return Math.max(5, 100 - (attention_pressure * 1.0) - (volatility * 0.8) - (feedback_loop_intensity * 0.6) + (recovery * 0.3));
+  }
+  
+  // Heavy penalties for elevated metrics
   let score = 100;
-  if (attention_pressure > 50) score -= (attention_pressure - 50) * 2.5;
-  if (volatility > 50) score -= (volatility - 50) * 2.5;
-  if (feedback_loop_intensity > 50) score -= (feedback_loop_intensity - 50) * 2.0;
-  if (disengagement_rate > 45) score -= (disengagement_rate - 45) * 2.0;
-  if (recovery < 50) score -= (50 - recovery) * 2.0;
-  if (stability_index < 50) score -= (50 - stability_index) * 2.0;
+  if (attention_pressure > 50) score -= (attention_pressure - 50) * 4.0;
+  if (volatility > 50) score -= (volatility - 50) * 4.0;
+  if (feedback_loop_intensity > 50) score -= (feedback_loop_intensity - 50) * 3.0;
+  if (disengagement_rate > 45) score -= (disengagement_rate - 45) * 2.5;
+  if (recovery < 50) score -= (50 - recovery) * 3.0;
+  if (stability_index < 50) score -= (50 - stability_index) * 2.5;
   
   return Math.max(0, Math.min(100, score));
 }
