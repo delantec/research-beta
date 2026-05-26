@@ -91,6 +91,7 @@ export default function AlgorithmDetection() {
 
   const fairnessData = useMemo(() => {
     const computeFairnessFromSIA = (siaResults) => {
+      const flagScores = siaResults.flag_scores || siaResults.scores || {};
       const groups = [
         { id: "children", label: "Children (≤12)", flagIds: ["AIO-A2"] },
         { id: "adolescents", label: "Adolescents (13–17)", flagIds: ["AIO-A1", "AIO-A2"] },
@@ -101,9 +102,9 @@ export default function AlgorithmDetection() {
         { id: "racialized_communities", label: "Racialized Communities", flagIds: ["RSIO-R1", "RSIO-R2", "RSIO-R3", "RSIO-R4"] },
       ];
       return groups.map((group) => {
-        const groupScores = group.flagIds.map(id => siaResults.scores?.[id] ?? 0);
+        const groupScores = group.flagIds.map(id => flagScores[id] ?? 0);
         const avgScore = groupScores.length > 0 ? Math.round(groupScores.reduce((a, b) => a + b, 0) / groupScores.length) : 0;
-        const confirmedCount = group.flagIds.filter(id => siaResults.confirmed?.[id]).length;
+        const confirmedCount = group.flagIds.filter(id => flagScores[id] >= 40).length;
         const severity = confirmedCount >= 2 ? "high" : confirmedCount === 1 ? "moderate" : "low";
         return {
           group_id: group.id,
@@ -114,9 +115,9 @@ export default function AlgorithmDetection() {
           severity,
           flag_details: group.flagIds.map(id => ({
             flag_id: id,
-            score: siaResults.scores?.[id] ?? 0,
-            confirmed: siaResults.confirmed?.[id] ?? false,
-            severity: siaResults.severity?.[id] ?? "low",
+            score: flagScores[id] ?? 0,
+            confirmed: (flagScores[id] ?? 0) >= 40,
+            severity: (flagScores[id] ?? 0) >= 60 ? "high" : (flagScores[id] ?? 0) >= 40 ? "moderate" : "low",
           })),
         };
       });
