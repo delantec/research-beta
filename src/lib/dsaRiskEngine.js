@@ -139,6 +139,41 @@ export const PLATFORM_DEFAULTS = {
     default_bias: 70, control_access: 55, opt_out_barriers: 62,
     content_clustering: 68, echo_chamber_score: 72, exposure_divergence: 58,
     scroll_trigger: 75, autoplay: 70, infinite_feed: 80, session_duration: 66
+  },
+  Instagram: {
+    virality_rate: 68, amplification_bias: 74, exposure_skew: 62,
+    algorithmic_weight: 80, engagement_loop_strength: 76, recommendation_dependency: 72,
+    default_bias: 72, control_access: 58, opt_out_barriers: 63,
+    content_clustering: 66, echo_chamber_score: 68, exposure_divergence: 60,
+    scroll_trigger: 80, autoplay: 72, infinite_feed: 85, session_duration: 70
+  },
+  YouTube: {
+    virality_rate: 70, amplification_bias: 75, exposure_skew: 65,
+    algorithmic_weight: 82, engagement_loop_strength: 78, recommendation_dependency: 80,
+    default_bias: 68, control_access: 52, opt_out_barriers: 60,
+    content_clustering: 72, echo_chamber_score: 74, exposure_divergence: 65,
+    scroll_trigger: 70, autoplay: 88, infinite_feed: 82, session_duration: 76
+  },
+  Reddit: {
+    virality_rate: 60, amplification_bias: 65, exposure_skew: 55,
+    algorithmic_weight: 62, engagement_loop_strength: 60, recommendation_dependency: 55,
+    default_bias: 58, control_access: 45, opt_out_barriers: 50,
+    content_clustering: 75, echo_chamber_score: 80, exposure_divergence: 70,
+    scroll_trigger: 65, autoplay: 40, infinite_feed: 78, session_duration: 62
+  },
+  X: {
+    virality_rate: 75, amplification_bias: 78, exposure_skew: 70,
+    algorithmic_weight: 76, engagement_loop_strength: 72, recommendation_dependency: 68,
+    default_bias: 65, control_access: 50, opt_out_barriers: 58,
+    content_clustering: 78, echo_chamber_score: 82, exposure_divergence: 72,
+    scroll_trigger: 78, autoplay: 60, infinite_feed: 80, session_duration: 68
+  },
+  Facebook: {
+    virality_rate: 63, amplification_bias: 70, exposure_skew: 58,
+    algorithmic_weight: 76, engagement_loop_strength: 72, recommendation_dependency: 68,
+    default_bias: 68, control_access: 53, opt_out_barriers: 60,
+    content_clustering: 70, echo_chamber_score: 74, exposure_divergence: 60,
+    scroll_trigger: 72, autoplay: 68, infinite_feed: 76, session_duration: 64
   }
 };
 

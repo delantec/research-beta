@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { appParams } from "@/lib/app-params";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -9,10 +9,20 @@ import DSAFlagsPanel from "@/components/dsa/DSAFlagsPanel";
 import DSAVariableEditor from "@/components/dsa/DSAVariableEditor";
 import DSASnapshotTimeline from "@/components/dsa/DSASnapshotTimeline";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
-import { Download, RefreshCw, Shield, TrendingUp, TrendingDown, Minus, FileJson } from "lucide-react";
+import { Download, RefreshCw, Shield, TrendingUp, TrendingDown, Minus, FileJson, ChevronDown, Globe, Cpu } from "lucide-react";
 import moment from "moment";
 
-const PLATFORMS = ["TikTok", "Meta"];
+const PLATFORM_ICONS = {
+  TikTok: "📱",
+  Meta: "🌐",
+  Instagram: "📸",
+  YouTube: "▶️",
+  Reddit: "🤖",
+  X: "𝕏",
+  Facebook: "📘",
+};
+
+const BUILTIN_PLATFORMS = ["TikTok", "Meta"];
 
 export default function DSARiskDashboard() {
   const [platform, setPlatform] = useState("TikTok");
@@ -21,13 +31,54 @@ export default function DSARiskDashboard() {
   const [loading, setLoading] = useState(false);
   const [selectedSnapshot, setSelectedSnapshot] = useState(null);
   const [snapshotLabel, setSnapshotLabel] = useState("");
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [inputMode, setInputMode] = useState("manual"); // "manual" | "api" | "crawl"
+  const [crawlUrl, setCrawlUrl] = useState("");
+  const dropdownRef = useRef(null);
   const queryClient = useQueryClient();
+
+  // Fetch assessments to list unique platforms that have been assessed
+  const { data: assessments = [] } = useQuery({
+    queryKey: ["assessments-for-dsa"],
+    queryFn: () => base44.entities.Assessment.list("-created_date", 100),
+  });
+
+  // Build platform list: built-ins + unique platforms from assessments (by api_platform field + org names)
+  const assessmentPlatforms = useMemo(() => {
+    const seen = new Set(BUILTIN_PLATFORMS);
+    const extras = [];
+    assessments.forEach(a => {
+      if (a.api_platform && a.api_platform !== "None" && !seen.has(a.api_platform)) {
+        seen.add(a.api_platform);
+        extras.push({ id: a.api_platform, label: a.api_platform, fromAssessment: true });
+      }
+    });
+    return extras;
+  }, [assessments]);
+
+  const allPlatforms = [
+    ...BUILTIN_PLATFORMS.map(p => ({ id: p, label: p, fromAssessment: false })),
+    ...assessmentPlatforms
+  ];
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    const handler = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
 
   // Reset variables when platform changes
   useEffect(() => {
-    setVariables({ ...PLATFORM_DEFAULTS[platform] });
+    const defaults = PLATFORM_DEFAULTS[platform] || PLATFORM_DEFAULTS["Meta"];
+    setVariables({ ...defaults });
     setResult(null);
     setSelectedSnapshot(null);
+    setCrawlUrl("");
   }, [platform]);
 
   // Load snapshots
@@ -71,12 +122,17 @@ export default function DSARiskDashboard() {
     setLoading(true);
     setSelectedSnapshot(null);
     try {
-      const res = await base44.functions.invoke("runDSARiskAssessment", {
+      const payload = {
         platform,
         raw_data: {},
         variable_overrides: variables,
-        snapshot_label: snapshotLabel || `${platform} — ${moment().format("MMM D, HH:mm")}`
-      });
+        snapshot_label: snapshotLabel || `${platform} — ${moment().format("MMM D, HH:mm")}`,
+        input_mode: inputMode,
+      };
+      if (inputMode === "crawl" && crawlUrl) {
+        payload.crawl_url = crawlUrl;
+      }
+      const res = await base44.functions.invoke("runDSARiskAssessment", payload);
       setResult(res.data.output);
       queryClient.invalidateQueries(["dsa-snapshots", platform]);
     } catch (e) {
@@ -104,7 +160,6 @@ export default function DSARiskDashboard() {
   const exportPDF = async () => {
     setLoading(true);
     try {
-      // exportDSARiskPDF returns raw binary PDF — must fetch directly
       const { serverUrl, appId, token } = appParams;
       const url = `${serverUrl}/api/apps/${appId}/functions/exportDSARiskPDF`;
       const res = await fetch(url, {
@@ -141,6 +196,8 @@ export default function DSARiskDashboard() {
   const barColor = (score) =>
     score >= 81 ? "#ef4444" : score >= 61 ? "#f97316" : score >= 31 ? "#eab308" : "#10b981";
 
+  const selectedPlatformObj = allPlatforms.find(p => p.id === platform) || { id: platform, label: platform };
+
   return (
     <div className="p-6 space-y-6 max-w-7xl mx-auto">
       {/* Header */}
@@ -162,43 +219,158 @@ export default function DSARiskDashboard() {
       </div>
 
       {/* Platform selector + Run controls */}
-      <div className="bg-slate-900/60 border border-slate-700 rounded-xl p-4 flex flex-col sm:flex-row gap-4 items-end">
-        <div className="flex-1">
-          <label className="text-xs text-slate-400 mb-1 block font-semibold uppercase tracking-wide">Platform</label>
-          <div className="flex gap-2">
-            {PLATFORMS.map(p => (
-              <button key={p} onClick={() => setPlatform(p)}
-                className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors border ${
-                  platform === p
-                    ? "bg-indigo-700 border-indigo-500 text-white"
-                    : "bg-slate-800 border-slate-600 text-slate-300 hover:bg-slate-700"
-                }`}>
-                {p === "TikTok" ? "🎵 TikTok" : "🌐 Meta"}
+      <div className="bg-slate-900/60 border border-slate-700 rounded-xl p-4 space-y-4">
+        <div className="flex flex-col sm:flex-row gap-4 items-end">
+          {/* Platform Dropdown */}
+          <div className="flex-1" ref={dropdownRef}>
+            <label className="text-xs text-slate-400 mb-1 block font-semibold uppercase tracking-wide">Platform</label>
+            <div className="relative">
+              <button
+                onClick={() => setDropdownOpen(!dropdownOpen)}
+                className="w-full flex items-center justify-between gap-2 px-4 py-2.5 bg-slate-800 border border-slate-600 rounded-lg text-sm font-medium text-slate-100 hover:bg-slate-700 transition-colors"
+              >
+                <span className="flex items-center gap-2">
+                  <span className="text-base">{PLATFORM_ICONS[platform] || "🌐"}</span>
+                  <span>{selectedPlatformObj.label}</span>
+                  {selectedPlatformObj.fromAssessment && (
+                    <span className="text-xs bg-indigo-900/60 text-indigo-300 px-1.5 py-0.5 rounded">From Assessment</span>
+                  )}
+                </span>
+                <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${dropdownOpen ? "rotate-180" : ""}`} />
               </button>
-            ))}
+
+              {dropdownOpen && (
+                <div className="absolute left-0 top-full mt-1 w-full bg-slate-800 border border-slate-600 rounded-xl shadow-2xl z-50 overflow-hidden">
+                  {/* Built-in platforms */}
+                  <div className="px-3 py-2 text-xs text-slate-500 font-semibold uppercase tracking-wide border-b border-slate-700">
+                    Built-in Platforms
+                  </div>
+                  {BUILTIN_PLATFORMS.map(p => (
+                    <button
+                      key={p}
+                      onClick={() => { setPlatform(p); setDropdownOpen(false); }}
+                      className={`w-full flex items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-slate-700 transition-colors ${platform === p ? "bg-indigo-900/40 text-indigo-300" : "text-slate-200"}`}
+                    >
+                      <span className="text-base">{PLATFORM_ICONS[p] || "🌐"}</span>
+                      <span className="font-medium">{p}</span>
+                      {platform === p && <span className="ml-auto text-indigo-400 text-xs">✓ Selected</span>}
+                    </button>
+                  ))}
+
+                  {/* Assessment-linked platforms */}
+                  {assessmentPlatforms.length > 0 && (
+                    <>
+                      <div className="px-3 py-2 text-xs text-slate-500 font-semibold uppercase tracking-wide border-t border-slate-700">
+                        From Assessments
+                      </div>
+                      {assessmentPlatforms.map(p => (
+                        <button
+                          key={p.id}
+                          onClick={() => { setPlatform(p.id); setDropdownOpen(false); }}
+                          className={`w-full flex items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-slate-700 transition-colors ${platform === p.id ? "bg-indigo-900/40 text-indigo-300" : "text-slate-200"}`}
+                        >
+                          <span className="text-base">{PLATFORM_ICONS[p.id] || "🌐"}</span>
+                          <span className="font-medium">{p.label}</span>
+                          <span className="text-xs text-slate-500 ml-1">— via assessment</span>
+                          {platform === p.id && <span className="ml-auto text-indigo-400 text-xs">✓ Selected</span>}
+                        </button>
+                      ))}
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Snapshot Label */}
+          <div className="flex-1">
+            <label className="text-xs text-slate-400 mb-1 block font-semibold uppercase tracking-wide">Snapshot Label (optional)</label>
+            <input
+              value={snapshotLabel}
+              onChange={e => setSnapshotLabel(e.target.value)}
+              placeholder={`${platform} assessment — ${moment().format("MMM D")}`}
+              className="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+            />
+          </div>
+
+          {/* Run Button */}
+          <button
+            onClick={runAssessment}
+            disabled={loading || (inputMode === "crawl" && !crawlUrl)}
+            className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+            {loading ? "Running…" : "Run Assessment"}
+          </button>
+        </div>
+
+        {/* Input Mode Selector */}
+        <div>
+          <label className="text-xs text-slate-400 mb-2 block font-semibold uppercase tracking-wide">Input Mode</label>
+          <div className="flex gap-2 flex-wrap">
+            <button
+              onClick={() => setInputMode("manual")}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold border transition-colors ${
+                inputMode === "manual"
+                  ? "bg-indigo-700 border-indigo-500 text-white"
+                  : "bg-slate-800 border-slate-600 text-slate-300 hover:bg-slate-700"
+              }`}
+            >
+              <Cpu className="w-4 h-4" /> Manual Variables
+            </button>
+            <button
+              onClick={() => setInputMode("api")}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold border transition-colors ${
+                inputMode === "api"
+                  ? "bg-indigo-700 border-indigo-500 text-white"
+                  : "bg-slate-800 border-slate-600 text-slate-300 hover:bg-slate-700"
+              }`}
+            >
+              <Cpu className="w-4 h-4" /> Platform API
+            </button>
+            <button
+              onClick={() => setInputMode("crawl")}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold border transition-colors ${
+                inputMode === "crawl"
+                  ? "bg-indigo-700 border-indigo-500 text-white"
+                  : "bg-slate-800 border-slate-600 text-slate-300 hover:bg-slate-700"
+              }`}
+            >
+              <Globe className="w-4 h-4" /> Web Crawl
+            </button>
+          </div>
+
+          {/* Mode description + crawl URL input */}
+          <div className="mt-2">
+            {inputMode === "manual" && (
+              <p className="text-xs text-slate-500">Manually adjust the risk variables below to model platform behavior.</p>
+            )}
+            {inputMode === "api" && (
+              <p className="text-xs text-slate-500">
+                Uses the {platform} platform API to retrieve live data. API credentials must be configured in settings.
+                {platform !== "TikTok" && <span className="ml-1 text-amber-400">⚠ API integration for {platform} coming soon — falling back to manual variables.</span>}
+              </p>
+            )}
+            {inputMode === "crawl" && (
+              <div className="mt-2 flex gap-2 items-center">
+                <Globe className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                <input
+                  value={crawlUrl}
+                  onChange={e => setCrawlUrl(e.target.value)}
+                  placeholder={`https://www.${platform.toLowerCase()}.com`}
+                  className="flex-1 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                />
+                <p className="text-xs text-slate-500 whitespace-nowrap">URL to crawl</p>
+              </div>
+            )}
           </div>
         </div>
-        <div className="flex-1">
-          <label className="text-xs text-slate-400 mb-1 block font-semibold uppercase tracking-wide">Snapshot Label (optional)</label>
-          <input
-            value={snapshotLabel}
-            onChange={e => setSnapshotLabel(e.target.value)}
-            placeholder={`${platform} assessment — ${moment().format("MMM D")}`}
-            className="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
-          />
-        </div>
-        <button
-          onClick={runAssessment}
-          disabled={loading}
-          className="flex items-center gap-2 px-5 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap"
-        >
-          <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
-          {loading ? "Running…" : "Run Assessment"}
-        </button>
       </div>
 
-      {/* Variable Editor */}
-      <DSAVariableEditor values={variables} onChange={setVariables} />
+      {/* Variable Editor — only show in manual mode */}
+      {inputMode === "manual" && (
+        <DSAVariableEditor values={variables} onChange={setVariables} />
+      )}
 
       {/* Main grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
