@@ -79,7 +79,6 @@ export default function ScorerControlDashboard() {
     let signals = {};
     if (action === "start" && formData.assessment_id) {
       try {
-        // Try to find assessment by sequential_id first, then by UUID
         let assessment = null;
         const assessmentId = formData.assessment_id.trim();
         
@@ -100,22 +99,27 @@ export default function ScorerControlDashboard() {
         }
         
         // Fetch signals from SocialPressureInput linked to this assessment
-        const socialInputs = await base44.entities.SocialPressureInput.filter({
-          assessment_id: assessment.id,
-        });
-        if (socialInputs.length > 0) {
-          const input = socialInputs[0];
-          signals = {
-            content_frequency: input.content_frequency || 50,
-            algorithmic_amplification: input.algorithmic_amplification || 5,
-            emotional_salience: input.emotional_salience || 5,
-            engagement_velocity: input.engagement_velocity || 5,
-            feedback_intensity: input.feedback_intensity || 4,
-          };
+        try {
+          const socialInputs = await base44.entities.SocialPressureInput.filter({
+            assessment_id: assessment.id,
+          });
+          if (socialInputs.length > 0) {
+            const input = socialInputs[0];
+            signals = {
+              content_frequency: input.content_frequency || 50,
+              algorithmic_amplification: input.algorithmic_amplification || 5,
+              emotional_salience: input.emotional_salience || 5,
+              engagement_velocity: input.engagement_velocity || 5,
+              feedback_intensity: input.feedback_intensity || 4,
+            };
+          }
+        } catch (sigErr) {
+          console.warn("No signals found for assessment, proceeding without:", sigErr.message);
         }
       } catch (err) {
-        console.warn("Could not fetch signals:", err.message);
-        toast({ title: "Warning", description: "Could not load signals from assessment. Proceeding without them.", variant: "destructive" });
+        console.error("Error loading assessment:", err.message);
+        toast({ title: "Error", description: `Failed to load assessment: ${err.message}`, variant: "destructive" });
+        return;
       }
     }
     
