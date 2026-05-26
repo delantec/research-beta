@@ -163,8 +163,11 @@ Deno.serve(async (req) => {
       y += 24;
 
       // Determination badge
-      const detColor = asmAnalysis.asm_determination === "Meets ASM Standards" ? [16, 185, 129]
-        : asmAnalysis.asm_determination === "Partially Meets ASM Standards" ? [249, 115, 22]
+      const determination = asmAnalysis.asm_score >= 75 ? "Meets ASM Standards" 
+        : asmAnalysis.asm_score >= 35 ? "Partially Meets ASM Standards" 
+        : "Does Not Meet ASM Standards";
+      const detColor = asmAnalysis.asm_score >= 75 ? [16, 185, 129]
+        : asmAnalysis.asm_score >= 35 ? [249, 115, 22]
         : [239, 68, 68];
       doc.setFillColor(...detColor.map(c => Math.round(c * 0.15 + 235)));
       doc.setDrawColor(...detColor);
@@ -172,7 +175,7 @@ Deno.serve(async (req) => {
       doc.setTextColor(...detColor);
       doc.setFontSize(9);
       doc.setFont('helvetica', 'bold');
-      doc.text(asmAnalysis.asm_determination || '', MARGIN + 4, y + 6);
+      doc.text(determination, MARGIN + 4, y + 6);
       y += 14;
 
       if (asmAnalysis.behaviors?.length > 0) {
