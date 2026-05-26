@@ -486,7 +486,7 @@ async function buildCoverPage(builder, assessments) {
 
 // ─── Executive Summary Page ──────────────────────────────────────────────────
 
-function buildSummaryPage(builder, assessments, runs, pressureRecords, exportComments) {
+function buildSummaryPage(builder, assessments, runs, pressureRecords, dsaRisks, exportComments) {
   builder.addPage('Executive Summary');
   builder.registerSection('Executive Summary', 'Record counts and aggregate scoring');
 
@@ -495,12 +495,13 @@ function buildSummaryPage(builder, assessments, runs, pressureRecords, exportCom
 
   builder.heading2('Records Included in This Report');
 
-  const rows = [
-    ['CAS Assessments', assessments.length],
-    ['ASM Observation Runs', runs.length],
-    ['Attention Pressure Index Records', pressureRecords.length],
-    ['Total Records', assessments.length + runs.length + pressureRecords.length],
-  ];
+   const rows = [
+     ['CAS Assessments', assessments.length],
+     ['ASM Observation Runs', runs.length],
+     ['Attention Pressure Index Records', pressureRecords.length],
+     ['DSA Risk Snapshots', dsaRisks.length],
+     ['Total Records', assessments.length + runs.length + pressureRecords.length + dsaRisks.length],
+   ];
 
   rows.forEach(([label, count], idx) => {
     builder.checkY(8, 'Executive Summary');
@@ -1203,6 +1204,96 @@ function buildAPISections(builder, pressureRecords) {
   });
 }
 
+// ─── DSA Risk Snapshots ───────────────────────────────────────────────────────
+
+function buildDSARiskSections(builder, dsaRisks) {
+  if (!dsaRisks.length) return;
+
+  builder.addPage('DSA Risk Snapshots');
+  builder.registerSection('DSA Risk Module — Systemic Risk Assessment', `${dsaRisks.length} snapshot(s)`);
+
+  builder.sectionBanner('SECTION IV — DSA Systemic Risk Assessment', [18, 125, 95]);
+  builder.spacer(4);
+
+  dsaRisks.forEach((snapshot, i) => {
+    builder.checkY(20, 'DSA Risk Snapshots');
+    const label = snapshot.snapshot_label || `${snapshot.platform} — ${fmtDateTime(snapshot.timestamp)}`;
+    builder.recordBanner(`Snapshot ${i + 1}: ${label}`, [18, 125, 95]);
+    builder.spacer(3);
+
+    builder.heading3('Platform & Assessment Info');
+    builder.labelValue('Platform', snapshot.platform);
+    builder.labelValue('Timestamp', fmtDateTime(snapshot.timestamp));
+    if (snapshot.snapshot_label) builder.labelValue('Label', snapshot.snapshot_label);
+    builder.spacer(3);
+
+    builder.heading3('Risk Assessment Results');
+    builder.checkY(18, 'DSA Risk Snapshots');
+    const riskColor = snapshot.total_risk_score >= 81 ? [185, 45, 40] : snapshot.total_risk_score >= 61 ? [185, 125, 28] : snapshot.total_risk_score >= 31 ? [185, 175, 28] : [28, 140, 78];
+    builder.doc.setFillColor(242, 243, 253);
+    builder.doc.roundedRect(MARGIN, builder.y, 52, 20, 2, 2, 'F');
+    builder.doc.setFont('helvetica', 'bold');
+    builder.doc.setFontSize(20);
+    builder.doc.setTextColor(...riskColor);
+    builder.doc.text(String(snapshot.total_risk_score), MARGIN + 5, builder.y + 13);
+    builder.doc.setFont('helvetica', 'normal');
+    builder.doc.setFontSize(7.5);
+    builder.doc.setTextColor(115, 122, 150);
+    builder.doc.text('/ 100  Total Risk', MARGIN + 5, builder.y + 18.5);
+
+    builder.doc.setFont('helvetica', 'bold');
+    builder.doc.setFontSize(9.5);
+    builder.doc.setTextColor(50, 58, 100);
+    builder.doc.text(snapshot.risk_classification || '—', MARGIN + 58, builder.y + 11);
+    builder.y += 25;
+
+    // Category breakdown
+    if (snapshot.information_risk != null || snapshot.manipulation_risk != null || snapshot.autonomy_risk != null || snapshot.societal_impact != null) {
+      builder.heading3('Category Scores');
+      const categories = [
+        ['Information Risk', snapshot.information_risk],
+        ['Manipulation Risk', snapshot.manipulation_risk],
+        ['Autonomy Risk', snapshot.autonomy_risk],
+        ['Societal Impact', snapshot.societal_impact],
+      ];
+      categories.forEach(([label, val]) => {
+        if (val != null) builder.scoreBar(label, val, 100);
+      });
+      builder.spacer(3);
+    }
+
+    if (snapshot.addictiveness_score != null) {
+      builder.scoreBar('Addictiveness Score', snapshot.addictiveness_score, 100);
+      builder.spacer(3);
+    }
+
+    // Compliance flags
+    if (snapshot.compliance_flags) {
+      try {
+        const flags = JSON.parse(snapshot.compliance_flags);
+        if (flags.length > 0) {
+          builder.heading3(`Compliance Flags (${flags.length})`);
+          flags.forEach(f => {
+            builder.checkY(8, 'DSA Risk Snapshots');
+            builder.body(`• ${f}`, 4);
+          });
+          builder.spacer(2);
+        }
+      } catch (_) {}
+    }
+
+    builder.labelValue('Audit Ready', snapshot.audit_ready ? 'Yes' : 'No');
+    builder.spacer(3);
+
+    builder.attributionBlock(builder.exportedByName, builder.exportedByEmail, 'CAS Scorer');
+
+    if (i < dsaRisks.length - 1) {
+      builder.divider([158, 208, 192]);
+      builder.spacer(3);
+    }
+  });
+}
+
 // ─── Main Handler ─────────────────────────────────────────────────────────────
 
 Deno.serve(async (req) => {
@@ -1216,6 +1307,7 @@ Deno.serve(async (req) => {
       assessmentIds = [],
       runIds = [],
       pressureIds = [],
+      dsaRiskIds = [],
       logoUrl,
       exportedByName,
       exportedByEmail,
@@ -1225,7 +1317,7 @@ Deno.serve(async (req) => {
     const exportDate = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 
     // Fetch records in parallel
-    const [assessments, runs, pressureRecords] = await Promise.all([
+    const [assessments, runs, pressureRecords, dsaRisks] = await Promise.all([
       assessmentIds.length
         ? Promise.all(assessmentIds.map(id => base44SDK.asServiceRole.entities.Assessment.get(id).catch(() => null)))
             .then(arr => arr.filter(Boolean))
@@ -1236,6 +1328,10 @@ Deno.serve(async (req) => {
         : Promise.resolve([]),
       pressureIds.length
         ? Promise.all(pressureIds.map(id => base44SDK.asServiceRole.entities.SocialPressureInput.get(id).catch(() => null)))
+            .then(arr => arr.filter(Boolean))
+        : Promise.resolve([]),
+      dsaRiskIds.length
+        ? Promise.all(dsaRiskIds.map(id => base44SDK.asServiceRole.entities.DSARiskSnapshot.get(id).catch(() => null)))
             .then(arr => arr.filter(Boolean))
         : Promise.resolve([]),
     ]);
@@ -1294,10 +1390,11 @@ Deno.serve(async (req) => {
     builder.addPage('Table of Contents');
     const tocPageIndex = builder.pageNum;
 
-    buildSummaryPage(builder, assessments, runs, pressureRecords, exportComments);
+    buildSummaryPage(builder, assessments, runs, pressureRecords, dsaRisks, exportComments);
     buildAssessmentSections(builder, assessments, assessmentEnrichments);
     buildRunSections(builder, runs);
     buildAPISections(builder, pressureRecords);
+    buildDSARiskSections(builder, dsaRisks);
     builder._drawFooter(); // final page footer
 
     // ── Fill in the TOC page (go back and write it) ──

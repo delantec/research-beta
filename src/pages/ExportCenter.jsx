@@ -56,6 +56,12 @@ export default function ExportCenter() {
     enabled: !!user,
   });
 
+  const { data: allDSARisks = [] } = useQuery({
+    queryKey: ["all-dsa-risks-export"],
+    queryFn: () => base44.entities.DSARiskSnapshot.list("-timestamp", 200),
+    enabled: !!user,
+  });
+
   // All users see all assessments
   const visibleAssessments = useMemo(() => {
     if (!user) return [];
@@ -76,9 +82,10 @@ export default function ExportCenter() {
         if (p.platform) names.add(p.platform);
         if (p.snapshot_label) names.add(p.snapshot_label);
       });
+      allDSARisks.forEach((d) => { if (d.platform) names.add(d.platform); });
     }
     return Array.from(names).sort((a, b) => a.localeCompare(b));
-  }, [visibleAssessments, allRuns, allPressure, isAdmin]);
+  }, [visibleAssessments, allRuns, allPressure, allDSARisks, isAdmin]);
 
   const filteredOptions = useMemo(() => {
     if (!search.trim()) return companyOptions;
@@ -111,7 +118,12 @@ export default function ExportCenter() {
         p.platform?.toLowerCase().includes(q)
     ) : [];
 
-    setResults({ matchedAssessments, matchedRuns, matchedPressure, query: search.trim() });
+    const matchedDSARisks = isAdmin ? allDSARisks.filter(
+      (d) =>
+        d.platform?.toLowerCase().includes(q)
+    ) : [];
+
+    setResults({ matchedAssessments, matchedRuns, matchedPressure, matchedDSARisks, query: search.trim() });
   };
 
   const doExport = async () => {
@@ -123,6 +135,7 @@ export default function ExportCenter() {
         assessmentIds: results.matchedAssessments.map((a) => a.id),
         runIds: results.matchedRuns.map((r) => r.id),
         pressureIds: results.matchedPressure.map((p) => p.id),
+        dsaRiskIds: results.matchedDSARisks?.map((d) => d.id) || [],
         logoUrl: logoUrl || null,
         exportedByName: user?.full_name || user?.email || "Unknown",
         exportedByEmail: user?.email || "",
@@ -186,7 +199,7 @@ export default function ExportCenter() {
   };
 
   const totalFound = results
-    ? results.matchedAssessments.length + results.matchedRuns.length + results.matchedPressure.length
+    ? results.matchedAssessments.length + results.matchedRuns.length + results.matchedPressure.length + (results.matchedDSARisks?.length || 0)
     : 0;
 
   const myAssessments = useMemo(() => {
@@ -312,7 +325,10 @@ export default function ExportCenter() {
                                   p.snapshot_label?.toLowerCase().includes(q) ||
                                   p.platform?.toLowerCase().includes(q)
                               ) : [];
-                              setResults({ matchedAssessments, matchedRuns, matchedPressure, query: name });
+                              const matchedDSARisks = isAdmin ? allDSARisks.filter(
+                                (d) => d.platform?.toLowerCase().includes(q)
+                              ) : [];
+                              setResults({ matchedAssessments, matchedRuns, matchedPressure, matchedDSARisks, query: name });
                             }, 0);
                           }}
                             className="w-full text-left px-4 py-2.5 text-sm text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-900/40 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors first:rounded-t-xl last:rounded-b-xl"
@@ -376,6 +392,16 @@ export default function ExportCenter() {
                             primary: p.website_label || p.platform,
                             secondary: `API Score: ${p.attention_pressure_index?.toFixed(1) ?? "—"} · ${p.platform}`,
                             meta: p.website_url || p.snapshot_label || "",
+                          }))}
+                        />
+                        <ResultSection
+                          icon={<Shield className="w-4 h-4 text-cyan-500" />}
+                          title="DSA Risk Snapshots"
+                          count={results.matchedDSARisks?.length || 0}
+                          items={(results.matchedDSARisks || []).map((d) => ({
+                            primary: d.platform,
+                            secondary: `Risk: ${d.risk_classification} · Score: ${d.total_risk_score}/100`,
+                            meta: d.snapshot_label || new Date(d.timestamp).toLocaleDateString(),
                           }))}
                         />
                       </>
@@ -508,6 +534,7 @@ function MyAssessmentRow({ assessment, user, logoUrl, exportComments, toast }) {
         assessmentIds: [assessment.id],
         runIds: [],
         pressureIds: [],
+        dsaRiskIds: [],
         logoUrl: logoUrl || null,
         exportedByName: user?.full_name || user?.email || "Unknown",
         exportedByEmail: user?.email || "",
