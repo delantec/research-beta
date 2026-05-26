@@ -23,7 +23,7 @@ export default function UserManagement() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const isDelanteUser = currentUser?.full_name?.toLowerCase() === 'delante' || currentUser?.email === 'delante@tdelante.com';
+  const isDelanteUser = currentUser?.email?.toLowerCase() === 'delante@asmcas.com' || currentUser?.email === 'delante@tdelante.com';
   const effectiveRole = currentUser?._app_role || currentUser?.role;
   const canManage = isDelanteUser || effectiveRole === 'admin' || canManageUsers(effectiveRole, currentUser);
 
@@ -244,7 +244,7 @@ export default function UserManagement() {
                 const isSelf = u.id === currentUser?.id;
                 // Display ID: always show A-1 for Delante@asmcas.com even if not yet saved
                 const displayId = u.platform_id ||
-                  (u.email?.toLowerCase() === "delante@asmcas.com" && (u.role === "admin" || u.role === "authority") ? "A-1" : null);
+                  (u.email?.toLowerCase() === "delante@asmcas.com" ? "A-1" : null);
                 return (
                   <div key={u.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-6 py-5">
                     <div>
