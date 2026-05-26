@@ -5,8 +5,9 @@ import { Link } from "react-router-dom";
 import {
   ShieldCheck, Microscope, Building2, Eye,
   ClipboardList, FileCheck2, Clock, AlertCircle,
-  ArrowRight, PlusCircle, RotateCcw
+  ArrowRight, PlusCircle, RotateCcw, BadgeCheck, CalendarClock
 } from "lucide-react";
+import { capitalizeName } from "@/lib/platformId";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import RoleBadge from "../components/cas/RoleBadge";
@@ -15,19 +16,31 @@ import { canCreateAssessments, canApprove, canViewAllAssessments, ROLE_LABELS } 
 
 export default function CasDashboard() {
   const [user, setUser] = useState(null);
+  const [loginTime] = useState(() => new Date());
+  const [now, setNow] = useState(new Date());
+
+  useEffect(() => {
+    const tick = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(tick);
+  }, []);
 
   useEffect(() => {
     base44.auth.me().then(setUser).catch(console.error);
 
     const handler = (e) => {
-      console.log("Dashboard got event:", e.detail);
       setUser((u) => ({ ...u, full_name: e.detail.full_name }));
-      // Also refetch fresh user data
       base44.auth.me().then(setUser).catch(console.error);
     };
     window.addEventListener("userProfileUpdated", handler);
     return () => window.removeEventListener("userProfileUpdated", handler);
   }, []);
+
+  const formatTime = (d) =>
+    d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const formatDate = (d) =>
+    d.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+  const formatLoginTime = (d) =>
+    d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
 
   const { data: assessments = [] } = useQuery({
     queryKey: ["assessments", user?.email, user?.role],
@@ -64,9 +77,11 @@ export default function CasDashboard() {
         {/* Header */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100 mb-2">Cognitive Attentional Standard</h1>
-            <div className="flex items-center gap-2">
-              <p className="text-slate-600 dark:text-slate-400">Welcome, {user.full_name || user.email}</p>
+            <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100 mb-1">Cognitive Attentional Standard</h1>
+            <div className="flex items-center gap-2 flex-wrap">
+              <p className="text-lg font-semibold text-slate-700 dark:text-slate-200">
+                Welcome, {capitalizeName(user.full_name?.split(" ")[0] || user.email)}
+              </p>
               <RoleBadge role={user.role} />
             </div>
           </div>
@@ -78,6 +93,34 @@ export default function CasDashboard() {
               </Button>
             </Link>
           )}
+        </div>
+
+        {/* Identity & Time Panel */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {user.platform_id && (
+            <div className="flex items-center gap-3 bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 rounded-xl px-5 py-4 shadow-sm">
+              <BadgeCheck className="w-5 h-5 text-indigo-500 flex-shrink-0" />
+              <div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium uppercase tracking-wide">My ID</p>
+                <p className="text-xl font-bold text-indigo-600 dark:text-indigo-300">{user.platform_id}</p>
+              </div>
+            </div>
+          )}
+          <div className="flex items-center gap-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-5 py-4 shadow-sm">
+            <Clock className="w-5 h-5 text-slate-400 flex-shrink-0" />
+            <div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium uppercase tracking-wide">Time Logged In</p>
+              <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">{formatLoginTime(loginTime)}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-5 py-4 shadow-sm">
+            <CalendarClock className="w-5 h-5 text-slate-400 flex-shrink-0" />
+            <div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium uppercase tracking-wide">Current Date & Time</p>
+              <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">{formatTime(now)}</p>
+              <p className="text-xs text-slate-400 dark:text-slate-500">{formatDate(now)}</p>
+            </div>
+          </div>
         </div>
 
         {/* Stats */}

@@ -9,7 +9,10 @@
         "assessor",
         "authority",
         "observer",
-        "scorer"
+        "scorer",
+        "participant",
+        "researcher",
+        "trainee"
       ],
       "default": "assessor",
       "description": "User role in the CAS platform"
@@ -28,6 +31,15 @@
       "type": "boolean",
       "default": true,
       "description": "Whether the user wants to see the CASSIE chat assistant"
+    },
+    "platform_id": {
+      "type": "string",
+      "description": "Assigned platform ID (e.g. A-1, CA-2, R-3)"
+    },
+    "login_at": {
+      "type": "string",
+      "description": "ISO timestamp of the user's most recent login"
     }
-  }
+  },
+  "required": []
 }

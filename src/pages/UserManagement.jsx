@@ -13,6 +13,7 @@ import RoleBadge from "../components/cas/RoleBadge";
 import { canManageUsers, ROLE_LABELS, getUserRoles } from "@/lib/roles";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/lib/AuthContext";
+import { getNextIdForRole, capitalizeName, getPrefixForRole } from "@/lib/platformId";
 
 export default function UserManagement() {
   const { user: currentUser, isLoadingAuth: loading, isObserver } = useAuth();
@@ -81,14 +82,35 @@ export default function UserManagement() {
     setUpdatingId(editTarget.id);
     try {
       const isSelf = editTarget.id === currentUser?.id;
-      const composedFullName = [editForm.first_name.trim(), editForm.last_name.trim()].filter(Boolean).join(" ");
+      const rawFirst = editForm.first_name.trim();
+      const rawLast = editForm.last_name.trim();
+      const composedFullName = capitalizeName([rawFirst, rawLast].filter(Boolean).join(" "));
       const primaryRole = editForm.roles?.length > 0 ? editForm.roles[0] : editForm.role;
+
+      // Auto-assign platform_id if not set or role changed
+      let platform_id = editTarget.platform_id || "";
+      const existingPrefix = platform_id ? platform_id.split("-")[0] : null;
+      const newPrefix = getPrefixForRole(primaryRole);
+      if (!platform_id || existingPrefix !== newPrefix) {
+        // Special case: Delante@asmcas gets A-1
+        if (editTarget.email?.toLowerCase() === "delante@asmcas" && primaryRole === "admin") {
+          platform_id = "A-1";
+        } else {
+          // Reserve A-1 for Delante — start others from next available
+          platform_id = getNextIdForRole(
+            users.filter(u => !(u.email?.toLowerCase() === "delante@asmcas" && primaryRole === "admin")),
+            primaryRole
+          );
+        }
+      }
+
       const updates = {
         role: primaryRole,
         roles: editForm.roles || [primaryRole],
-        first_name: editForm.first_name.trim(),
-        last_name: editForm.last_name.trim(),
+        first_name: capitalizeName(rawFirst),
+        last_name: capitalizeName(rawLast),
         full_name: composedFullName,
+        platform_id,
         researcher_institution: editForm.researcher_institution?.trim() || "",
         researcher_school_email: editForm.researcher_school_email?.trim() || "",
         researcher_field: editForm.researcher_field?.trim() || "",
@@ -176,24 +198,31 @@ export default function UserManagement() {
               )}
               {users.map((u) => {
                 const isSelf = u.id === currentUser?.id;
+                // Display ID: always show A-1 for Delante even if not yet saved
+                const displayId = u.platform_id ||
+                  (u.email?.toLowerCase().startsWith("delante@") && (u.role === "admin" || u.role === "authority") ? "A-1" : null);
                 return (
                   <div key={u.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-6 py-5">
                     <div>
-                      <div className="flex items-center gap-2 flex-wrap mb-1">
-                        <p className="font-semibold text-slate-900 dark:text-slate-100">
-                          {u.full_name || u.email}
-                          {isSelf && <span className="ml-1 text-xs font-normal text-indigo-500">(you)</span>}
-                        </p>
-                        {/* Show all roles */}
-                        {getUserRoles(u).length > 0
-                          ? getUserRoles(u).map((r) => <RoleBadge key={r} role={r} />)
-                          : <RoleBadge role={u.role} />
-                        }
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${STATUS_COLOR[u.status || "active"]}`}>
-                          {u.status || "active"}
+                    <div className="flex items-center gap-2 flex-wrap mb-1">
+                      <p className="font-semibold text-slate-900 dark:text-slate-100">
+                        {capitalizeName(u.full_name || u.email)}
+                        {isSelf && <span className="ml-1 text-xs font-normal text-indigo-500">(you)</span>}
+                      </p>
+                      {displayId && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 border border-indigo-200 dark:bg-indigo-900/40 dark:text-indigo-300 dark:border-indigo-700">
+                          {displayId}
                         </span>
-                      </div>
-                      <p className="text-sm text-slate-500 dark:text-slate-400">{u.email}</p>
+                      )}
+                      {getUserRoles(u).length > 0
+                        ? getUserRoles(u).map((r) => <RoleBadge key={r} role={r} />)
+                        : <RoleBadge role={u.role} />
+                      }
+                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${STATUS_COLOR[u.status || "active"]}`}>
+                        {u.status || "active"}
+                      </span>
+                    </div>
+                    <p className="text-sm text-slate-500 dark:text-slate-400">{u.email}</p>
                     </div>
                     {canManage && (isDelanteUser || !isObserver) && (
                     <div className="flex items-center gap-2">
