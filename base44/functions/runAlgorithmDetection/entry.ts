@@ -55,6 +55,14 @@ function timeTrend(existingFlags, actorEmail, flagType) {
   return 'repeating';
 }
 
+// ── Confidence based on risk score ───────────────────────────────────────────
+function scoreToConfidence(score) {
+  if (score >= 95) return 98;
+  if (score >= 80) return 85;
+  if (score >= 60) return 78;
+  return 68;
+}
+
 // ── Detection rules ──────────────────────────────────────────────────────────
 
 function detectVelocityBurst(logs, existingFlags) {
@@ -82,7 +90,7 @@ function detectVelocityBurst(logs, existingFlags) {
           flag_type: 'velocity_burst',
           risk_score: score,
           risk_tier: riskTier(score),
-          confidence: 85,
+          confidence: scoreToConfidence(score),
           reason_codes: JSON.stringify([
             `R01: ${inWindow.length} actions detected within a 60-second window`,
             `Threshold: 10 actions/min`,
@@ -134,7 +142,7 @@ function detectTemporalRegularity(logs, existingFlags) {
         flag_type: 'temporal_regularity',
         risk_score: score,
         risk_tier: riskTier(score),
-        confidence: 78,
+        confidence: scoreToConfidence(score),
         reason_codes: JSON.stringify([
           `R02: Inter-action interval stddev = ${sd.toFixed(3)}s (threshold < 1.5s)`,
           `Human cadence typically has stddev > 2s`,
@@ -174,7 +182,7 @@ function detectRepetitionPattern(logs, existingFlags) {
           flag_type: 'repetition_pattern',
           risk_score: score,
           risk_tier: riskTier(score),
-          confidence: 72,
+          confidence: scoreToConfidence(score),
           reason_codes: JSON.stringify([
             `R03: Action "${action}" repeated ${count} times`,
             `Threshold: ≥5 repetitions of same action`,
@@ -218,7 +226,7 @@ function detectCrossEntitySimilarity(logs, existingFlags) {
           flag_type: 'cross_entity_similarity',
           risk_score: score,
           risk_tier: riskTier(score),
-          confidence: 68,
+          confidence: scoreToConfidence(score),
           reason_codes: JSON.stringify([
             `R04: Actor touched ${uniqueEntities.size} distinct entities within 2 minutes`,
             `Threshold: ≥5 distinct entities in 2-minute window`,
@@ -254,7 +262,7 @@ function detectDecisionConsistency(scores) {
         flag_type: 'decision_consistency',
         risk_score: 65,
         risk_tier: 'high',
-        confidence: 75,
+        confidence: scoreToConfidence(65),
         reason_codes: JSON.stringify([
           `R06: Identical score total (${totals[0]}) across ${totals.length} assessments`,
           `Expected variation in human scoring; identical totals suggest automated input`,
