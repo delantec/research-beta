@@ -157,6 +157,7 @@ export default function SIADashboard() {
     load();
 
     const unsub = base44.entities.SIARecord.subscribe((event) => {
+      setLastRefresh(new Date());
       if (event.type === "create") {
         setRecords((prev) => [event.data, ...prev]);
       } else if (event.type === "update") {
@@ -166,7 +167,13 @@ export default function SIADashboard() {
       }
     });
 
-    return unsub;
+    // Poll every 30 seconds to catch any missed updates
+    const pollInterval = setInterval(load, 30000);
+
+    return () => {
+      unsub();
+      clearInterval(pollInterval);
+    };
   }, [load]);
 
   // ── Derived stats ──
