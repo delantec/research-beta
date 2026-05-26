@@ -671,21 +671,20 @@ export default function WebsiteScanPanel() {
           )}
 
           {saved && (
-            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
-                  Report saved — will be included in all exports for this assessment.
-                </p>
-              </div>
-              <button
-                onClick={handleClearReport}
-                className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:text-red-600 dark:hover:text-red-400 transition-colors"
-              >
-                Clear
-              </button>
+            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+                Report saved — will be included in all exports for this assessment.
+              </p>
             </div>
           )}
+
+          <button
+            onClick={handleClearReport}
+            className="w-full py-2 rounded-xl border border-red-200 dark:border-red-800 text-sm font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+          >
+            Clear Report
+          </button>
         </div>
       )}
     </div>
