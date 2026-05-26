@@ -130,13 +130,13 @@ export default function UserManagement() {
       const existingPrefix = platform_id ? platform_id.split("-")[0] : null;
       const newPrefix = getPrefixForRole(primaryRole);
       if (!platform_id || existingPrefix !== newPrefix) {
-        // Special case: Delante@asmcas gets A-1
-        if (editTarget.email?.toLowerCase() === "delante@asmcas" && primaryRole === "admin") {
+        // Special case: Delante@asmcas.com gets A-1
+        if (editTarget.email?.toLowerCase() === "delante@asmcas.com" && primaryRole === "admin") {
           platform_id = "A-1";
         } else {
           // Reserve A-1 for Delante — start others from next available
           platform_id = getNextIdForRole(
-            users.filter(u => !(u.email?.toLowerCase() === "delante@asmcas" && primaryRole === "admin")),
+            users.filter(u => !(u.email?.toLowerCase() === "delante@asmcas.com" && primaryRole === "admin")),
             primaryRole
           );
         }
@@ -243,9 +243,9 @@ export default function UserManagement() {
               )}
               {users.map((u) => {
                 const isSelf = u.id === currentUser?.id;
-                // Display ID: always show A-1 for Delante even if not yet saved
+                // Display ID: always show A-1 for Delante@asmcas.com even if not yet saved
                 const displayId = u.platform_id ||
-                  (u.email?.toLowerCase().startsWith("delante@") && (u.role === "admin" || u.role === "authority") ? "A-1" : null);
+                  (u.email?.toLowerCase() === "delante@asmcas.com" && (u.role === "admin" || u.role === "authority") ? "A-1" : null);
                 return (
                   <div key={u.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-6 py-5">
                     <div>
