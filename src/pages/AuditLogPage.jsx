@@ -1,10 +1,12 @@
-import React from "react";
+import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { Card, CardContent } from "@/components/ui/card";
-import { ScrollText, ShieldCheck, Lock } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { ScrollText, ShieldCheck, Lock, Search, X } from "lucide-react";
 import RoleBadge from "../components/cas/RoleBadge";
 import { useAuth } from "@/lib/AuthContext";
+import { capitalizeName } from "@/lib/platformId";
 
 const ACTION_LABELS = {
   created_assessment: "Created Assessment",
@@ -25,12 +27,42 @@ export default function AuditLogPage() {
   const { user, isLoadingAuth } = useAuth();
 
   const canView = isDelanteOrAdmin(user);
+  const [idSearch, setIdSearch] = useState("");
 
   const { data: logs = [] } = useQuery({
     queryKey: ["audit-logs"],
-    queryFn: () => base44.entities.AuditLog.list("-timestamp", 100),
+    queryFn: () => base44.entities.AuditLog.list("-timestamp", 200),
     enabled: canView,
   });
+
+  // Fetch all users to build email → platform_id map
+  const { data: allUsers = [] } = useQuery({
+    queryKey: ["all-users-for-log"],
+    queryFn: async () => {
+      const res = await base44.functions.invoke("manageUsers", { action: "list" });
+      return res.data.users || [];
+    },
+    enabled: canView,
+  });
+
+  // Build lookup: email → { platform_id, full_name }
+  const userMap = {};
+  for (const u of allUsers) {
+    if (u.email) {
+      userMap[u.email.toLowerCase()] = {
+        platform_id: u.platform_id ||
+          (u.email.toLowerCase().startsWith("delante@") && u.role === "admin" ? "A-1" : null),
+        full_name: u.full_name,
+      };
+    }
+  }
+
+  const filteredLogs = idSearch.trim()
+    ? logs.filter((log) => {
+        const info = userMap[log.actor_email?.toLowerCase()];
+        return info?.platform_id?.toLowerCase().includes(idSearch.trim().toLowerCase());
+      })
+    : logs;
 
   if (isLoadingAuth) return (
     <div className="flex items-center justify-center min-h-screen">
@@ -60,41 +92,74 @@ export default function AuditLogPage() {
             </CardContent>
           </Card>
         ) : (
-          <Card className="border-none shadow-xl">
-            <CardContent className="p-0">
-              {logs.length === 0 ? (
-                <div className="text-center py-16 text-slate-500 dark:text-slate-400">
-                  <ScrollText className="w-10 h-10 mx-auto mb-2 text-slate-300 dark:text-slate-600" />
-                  <p>No actions logged yet</p>
-                </div>
-              ) : (
-                <div className="divide-y divide-slate-100 dark:divide-slate-700">
-                  {logs.map((log) => (
-                    <div key={log.id} className="flex items-start gap-4 px-6 py-4">
-                      <div className="w-9 h-9 rounded-lg bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center flex-shrink-0 mt-0.5">
-                        <ShieldCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap mb-0.5">
-                          <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                            {ACTION_LABELS[log.action] || log.action}
-                          </p>
-                          {log.actor_role && <RoleBadge role={log.actor_role} showIcon={false} />}
-                        </div>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">By {log.actor_email}</p>
-                        {log.entity_type && (
-                          <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">{log.entity_type} · {log.entity_id}</p>
-                        )}
-                      </div>
-                      <p className="text-xs text-slate-400 dark:text-slate-500 flex-shrink-0">
-                        {new Date(log.timestamp).toLocaleString()}
-                      </p>
-                    </div>
-                  ))}
-                </div>
+          <>
+            {/* ID Search Bar */}
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <Input
+                className="pl-9 pr-9 bg-white dark:bg-slate-800"
+                placeholder="Search by ID# (e.g. A-1, CA-2, R-3...)"
+                value={idSearch}
+                onChange={(e) => setIdSearch(e.target.value)}
+              />
+              {idSearch && (
+                <button
+                  onClick={() => setIdSearch("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               )}
-            </CardContent>
-          </Card>
+            </div>
+
+            <Card className="border-none shadow-xl">
+              <CardContent className="p-0">
+                {filteredLogs.length === 0 ? (
+                  <div className="text-center py-16 text-slate-500 dark:text-slate-400">
+                    <ScrollText className="w-10 h-10 mx-auto mb-2 text-slate-300 dark:text-slate-600" />
+                    <p>{idSearch ? `No actions found for ID# "${idSearch}"` : "No actions logged yet"}</p>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-slate-100 dark:divide-slate-700">
+                    {filteredLogs.map((log) => {
+                      const actorInfo = userMap[log.actor_email?.toLowerCase()];
+                      return (
+                        <div key={log.id} className="flex items-start gap-4 px-6 py-4">
+                          <div className="w-9 h-9 rounded-lg bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <ShieldCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap mb-0.5">
+                              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                                {ACTION_LABELS[log.action] || log.action}
+                              </p>
+                              {log.actor_role && <RoleBadge role={log.actor_role} showIcon={false} />}
+                            </div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              {actorInfo?.platform_id && (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 border border-indigo-200 dark:bg-indigo-900/40 dark:text-indigo-300 dark:border-indigo-700">
+                                  {actorInfo.platform_id}
+                                </span>
+                              )}
+                              <p className="text-xs text-slate-500 dark:text-slate-400">
+                                {actorInfo?.full_name ? capitalizeName(actorInfo.full_name) : log.actor_email}
+                              </p>
+                            </div>
+                            {log.entity_type && (
+                              <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">{log.entity_type} · {log.entity_id}</p>
+                            )}
+                          </div>
+                          <p className="text-xs text-slate-400 dark:text-slate-500 flex-shrink-0">
+                            {new Date(log.timestamp).toLocaleString()}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </>
         )}
       </div>
     </div>
