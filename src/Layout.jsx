@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Sun, Moon, LogOut } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import RoleBadge from "@/components/cas/RoleBadge";
 import ObserverBanner from "@/components/cas/ObserverBanner";
 import { isObserverUser } from "@/lib/roles";
 import CassieChat from "@/components/cassie/CassieChat";
@@ -25,54 +24,19 @@ const navItems = [
   { icon: "⚖️", label: "Comparison Dashboard", url: "/comparison" },
 ];
 
-export default function Layout({ children, currentPageName }) {
-  const location = useLocation();
-  const [user, setUser] = useState(null);
-  const [dark, setDark] = useState(() => {
-    const saved = localStorage.getItem("cas-theme");
-    return saved ? saved === "dark" : false;
-  });
-  const [mobileOpen, setMobileOpen] = useState(false);
-
-  // Apply on mount immediately
-  useEffect(() => {
-    const isDark = (() => {
-      const saved = localStorage.getItem("cas-theme");
-      return saved ? saved === "dark" : false;
-    })();
-    document.documentElement.classList.toggle("dark", isDark);
-  }, []);
-
-  const toggleTheme = () => {
-    setDark((prev) => {
-      const next = !prev;
-      document.documentElement.classList.toggle("dark", next);
-      localStorage.setItem("cas-theme", next ? "dark" : "light");
-      return next;
-    });
-  };
-
-  useEffect(() => {
-    base44.auth.me().then(setUser).catch(console.error);
-    const handler = (e) => setUser((u) => ({ ...u, full_name: e.detail.full_name }));
-    window.addEventListener("userProfileUpdated", handler);
-    return () => window.removeEventListener("userProfileUpdated", handler);
-  }, []);
-
-  const isActive = (url) => location.pathname === url;
-
-  const SidebarContent = () => (
+function SidebarContent({ activePath, dark, toggleTheme, user, onNavClick }) {
+  return (
     <div className="w-64 flex-shrink-0 bg-slate-900 border-r border-slate-800 flex flex-col h-full overflow-y-auto">
       <nav className="flex-1 p-6">
         <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-4">Navigation</p>
         <div className="space-y-1">
           {navItems.map((item) => {
-            const active = isActive(item.url);
+            const active = activePath === item.url;
             return (
               <Link
                 key={item.url}
                 to={item.url}
-                onClick={() => setMobileOpen(false)}
+                onClick={onNavClick}
                 className={`flex items-center gap-2 text-xs py-2 px-3 rounded transition-colors ${
                   active
                     ? "text-indigo-300 bg-indigo-900/40 font-semibold border border-indigo-600/40"
@@ -95,7 +59,6 @@ export default function Layout({ children, currentPageName }) {
           {dark ? <Sun className="w-4 h-4 text-yellow-400" /> : <Moon className="w-4 h-4 text-indigo-400" />}
           {dark ? "Light Mode" : "Dark Mode"}
         </button>
-        
 
         {user && (
           <div className="flex items-center gap-3 p-3 bg-slate-800/30 rounded-lg border border-slate-700">
@@ -116,12 +79,49 @@ export default function Layout({ children, currentPageName }) {
       </div>
     </div>
   );
+}
+
+export default function Layout({ children }) {
+  const location = useLocation();
+  const [user, setUser] = useState(null);
+  const [dark, setDark] = useState(() => {
+    const saved = localStorage.getItem("cas-theme");
+    return saved ? saved === "dark" : false;
+  });
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    const isDark = localStorage.getItem("cas-theme") === "dark";
+    document.documentElement.classList.toggle("dark", isDark);
+  }, []);
+
+  const toggleTheme = () => {
+    setDark((prev) => {
+      const next = !prev;
+      document.documentElement.classList.toggle("dark", next);
+      localStorage.setItem("cas-theme", next ? "dark" : "light");
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    base44.auth.me().then(setUser).catch(console.error);
+    const handler = (e) => setUser((u) => ({ ...u, full_name: e.detail.full_name }));
+    window.addEventListener("userProfileUpdated", handler);
+    return () => window.removeEventListener("userProfileUpdated", handler);
+  }, []);
 
   return (
     <div className="min-h-screen flex w-full bg-slate-950 text-slate-100">
       {/* Desktop sidebar */}
       <div className="hidden md:flex md:flex-col md:fixed md:inset-y-0 md:w-64 z-30">
-        <SidebarContent />
+        <SidebarContent
+          activePath={location.pathname}
+          dark={dark}
+          toggleTheme={toggleTheme}
+          user={user}
+          onNavClick={() => {}}
+        />
       </div>
 
       {/* Mobile overlay */}
@@ -129,7 +129,13 @@ export default function Layout({ children, currentPageName }) {
         <div className="fixed inset-0 z-40 flex md:hidden">
           <div className="fixed inset-0 bg-black/60" onClick={() => setMobileOpen(false)} />
           <div className="relative flex flex-col w-64 h-full z-50">
-            <SidebarContent />
+            <SidebarContent
+              activePath={location.pathname}
+              dark={dark}
+              toggleTheme={toggleTheme}
+              user={user}
+              onNavClick={() => setMobileOpen(false)}
+            />
           </div>
         </div>
       )}
