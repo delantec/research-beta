@@ -125,21 +125,20 @@ export default function UserManagement() {
       const composedFullName = capitalizeName([rawFirst, rawLast].filter(Boolean).join(" "));
       const primaryRole = editForm.roles?.length > 0 ? editForm.roles[0] : editForm.role;
 
-      // Auto-assign platform_id if not set or role changed
+      // Auto-assign platform_id
       let platform_id = editTarget.platform_id || "";
       const existingPrefix = platform_id ? platform_id.split("-")[0] : null;
       const newPrefix = getPrefixForRole(primaryRole);
-      if (!platform_id || existingPrefix !== newPrefix) {
-        // Special case: Delante@asmcas.com gets A-1
-        if (editTarget.email?.toLowerCase() === "delante@asmcas.com" && primaryRole === "admin") {
-          platform_id = "A-1";
-        } else {
-          // Reserve A-1 for Delante — start others from next available
-          platform_id = getNextIdForRole(
-            users.filter(u => !(u.email?.toLowerCase() === "delante@asmcas.com" && primaryRole === "admin")),
-            primaryRole
-          );
-        }
+
+      // Special case: delante@asmcas.com always gets A-1
+      if (editTarget.email?.toLowerCase() === "delante@asmcas.com") {
+        platform_id = "A-1";
+      } else if (!platform_id || existingPrefix !== newPrefix) {
+        // Reserve A-1 for Delante — skip it for others
+        platform_id = getNextIdForRole(
+          users.filter(u => u.email?.toLowerCase() !== "delante@asmcas.com"),
+          primaryRole
+        );
       }
 
       const isResearcher = (editForm.roles || []).includes("researcher");
