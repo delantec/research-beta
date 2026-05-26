@@ -79,8 +79,29 @@ export default function ScorerControlDashboard() {
     let signals = {};
     if (action === "start" && formData.assessment_id) {
       try {
+        // Try to find assessment by sequential_id first, then by UUID
+        let assessment = null;
+        const assessmentId = formData.assessment_id.trim();
+        
+        // If it's a number, search by sequential_id
+        if (!isNaN(assessmentId)) {
+          const assessments = await base44.asServiceRole.entities.Assessment.filter({
+            sequential_id: parseInt(assessmentId),
+          });
+          assessment = assessments.length > 0 ? assessments[0] : null;
+        } else {
+          // Otherwise try as UUID
+          assessment = await base44.entities.Assessment.get(assessmentId).catch(() => null);
+        }
+        
+        if (!assessment) {
+          toast({ title: "Assessment Not Found", description: `Could not find assessment "${assessmentId}"`, variant: "destructive" });
+          return;
+        }
+        
+        // Fetch signals from SocialPressureInput linked to this assessment
         const socialInputs = await base44.entities.SocialPressureInput.filter({
-          assessment_id: formData.assessment_id,
+          assessment_id: assessment.id,
         });
         if (socialInputs.length > 0) {
           const input = socialInputs[0];
@@ -94,6 +115,7 @@ export default function ScorerControlDashboard() {
         }
       } catch (err) {
         console.warn("Could not fetch signals:", err.message);
+        toast({ title: "Warning", description: "Could not load signals from assessment. Proceeding without them.", variant: "destructive" });
       }
     }
     
