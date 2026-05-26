@@ -13,7 +13,7 @@ const API_PLATFORMS = [
   {
     id: "TikTok",
     label: "TikTok",
-    emoji: "🎵",
+    emoji: "📱",
     available: true,
     description: "TikTok Research API — live engagement & content metrics"
   },
@@ -56,15 +56,6 @@ const API_PLATFORMS = [
 
 export default function TikTokCASAssessment() {
   const [user, setUser] = useState(null);
-  const [themeLabel, setThemeLabel] = useState(() => {
-    const saved = localStorage.getItem("cas-theme");
-    const isDark = saved ? saved === "dark" : false;
-    return isDark ? "Light Mode" : "Dark Mode";
-  });
-  useEffect(() => {
-    base44.auth.me().then(setUser).catch(console.error);
-  }, []);
-
   const [selectedPlatform, setSelectedPlatform] = useState(API_PLATFORMS[0]);
   const [platformDropdownOpen, setPlatformDropdownOpen] = useState(false);
   const [selectedFields, setSelectedFields] = useState([
@@ -172,11 +163,10 @@ export default function TikTokCASAssessment() {
             onClick={() => {
               const isDark = document.documentElement.classList.toggle("dark");
               localStorage.setItem("cas-theme", isDark ? "dark" : "light");
-              setThemeLabel(isDark ? "Light Mode" : "Dark Mode");
             }}
             className="w-full text-xs text-slate-400 py-2 px-3 rounded hover:bg-slate-800/50 transition-colors text-left flex items-center gap-2">
             <span>💡</span>
-            <span>{themeLabel}</span>
+            <span>Toggle Dark Mode</span>
           </button>
           <div className="flex items-center gap-3 p-3 bg-slate-800/30 rounded-lg border border-slate-700">
             <div className="w-7 h-7 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex-shrink-0" />
