@@ -108,6 +108,7 @@ export default function AlgorithmDetection() {
               report.asm_analysis?.api ??
               0,
             fairness_breakdown: report.fairness_breakdown,
+            website_url: report.website_url ?? null,
           };
         } catch { return null; }
       })
@@ -331,9 +332,23 @@ export default function AlgorithmDetection() {
                 {/* Per-assessment SIA fairness breakdowns */}
                 {fairnessData.map(d => (
                   <div key={d.assessment_id} className="space-y-2">
-                    <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                      {d.organization_name} — {d.system_product_name}
-                    </p>
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                        {d.organization_name} — {d.system_product_name}
+                        {d.website_url && (
+                          <span className="ml-2 normal-case font-normal text-slate-400 dark:text-slate-500">({d.website_url})</span>
+                        )}
+                      </p>
+                      <button
+                        onClick={async () => {
+                          await base44.entities.Assessment.update(d.assessment_id, { algorithm_detection_report: null });
+                          queryClient.invalidateQueries({ queryKey: ["scanned-assessments"] });
+                        }}
+                        className="text-xs text-red-500 dark:text-red-400 hover:underline"
+                      >
+                        Clear Report
+                      </button>
+                    </div>
                     <ScanFairnessPanel fairnessBreakdown={d.fairness_breakdown} />
                   </div>
                 ))}
