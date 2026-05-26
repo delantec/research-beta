@@ -27,11 +27,11 @@ export default function AuditLogPage() {
   const { user, isLoadingAuth } = useAuth();
 
   const canView = isDelanteOrAdmin(user);
-  const [idSearch, setIdSearch] = useState("");
+  const [query, setQuery] = useState("");
 
   const { data: logs = [] } = useQuery({
     queryKey: ["audit-logs"],
-    queryFn: () => base44.entities.AuditLog.list("-timestamp", 200),
+    queryFn: () => base44.entities.AuditLog.list("-timestamp", 500),
     enabled: canView,
   });
 
@@ -57,12 +57,36 @@ export default function AuditLogPage() {
     }
   }
 
-  const filteredLogs = idSearch.trim()
+  const trimmed = query.trim().toLowerCase();
+  const hasSearch = trimmed.length > 0;
+
+  const filteredLogs = hasSearch
     ? logs.filter((log) => {
         const info = userMap[log.actor_email?.toLowerCase()];
-        return info?.platform_id?.toLowerCase().includes(idSearch.trim().toLowerCase());
+        const platformId = (info?.platform_id || "").toLowerCase();
+        const fullName = (info?.full_name || log.actor_email || "").toLowerCase();
+        const action = (ACTION_LABELS[log.action] || log.action || "").toLowerCase();
+        // entity_type can be company/platform name (e.g. TikTok, X)
+        const entityType = (log.entity_type || "").toLowerCase();
+        const entityId = (log.entity_id || "").toLowerCase();
+        const details = (log.details || "").toLowerCase();
+        const timestamp = log.timestamp ? new Date(log.timestamp).toLocaleString().toLowerCase() : "";
+        const dateOnly = log.timestamp ? new Date(log.timestamp).toLocaleDateString().toLowerCase() : "";
+        const timeOnly = log.timestamp ? new Date(log.timestamp).toLocaleTimeString().toLowerCase() : "";
+
+        return (
+          platformId.includes(trimmed) ||
+          fullName.includes(trimmed) ||
+          action.includes(trimmed) ||
+          entityType.includes(trimmed) ||
+          entityId.includes(trimmed) ||
+          details.includes(trimmed) ||
+          timestamp.includes(trimmed) ||
+          dateOnly.includes(trimmed) ||
+          timeOnly.includes(trimmed)
+        );
       })
-    : logs;
+    : [];
 
   if (isLoadingAuth) return (
     <div className="flex items-center justify-center min-h-screen">
@@ -93,18 +117,18 @@ export default function AuditLogPage() {
           </Card>
         ) : (
           <>
-            {/* ID Search Bar */}
+            {/* Search Bar */}
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <Input
                 className="pl-9 pr-9 bg-white dark:bg-slate-800"
-                placeholder="Search by ID# (e.g. A-1, CA-2, R-3...)"
-                value={idSearch}
-                onChange={(e) => setIdSearch(e.target.value)}
+                placeholder="Search by ID#, username, date, time, or company (e.g. A-1, TikTok, 5/26/2026...)"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
               />
-              {idSearch && (
+              {query && (
                 <button
-                  onClick={() => setIdSearch("")}
+                  onClick={() => setQuery("")}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                 >
                   <X className="w-4 h-4" />
@@ -112,53 +136,70 @@ export default function AuditLogPage() {
               )}
             </div>
 
-            <Card className="border-none shadow-xl">
-              <CardContent className="p-0">
-                {filteredLogs.length === 0 ? (
-                  <div className="text-center py-16 text-slate-500 dark:text-slate-400">
-                    <ScrollText className="w-10 h-10 mx-auto mb-2 text-slate-300 dark:text-slate-600" />
-                    <p>{idSearch ? `No actions found for ID# "${idSearch}"` : "No actions logged yet"}</p>
-                  </div>
-                ) : (
-                  <div className="divide-y divide-slate-100 dark:divide-slate-700">
-                    {filteredLogs.map((log) => {
-                      const actorInfo = userMap[log.actor_email?.toLowerCase()];
-                      return (
-                        <div key={log.id} className="flex items-start gap-4 px-6 py-4">
-                          <div className="w-9 h-9 rounded-lg bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center flex-shrink-0 mt-0.5">
-                            <ShieldCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap mb-0.5">
-                              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                                {ACTION_LABELS[log.action] || log.action}
-                              </p>
-                              {log.actor_role && <RoleBadge role={log.actor_role} showIcon={false} />}
+            {/* Results hidden until search is entered */}
+            {!hasSearch ? (
+              <Card className="border-none shadow-xl">
+                <CardContent className="flex flex-col items-center justify-center py-20 text-center gap-3">
+                  <Search className="w-10 h-10 text-slate-300 dark:text-slate-600" />
+                  <p className="font-semibold text-slate-600 dark:text-slate-300">Enter a search term to view logs</p>
+                  <p className="text-xs text-slate-400 dark:text-slate-500 max-w-sm">
+                    Search by ID# (e.g. A-1), username, date, time, or company/platform name (e.g. TikTok, X)
+                  </p>
+                </CardContent>
+              </Card>
+            ) : (
+              <Card className="border-none shadow-xl">
+                <CardContent className="p-0">
+                  {filteredLogs.length === 0 ? (
+                    <div className="text-center py-16 text-slate-500 dark:text-slate-400">
+                      <ScrollText className="w-10 h-10 mx-auto mb-2 text-slate-300 dark:text-slate-600" />
+                      <p>No results found for "<span className="font-semibold">{query}</span>"</p>
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-slate-100 dark:divide-slate-700">
+                      <div className="px-6 py-3 bg-slate-50 dark:bg-slate-800/50 text-xs text-slate-500 dark:text-slate-400 font-medium">
+                        {filteredLogs.length} result{filteredLogs.length !== 1 ? "s" : ""} found
+                      </div>
+                      {filteredLogs.map((log) => {
+                        const actorInfo = userMap[log.actor_email?.toLowerCase()];
+                        return (
+                          <div key={log.id} className="flex items-start gap-4 px-6 py-4">
+                            <div className="w-9 h-9 rounded-lg bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center flex-shrink-0 mt-0.5">
+                              <ShieldCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                             </div>
-                            <div className="flex items-center gap-2 flex-wrap">
-                              {actorInfo?.platform_id && (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 border border-indigo-200 dark:bg-indigo-900/40 dark:text-indigo-300 dark:border-indigo-700">
-                                  {actorInfo.platform_id}
-                                </span>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap mb-0.5">
+                                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                                  {ACTION_LABELS[log.action] || log.action}
+                                </p>
+                                {log.actor_role && <RoleBadge role={log.actor_role} showIcon={false} />}
+                              </div>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                {actorInfo?.platform_id && (
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 border border-indigo-200 dark:bg-indigo-900/40 dark:text-indigo-300 dark:border-indigo-700">
+                                    {actorInfo.platform_id}
+                                  </span>
+                                )}
+                                <p className="text-xs text-slate-500 dark:text-slate-400">
+                                  {actorInfo?.full_name ? capitalizeName(actorInfo.full_name) : log.actor_email}
+                                </p>
+                              </div>
+                              {log.entity_type && (
+                                <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">{log.entity_type} · {log.entity_id}</p>
                               )}
-                              <p className="text-xs text-slate-500 dark:text-slate-400">
-                                {actorInfo?.full_name ? capitalizeName(actorInfo.full_name) : log.actor_email}
-                              </p>
                             </div>
-                            {log.entity_type && (
-                              <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">{log.entity_type} · {log.entity_id}</p>
-                            )}
+                            <p className="text-xs text-slate-400 dark:text-slate-500 flex-shrink-0 text-right">
+                              {new Date(log.timestamp).toLocaleDateString()}<br />
+                              <span className="text-slate-300 dark:text-slate-600">{new Date(log.timestamp).toLocaleTimeString()}</span>
+                            </p>
                           </div>
-                          <p className="text-xs text-slate-400 dark:text-slate-500 flex-shrink-0">
-                            {new Date(log.timestamp).toLocaleString()}
-                          </p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+                        );
+                      })}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
           </>
         )}
       </div>
