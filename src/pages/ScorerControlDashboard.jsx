@@ -82,15 +82,21 @@ export default function ScorerControlDashboard() {
         let assessment = null;
         const assessmentId = formData.assessment_id.trim();
         
-        // If it's a number, search by sequential_id
-        if (!isNaN(assessmentId)) {
-          const assessments = await base44.asServiceRole.entities.Assessment.filter({
-            sequential_id: parseInt(assessmentId),
-          });
-          assessment = assessments.length > 0 ? assessments[0] : null;
-        } else {
-          // Otherwise try as UUID
-          assessment = await base44.entities.Assessment.get(assessmentId).catch(() => null);
+        // Try as UUID first
+        try {
+          assessment = await base44.entities.Assessment.get(assessmentId);
+        } catch {
+          // If UUID fails, try to find by sequential_id via filter
+          try {
+            if (!isNaN(assessmentId)) {
+              const assessments = await base44.entities.Assessment.filter({
+                sequential_id: parseInt(assessmentId),
+              });
+              assessment = assessments.length > 0 ? assessments[0] : null;
+            }
+          } catch {
+            assessment = null;
+          }
         }
         
         if (!assessment) {
@@ -106,11 +112,11 @@ export default function ScorerControlDashboard() {
           if (socialInputs.length > 0) {
             const input = socialInputs[0];
             signals = {
-              content_frequency: input.content_frequency || 50,
-              algorithmic_amplification: input.algorithmic_amplification || 5,
-              emotional_salience: input.emotional_salience || 5,
-              engagement_velocity: input.engagement_velocity || 5,
-              feedback_intensity: input.feedback_intensity || 4,
+              content_frequency: input.content_frequency || 0,
+              algorithmic_amplification: input.algorithmic_amplification || 0,
+              emotional_salience: input.emotional_salience || 0,
+              engagement_velocity: input.engagement_velocity || 0,
+              feedback_intensity: input.feedback_intensity || 0,
             };
           }
         } catch (sigErr) {
