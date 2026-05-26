@@ -16,6 +16,7 @@ import {
 } from "recharts";
 import { useToast } from "@/components/ui/use-toast";
 import { getEligibleTier } from "@/lib/casRules";
+import ComparisonContextPanel from "@/components/comparison/ComparisonContextPanel";
 
 function parseSafe(str) {
   if (!str) return null;
@@ -216,7 +217,16 @@ export default function ComparisonDashboard() {
       const tierB = getEligibleTier(aeaB?.total ?? null, aisB?.total ?? null, spiB?.total ?? null);
 
       const summary = await base44.integrations.Core.InvokeLLM({
-        prompt: `Generate a professional CAS Assessment Comparison Report for the following two assessments:
+        prompt: `You are a Cognitive Attentional Standard (CAS) expert. Generate a detailed, highly informative CAS Assessment Comparison Report for assessors, regulators, or stakeholders reviewing two competing systems.
+
+CONTEXT:
+The CAS framework evaluates system design risk across three domains:
+- AEA (Algorithm Extraction Assessment): Measures algorithmic attention-capture intensity. Range 0–100. LOWER is BETTER. 0–40=Excellent, 41–60=Good, 61–80=Fair, 81–100=Poor.
+- AIS (Algorithm Inference/Surveillance): Measures surveillance depth & profile invasiveness. Range 0–100. LOWER is BETTER. 0–40=Strong Privacy, 41–60=Adequate, 61–80=Invasive, 81–100=Excessive.
+- SPI (Subjective Impact Inquiry): Measures user safeguards & protection of vulnerable populations. Range 0–100. HIGHER is BETTER. 0–40=Weak, 41–60=Moderate, 61–80=Strong, 81–100=Excellent.
+SIA Flags (AIO/DDIO/RSIO): Structural vulnerabilities identified. LOWER is BETTER. TRE=design fixes proposed.
+
+TWO ASSESSMENTS TO COMPARE:
 
 Assessment A: ${orgA} — ${dataA.assessment.system_product_name}
 - URL: ${dataA.assessment.primary_url}
@@ -242,14 +252,25 @@ Assessment B: ${orgB} — ${dataB.assessment.system_product_name}
 - SIA DDIO Flags: ${(parseSafe(siaB?.ddio_flags) || []).length}
 - SIA RSIO Flags: ${(parseSafe(siaB?.rsio_flags) || []).length}
 
-Write a professional comparison summary with: executive overview, score comparison table, SIA risk comparison, key differences, and a brief recommendation.`,
+Write a DETAILED, THOROUGH comparison report with these exact sections:
+1. Executive Overview: High-level summary of which system poses greater attention & privacy risks and why.
+2. Algorithmic Extraction Risk: Analyze AEA scores—discuss attention-capture mechanisms, engagement drivers, algorithmic targeting intensity.
+3. Surveillance & Privacy Risk: Analyze AIS scores—discuss data collection scope, profiling depth, user control mechanisms.
+4. Safeguard Quality: Analyze SPI scores—discuss protections for minors, attention disorders, vulnerable populations.
+5. Structural Vulnerabilities: Analyze SIA flags—discuss identified harm pathways (AIO=attention impact, DDIO=design defects, RSIO=rights/safety), TRE mitigation.
+6. Comparative Risk Summary: Which system is riskier overall? For whom?
+7. Key Differences: 5–7 bullet points highlighting the most material distinctions.
+8. Recommendation: Which system should be prioritized for deployment/governance, and why?`,
         response_json_schema: {
           type: "object",
           properties: {
             title: { type: "string" },
             executive_overview: { type: "string" },
-            score_comparison: { type: "string" },
-            sia_comparison: { type: "string" },
+            extraction_risk: { type: "string" },
+            surveillance_risk: { type: "string" },
+            safeguard_quality: { type: "string" },
+            structural_vulnerabilities: { type: "string" },
+            comparative_summary: { type: "string" },
             key_differences: { type: "array", items: { type: "string" } },
             recommendation: { type: "string" },
           },
@@ -301,6 +322,15 @@ Write a professional comparison summary with: executive overview, score comparis
   </div>
 </div>
 
+<h2>Framework & Context</h2>
+<p><strong>The Cognitive Attentional Standard (CAS)</strong> is a comprehensive framework for evaluating system design risk in attention, surveillance, and user autonomy. This report compares two systems across three CAS domains:</p>
+<ul>
+  <li><strong>AEA (Algorithm Extraction Assessment):</strong> Measures algorithmic attention-capture intensity. LOWER is better. 0–40=Excellent, 41–60=Good, 61–80=Fair, 81–100=Poor.</li>
+  <li><strong>AIS (Algorithm Inference/Surveillance):</strong> Measures data collection invasiveness & profiling depth. LOWER is better. 0–40=Strong Privacy, 41–60=Adequate, 61–80=Invasive, 81–100=Excessive.</li>
+  <li><strong>SPI (Subjective Impact Inquiry):</strong> Measures safeguards for vulnerable populations. HIGHER is better. 0–40=Weak, 41–60=Moderate, 61–80=Strong, 81–100=Excellent.</li>
+</ul>
+<p><strong>SIA Flags (AIO/DDIO/RSIO/TRE):</strong> Structural vulnerabilities identified in assessment. Lower flag counts indicate safer design.</p>
+
 <h2>Executive Overview</h2>
 <p>${summary.executive_overview}</p>
 
@@ -316,8 +346,20 @@ Write a professional comparison summary with: executive overview, score comparis
 </table>
 <p>${summary.score_comparison}</p>
 
-<h2>SIA Risk Comparison</h2>
-<p>${summary.sia_comparison}</p>
+<h2>Algorithmic Extraction Risk (AEA Analysis)</h2>
+<p>${summary.extraction_risk}</p>
+
+<h2>Surveillance & Privacy Risk (AIS Analysis)</h2>
+<p>${summary.surveillance_risk}</p>
+
+<h2>Safeguard Quality (SPI Analysis)</h2>
+<p>${summary.safeguard_quality}</p>
+
+<h2>Structural Vulnerabilities (SIA Flags & TRE)</h2>
+<p>${summary.structural_vulnerabilities}</p>
+
+<h2>Comparative Risk Summary</h2>
+<p>${summary.comparative_summary}</p>
 
 <h2>Key Differences</h2>
 <ul>${(summary.key_differences || []).map(d => `<li>${d}</li>`).join("")}</ul>
@@ -325,7 +367,20 @@ Write a professional comparison summary with: executive overview, score comparis
 <h2>Recommendation</h2>
 <p>${summary.recommendation}</p>
 
-<div class="disclaimer">This report is generated by the CAS platform for internal review purposes. It does not constitute a formal CAS certification decision.</div>
+<h2>How To Read This Report</h2>
+<p><strong>For Regulators & Policymakers:</strong> Focus on comparative risk rankings. Which system poses greater attention/privacy/safety risks? What mitigations are needed?</p>
+<p><strong>For Product Teams:</strong> Use the AEA/AIS/SPI scores to identify design changes. Focus on SIA flags with no TRE fixes—these represent unmitigated harm pathways.</p>
+<p><strong>For Assessors:</strong> This comparison provides a structured baseline for iterative assessment. Monitor systems over time; scores may change if design/policy changes occur.</p>
+
+<p><strong>Scoring Notes:</strong></p>
+<ul>
+  <li><strong>AEA (Attention):</strong> Lower = less aggressive algorithmic manipulation. Higher = more intense attention-capture mechanisms.</li>
+  <li><strong>AIS (Surveillance):</strong> Lower = stronger privacy. Higher = deeper profiling, fewer user controls.</li>
+  <li><strong>SPI (Safeguards):</strong> Higher = better protection of minors & vulnerable groups. Lower = weaker safeguards.</li>
+  <li><strong>SIA Flags:</strong> Fewer = fewer identified structural vulnerabilities. TRE fixes = mitigation design proposed by system owner.</li>
+</ul>
+
+<div class="disclaimer">This report is generated by the CAS platform for internal, expert-audience review. It reflects system design as evaluated at the time of assessment. This comparison does not constitute a formal CAS certification, regulatory approval, or liability determination. For regulatory decisions, consult official CAS certification guidance.</div>
 </body></html>`;
 
       const blob = new Blob([html], { type: "text/html" });
@@ -427,6 +482,9 @@ Write a professional comparison summary with: executive overview, score comparis
           </CardContent>
         </Card>
       )}
+
+      {/* Context Panel */}
+      {bothSelected && <ComparisonContextPanel dataA={dataA} dataB={dataB} />}
 
       {/* Charts */}
       {bothSelected && (
