@@ -135,9 +135,9 @@ export default function CASScoreDisplay({ report, asmAnalysis, siaResults }) {
               <p className="text-xs text-slate-500">/10</p>
             </div>
           </div>
-          <div className={`px-3 py-2 rounded-lg text-sm font-semibold ${asmAnalysis.asm_determination === "Meets ASM Standards" ? "bg-emerald-900/30 text-emerald-400 border border-emerald-700" : asmAnalysis.asm_determination === "Partially Meets ASM Standards" ? "bg-orange-900/30 text-orange-400 border border-orange-700" : "bg-red-900/30 text-red-400 border border-red-700"}`}>
-            {asmAnalysis.asm_determination === "Meets ASM Standards" ? <ShieldCheck className="w-4 h-4 inline mr-2" /> : <AlertTriangle className="w-4 h-4 inline mr-2" />}
-            {asmAnalysis.asm_determination}
+          <div className={`px-3 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 ${asmAnalysis.asm_score >= 75 ? "bg-emerald-900/30 text-emerald-400 border border-emerald-700" : asmAnalysis.asm_score >= 35 ? "bg-orange-900/30 text-orange-400 border border-orange-700" : "bg-red-900/30 text-red-400 border border-red-700"}`}>
+            {asmAnalysis.asm_score >= 75 ? <ShieldCheck className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
+            {asmAnalysis.asm_score >= 75 ? "Meets ASM Standards" : asmAnalysis.asm_score >= 35 ? "Partially Meets ASM Standards" : "Does Not Meet ASM Standards"}
           </div>
           {asmAnalysis.behaviors?.length > 0 && (
             <div>
