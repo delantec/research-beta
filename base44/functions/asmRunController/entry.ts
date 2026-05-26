@@ -79,11 +79,11 @@ function generateReport(run, subScores, finalScore, determination) {
     time_window: run.time_window,
     run_identifier: run.run_identifier,
     generated_at: new Date().toISOString(),
-    attention_environment: `The observed attention environment for ${run.target_identifier} (${run.target_type}) shows ${
-      subScores.stability_index > 60 ? "relative stability" : "notable volatility"
-    } with a pressure index of ${subScores.attention_pressure.toFixed(1)}/100. Feedback loops are ${
-      subScores.feedback_loop_intensity > 50 ? "intensified" : "moderate"
-    } and recovery patterns are ${subScores.recovery > 50 ? "adequate" : "insufficient"}.`,
+    attention_environment: `The observed attention environment for ${run.target_identifier} (${run.target_type}) exhibits ${
+      subScores.attention_pressure > 50 ? "high attention extraction pressure" : "controlled attention pressure"
+    } with a pressure index of ${subScores.attention_pressure.toFixed(1)}/100. Feedback mechanisms are ${
+      subScores.feedback_loop_intensity > 50 ? "strongly amplifying engagement" : "moderately engaged"
+    } with recovery capacity rated as ${subScores.recovery >= 70 ? "strong" : subScores.recovery >= 50 ? "moderate" : "weak"}.`,
     dangers,
     stable_conditions: stable,
     final_score: finalScore,
