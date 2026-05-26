@@ -321,10 +321,13 @@ export default function WebsiteScanPanel() {
         // Normalise TikTok result into same report shape the panel expects
         const tikResult = res.data;
         const casScore = tikResult.cas_scores?.final_cas_score ?? 0;
+        const apiScore = tikResult.asm_analysis?.api ?? 0;
+        // overall_risk_score uses the ASM API score (already 0-100), not CAS×10
+        const overallRisk = apiScore > 0 ? Math.round(apiScore) : Math.round((casScore / 10) * 100);
         const syntheticReport = {
           executive_summary: tikResult.narrative || "TikTok API assessment complete.",
-          overall_risk_score: Math.round(casScore * 10),
-          risk_tier: casScore >= 7 ? "high" : casScore >= 4 ? "medium" : "low",
+          overall_risk_score: overallRisk,
+          risk_tier: overallRisk >= 75 ? "critical" : overallRisk >= 50 ? "high" : overallRisk >= 25 ? "medium" : "low",
           detected_patterns: tikResult.sia_results?.flag_scores
             ? Object.entries(tikResult.sia_results.flag_scores).map(([id, score]) => ({
                 pattern_name: id,
