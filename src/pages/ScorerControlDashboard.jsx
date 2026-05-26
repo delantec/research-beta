@@ -11,7 +11,6 @@ import ASMReportViewer from "@/components/asm/ASMReportViewer";
 import ASMRunHistory from "@/components/asm/ASMRunHistory";
 import PredictiveAlerting from "@/components/asm/PredictiveAlerting";
 import ComparativeAnalytics from "@/components/asm/ComparativeAnalytics";
-import APIRunnerPanel from "@/components/asm/APIRunnerPanel";
 
 const EMPTY_FORM = {
   run_identifier: "",
@@ -207,9 +206,6 @@ export default function ScorerControlDashboard() {
                   <TabsTrigger value="analytics" className="data-[state=active]:bg-indigo-600 data-[state=active]:text-white text-slate-700 dark:text-slate-400 text-xs">
                     <BarChart2 className="w-3.5 h-3.5 mr-1" /> Analytics
                   </TabsTrigger>
-                  <TabsTrigger value="api" className="data-[state=active]:bg-indigo-600 data-[state=active]:text-white text-slate-700 dark:text-slate-400 text-xs">
-                    ⚙️ API Runner
-                  </TabsTrigger>
                 </TabsList>
 
                 {/* NEW RUN TAB */}
@@ -300,17 +296,6 @@ export default function ScorerControlDashboard() {
                 {/* COMPARATIVE ANALYTICS TAB */}
                 <TabsContent value="analytics">
                   <ComparativeAnalytics runs={runs} />
-                </TabsContent>
-
-                {/* API RUNNER TAB */}
-                <TabsContent value="api">
-                  {selectedRun ? (
-                    <APIRunnerPanel selectedRun={selectedRun} />
-                  ) : (
-                    <div className="text-center text-slate-600 dark:text-slate-500 py-12 italic text-sm">
-                      Select a run to execute APIs.
-                    </div>
-                  )}
                 </TabsContent>
               </Tabs>
             </div>
