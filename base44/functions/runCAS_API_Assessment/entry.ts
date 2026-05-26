@@ -589,8 +589,7 @@ Deno.serve(async (req) => {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
     const allowedRoles = ['admin', 'assessor', 'participant', 'researcher', 'trainee'];
     const userRoles = [user.role, ...(Array.isArray(user.roles) ? user.roles : [])].filter(Boolean);
-    const isDelante = user?.full_name?.toLowerCase() === 'delante';
-    if (!isDelante && !userRoles.some(r => allowedRoles.includes(r))) {
+    if (!userRoles.some(r => allowedRoles.includes(r))) {
       return Response.json({ error: 'Forbidden: Insufficient role' }, { status: 403 });
     }
 
