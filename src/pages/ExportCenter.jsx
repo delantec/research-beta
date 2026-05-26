@@ -149,8 +149,7 @@ export default function ExportCenter() {
 
     let matchedRuns = isAdmin ? allRuns.filter(
       (r) =>
-        r.target_identifier?.toLowerCase().includes(q) ||
-        r.analysis_scope?.toLowerCase().includes(q)
+        r.target_identifier?.toLowerCase().includes(q)
     ) : [];
 
     let matchedPressure = isAdmin ? allPressure.filter(
@@ -405,7 +404,7 @@ export default function ExportCenter() {
                                   a.primary_url?.toLowerCase().includes(q)
                               );
                               let matchedRuns = isAdmin ? allRuns.filter(
-                                (r) => r.target_identifier?.toLowerCase().includes(q) || r.analysis_scope?.toLowerCase().includes(q)
+                                (r) => r.target_identifier?.toLowerCase().includes(q)
                               ) : [];
                               let matchedPressure = isAdmin ? allPressure.filter(
                                 (p) =>
