@@ -509,7 +509,7 @@ export default function UserManagement() {
               {/* ── Observer Reason ── */}
               {(editForm.roles || []).includes("observer") && (
                 <div className="space-y-3 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40 rounded-lg p-4">
-                  <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide">Observer Information</p>
+                  <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 uppercase tracking-wide">Observer Information</p>
                   <div className="space-y-1.5">
                     <Label>Reason for Observation <span className="text-red-500">*</span></Label>
                     <textarea
