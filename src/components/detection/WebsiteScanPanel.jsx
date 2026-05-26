@@ -64,8 +64,8 @@ function getASMStandardFromTier(tier) {
 function getASMStandard(apiScore, asmScore) {
   if (asmScore >= 75) return { label: "Platinum — Exemplary Regulation", color: TIER_COLORS.Platinum };
   if (asmScore >= 55) return { label: "Gold — Strong Regulation", color: TIER_COLORS.Gold };
-  if (asmScore >= 35) return { label: "Meets Minimum Standard", color: "text-indigo-600 dark:text-indigo-400" };
-  return { label: "Does Not Meet Standard", color: "text-red-600 dark:text-red-400" };
+  if (asmScore >= 35) return { label: "Meets Minimum Standard", color: "text-emerald-600 dark:text-emerald-400" };
+  return { label: "FAILED — Does Not Meet Standard", color: "text-red-600 dark:text-red-400" };
 }
 
 function ASMResultsSection({ asmScoring, certificationTier }) {
