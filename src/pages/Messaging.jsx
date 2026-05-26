@@ -22,13 +22,14 @@ export default function Messaging() {
 
   const loadData = async () => {
     setLoading(true);
-    const [me, allUsers, allMessages] = await Promise.all([
-      base44.auth.me(),
-      base44.entities.User.list(),
+    const me = await base44.auth.me();
+    setCurrentUser(me);
+
+    const [usersRes, allMessages] = await Promise.all([
+      base44.functions.invoke("manageUsers", { action: "listForMessaging" }),
       base44.entities.Message.list("-created_date", 200),
     ]);
-    setCurrentUser(me);
-    setUsers(allUsers);
+    setUsers(usersRes.data?.users || []);
     setMessages(allMessages);
     setLoading(false);
   };

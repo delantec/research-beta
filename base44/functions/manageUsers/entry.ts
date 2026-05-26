@@ -10,9 +10,22 @@ Deno.serve(async (req) => {
     const user = await base44.auth.me();
 
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
-    if (!isDelanteOrAdmin(user)) return Response.json({ error: 'Forbidden' }, { status: 403 });
 
     const body = await req.json();
+
+    // Allow any authenticated user to list for messaging
+    if (body.action === 'listForMessaging') {
+      const users = await base44.asServiceRole.entities.User.filter({});
+      const simplified = users.map(u => ({
+        id: u.id,
+        email: u.email,
+        full_name: u.full_name,
+        role: u.role,
+      }));
+      return Response.json({ users: simplified });
+    }
+
+    if (!isDelanteOrAdmin(user)) return Response.json({ error: 'Forbidden' }, { status: 403 });
     const { action, userId, updates } = body;
 
     if (action === 'list') {
