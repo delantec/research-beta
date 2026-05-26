@@ -134,7 +134,7 @@ export default function AlgorithmDetection() {
           let fairnessBreakdown = report.fairness_breakdown;
           
           // For TikTok API scans, compute fairness from SIA results if fairness_breakdown is empty
-          if ((!fairnessBreakdown || fairnessBreakdown.length === 0) && report.sia_results?.scores) {
+          if ((!fairnessBreakdown || fairnessBreakdown.length === 0) && report.sia_results) {
             fairnessBreakdown = computeFairnessFromSIA(report.sia_results);
           }
           
