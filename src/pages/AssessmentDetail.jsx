@@ -30,6 +30,7 @@ import SIAModule from "../components/sia/SIAModule";
 import ResearchDisclaimerBanner from "../components/cas/ResearchDisclaimerBanner";
 import ResearchMetadataBlock from "../components/cas/ResearchMetadataBlock";
 import AlgorithmScanReport from "../components/cas/AlgorithmScanReport.jsx";
+import ContributorsPanel from "../components/cas/ContributorsPanel.jsx";
 
 export default function AssessmentDetail() {
   const [user, setUser] = useState(null);
@@ -217,6 +218,12 @@ export default function AssessmentDetail() {
                     <InfoRow label="Scope Description" value={assessment.scope_description} />
                     <InfoRow label="Included Components" value={assessment.included_components} />
                     <InfoRow label="Excluded Components" value={assessment.excluded_components} />
+                  </div>
+                  <div className="border-t border-slate-100 dark:border-slate-700 pt-4">
+                    <dt className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-1.5">
+                      <span>Contributors</span>
+                    </dt>
+                    <ContributorsPanel assessmentId={id} />
                   </div>
                 </dl>
               </CardContent>

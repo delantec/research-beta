@@ -13,6 +13,48 @@ Deno.serve(async (req) => {
     const scores = await base44.entities.Score.filter({ assessment_id: assessmentId });
     const siaRecords = await base44.entities.SIARecord.filter({ assessment_id: assessmentId });
 
+    // Fetch audit logs for this assessment to build contributor list
+    let auditLogs = [];
+    try {
+      auditLogs = await base44.asServiceRole.entities.AuditLog.filter({ entity_id: assessmentId }, '-timestamp', 200);
+    } catch (_) { /* skip */ }
+
+    // Build contributor map: email → { platform_id, actor_role, actions[] }
+    const ACTION_LABELS_PDF = {
+      created_assessment: "Created Assessment",
+      uploaded_evidence: "Uploaded Evidence",
+      submitted_scores: "Submitted Scores",
+      submitted_aea: "Submitted AEA Scores",
+      submitted_ais: "Submitted AIS Scores",
+      submitted_spi: "Submitted SPI Scores",
+      completed_sia: "Completed SIA",
+      approved_assessment: "Approved Assessment",
+      denied_assessment: "Denied Assessment",
+      returned_assessment: "Returned Assessment",
+      assigned_assessor: "Assigned Assessor",
+      submitted_for_approval: "Submitted for Approval",
+      generated_preliminary_report: "Generated Preliminary Report",
+      generated_output_documents: "Generated Output Documents",
+      ran_crawler: "Ran Website Crawler",
+      ran_algorithm_scan: "Ran Algorithm Scan",
+    };
+    const contributorMap = {};
+    for (const log of auditLogs) {
+      const email = (log.actor_email || '').toLowerCase();
+      if (!email) continue;
+      if (!contributorMap[email]) {
+        contributorMap[email] = {
+          email,
+          platform_id: log.actor_platform_id || null,
+          actor_role: log.actor_role || '',
+          actions: new Set(),
+        };
+      }
+      if (log.actor_platform_id) contributorMap[email].platform_id = log.actor_platform_id;
+      contributorMap[email].actions.add(ACTION_LABELS_PDF[log.action] || log.action);
+    }
+    const contributors = Object.values(contributorMap);
+
     // Parse output_documents for generated narrative
     let outputDocs = null;
     let rawData = null;
@@ -202,6 +244,23 @@ Deno.serve(async (req) => {
     doc.setFont(undefined, 'bold'); doc.text('Excluded Components:', margin, y); y += 5;
     addTextBlock(assessment.excluded_components, true);
     y += 4;
+
+    // ── 1b. CONTRIBUTORS ──
+    if (contributors.length > 0) {
+      addSectionHeader('Assessment Contributors');
+      contributors.forEach((c) => {
+        checkNewPage(14);
+        const idTag = c.platform_id ? `[${c.platform_id}] ` : '';
+        const roleTag = c.actor_role ? ` (${c.actor_role})` : '';
+        doc.setFontSize(9); doc.setFont(undefined, 'bold');
+        doc.text(`${idTag}${c.email}${roleTag}`, margin, y); y += 5;
+        doc.setFont(undefined, 'normal'); doc.setFontSize(8.5);
+        const actionStr = [...c.actions].join(' · ');
+        const lines = doc.splitTextToSize(`Contributions: ${actionStr}`, contentWidth - 8);
+        doc.text(lines, margin + 5, y); y += lines.length * 4 + 3;
+      });
+      y += 3;
+    }
 
     // ── 2. PRELIMINARY REPORT ──
     addSectionHeader('2. Preliminary Assessment Report');

@@ -10,6 +10,10 @@
       "type": "string",
       "description": "Role of the actor at time of action"
     },
+    "actor_platform_id": {
+      "type": "string",
+      "description": "Platform ID of the actor (e.g. A-1, CA-2) at time of action"
+    },
     "action": {
       "type": "string",
       "description": "Action performed (e.g. created_assessment, uploaded_evidence)"

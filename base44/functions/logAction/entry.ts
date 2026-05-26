@@ -14,6 +14,7 @@ Deno.serve(async (req) => {
     await base44.asServiceRole.entities.AuditLog.create({
       actor_email: user.email,
       actor_role: user.role,
+      actor_platform_id: user.platform_id || null,
       action,
       entity_type: entity_type || null,
       entity_id: entity_id || null,
