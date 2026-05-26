@@ -55,19 +55,21 @@ function generateReport(run, subScores, finalScore, determination) {
   const dangers = [];
   const stable = [];
 
-  if (subScores.attention_pressure > 70) dangers.push("Attention pressure exceeds safe thresholds — risk of cognitive overload.");
-  if (subScores.volatility > 65) dangers.push("High engagement volatility detected — instability in attention environment.");
-  if (subScores.feedback_loop_intensity > 70) dangers.push("Strong feedback loops amplifying attention load beyond sustainable levels.");
-  if (subScores.disengagement_rate > 60) dangers.push("Elevated disengagement/withdrawal signals — safeguard system under strain.");
-  if (subScores.recovery < 30) dangers.push("Low recovery capacity — system shows collapse patterns after overload events.");
+  if (subScores.attention_pressure > 50) dangers.push("Elevated attention pressure detected — increased risk of cognitive overload.");
+  if (subScores.volatility > 50) dangers.push("Significant engagement volatility detected — instability in attention environment.");
+  if (subScores.feedback_loop_intensity > 55) dangers.push("Strong feedback loops amplifying attention load beyond sustainable levels.");
+  if (subScores.disengagement_rate > 45) dangers.push("Elevated disengagement/withdrawal signals — safeguard system under stress.");
+  if (subScores.recovery < 50) dangers.push("Low recovery capacity — system shows difficulty recovering after overload events.");
 
-  if (subScores.recovery >= 60) stable.push("Recovery mechanisms are active and effective post-overload.");
-  if (subScores.stability_index >= 60) stable.push("Stability index within acceptable bounds — attention environment is regulated.");
-  if (subScores.attention_pressure <= 40) stable.push("Attention pressure is within low-risk range.");
-  if (subScores.volatility <= 35) stable.push("Engagement volatility is contained — low amplification risk.");
+  if (subScores.recovery >= 70) stable.push("Recovery mechanisms are active and effective post-overload.");
+  if (subScores.stability_index >= 70) stable.push("Stability index within acceptable bounds — attention environment is well-regulated.");
+  if (subScores.attention_pressure <= 30) stable.push("Attention pressure is within safe range.");
+  if (subScores.volatility <= 25) stable.push("Engagement volatility is minimal — low amplification risk.");
 
-  if (dangers.length === 0) dangers.push("No critical danger conditions identified in this observation window.");
-  if (stable.length === 0) stable.push("No significant stable conditions identified — environment requires further monitoring.");
+  // Only show default if truly no conditions found
+  if (dangers.length === 0 && stable.length === 0) {
+    dangers.push("Assessment incomplete — no clear danger or stable patterns identified yet.");
+  }
 
   return {
     target_identifier: run.target_identifier,
@@ -80,7 +82,7 @@ function generateReport(run, subScores, finalScore, determination) {
     attention_environment: `The observed attention environment for ${run.target_identifier} (${run.target_type}) shows ${
       subScores.stability_index > 60 ? "relative stability" : "notable volatility"
     } with a pressure index of ${subScores.attention_pressure.toFixed(1)}/100. Feedback loops are ${
-      subScores.feedback_loop_intensity > 60 ? "intensified" : "moderate"
+      subScores.feedback_loop_intensity > 50 ? "intensified" : "moderate"
     } and recovery patterns are ${subScores.recovery > 50 ? "adequate" : "insufficient"}.`,
     dangers,
     stable_conditions: stable,
