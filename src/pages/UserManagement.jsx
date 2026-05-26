@@ -513,7 +513,7 @@ export default function UserManagement() {
                   <div className="space-y-1.5">
                     <Label>Reason for Observation <span className="text-red-500">*</span></Label>
                     <textarea
-                      className={`w-full rounded-md border px-3 py-2 text-sm bg-white dark:bg-slate-900 dark:text-slate-100 resize-none focus:outline-none focus:ring-2 focus:ring-indigo-500 ${formErrors.reason_for_observation ? "border-red-400" : "border-slate-200 dark:border-slate-700"}`}
+                      className={`w-full rounded-md border px-3 py-2 text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 resize-none focus:outline-none focus:ring-2 focus:ring-indigo-500 ${formErrors.reason_for_observation ? "border-red-400" : "border-slate-200 dark:border-slate-700"}`}
                       rows={3}
                       placeholder="Describe the purpose of your observer access..."
                       value={editForm.reason_for_observation}
