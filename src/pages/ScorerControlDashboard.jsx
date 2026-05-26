@@ -207,7 +207,7 @@ export default function ScorerControlDashboard() {
                   <TabsTrigger value="analytics" className="data-[state=active]:bg-indigo-600 data-[state=active]:text-white text-slate-700 dark:text-slate-400 text-xs">
                     <BarChart2 className="w-3.5 h-3.5 mr-1" /> Analytics
                   </TabsTrigger>
-                  <TabsTrigger value="api" className="data-[state=active]:bg-indigo-600 data-[state=active]:text-white text-slate-700 dark:text-slate-400 text-xs" disabled={!selectedRun}>
+                  <TabsTrigger value="api" className="data-[state=active]:bg-indigo-600 data-[state=active]:text-white text-slate-700 dark:text-slate-400 text-xs">
                     ⚙️ API Runner
                   </TabsTrigger>
                 </TabsList>
