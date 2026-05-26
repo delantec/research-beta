@@ -33,7 +33,12 @@
       "type": "string",
       "enum": [
         "None",
-        "TikTok"
+        "TikTok",
+        "Instagram",
+        "YouTube",
+        "Reddit",
+        "X",
+        "Facebook"
       ],
       "default": "None",
       "description": "Platform with a native API integration available for this assessment"

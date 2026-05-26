@@ -4,10 +4,55 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
-  Play, RefreshCw, AlertCircle, CheckCircle2, ChevronDown, ChevronUp, Eye as EyeIcon, Download, FileText
+  Play, RefreshCw, AlertCircle, CheckCircle2, ChevronDown, ChevronUp, Eye as EyeIcon, Download, FileText, ChevronDown as SelectIcon
 } from "lucide-react";
 import FieldSelector from "@/components/tiktok/FieldSelector";
 import CASScoreDisplay from "@/components/tiktok/CASScoreDisplay";
+
+const API_PLATFORMS = [
+  {
+    id: "TikTok",
+    label: "TikTok",
+    emoji: "🎵",
+    available: true,
+    description: "TikTok Research API — live engagement & content metrics"
+  },
+  {
+    id: "Instagram",
+    label: "Instagram",
+    emoji: "📸",
+    available: false,
+    description: "Instagram Graph API — coming soon"
+  },
+  {
+    id: "YouTube",
+    label: "YouTube",
+    emoji: "▶️",
+    available: false,
+    description: "YouTube Data API v3 — coming soon"
+  },
+  {
+    id: "Reddit",
+    label: "Reddit",
+    emoji: "🤖",
+    available: false,
+    description: "Reddit API — coming soon"
+  },
+  {
+    id: "X",
+    label: "X (Twitter)",
+    emoji: "𝕏",
+    available: false,
+    description: "X API v2 — coming soon"
+  },
+  {
+    id: "Facebook",
+    label: "Facebook",
+    emoji: "📘",
+    available: false,
+    description: "Meta Graph API — coming soon"
+  },
+];
 
 export default function TikTokCASAssessment() {
   const [user, setUser] = useState(null);
@@ -20,6 +65,8 @@ export default function TikTokCASAssessment() {
     base44.auth.me().then(setUser).catch(console.error);
   }, []);
 
+  const [selectedPlatform, setSelectedPlatform] = useState(API_PLATFORMS[0]);
+  const [platformDropdownOpen, setPlatformDropdownOpen] = useState(false);
   const [selectedFields, setSelectedFields] = useState([
     "like_count", "comment_count", "share_count", "view_count",
     "total_session_duration", "items_served_per_minute",
@@ -40,12 +87,14 @@ export default function TikTokCASAssessment() {
   });
 
   const handleRunAssessment = async () => {
+    if (!selectedPlatform.available) return;
     setRunning(true);
     setError(null);
     setLastResult(null);
     try {
       const res = await base44.functions.invoke("runCAS_API_Assessment", {
-        selectedFields
+        selectedFields,
+        platform: selectedPlatform.id
       });
       setLastResult(res.data);
       setExpandedStep(3);
@@ -77,7 +126,7 @@ export default function TikTokCASAssessment() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `TikTok_CAS_Assessment_${Date.now()}.pdf`;
+      a.download = `${selectedPlatform.id}_CAS_Assessment_${Date.now()}.pdf`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
@@ -113,8 +162,8 @@ export default function TikTokCASAssessment() {
             </Link>
           ))}
           <div className="text-xs text-indigo-300 py-2 px-3 rounded bg-indigo-900/40 font-semibold border border-indigo-600/40 flex items-center gap-2 mt-2">
-            <span>🎬</span>
-            <span>TikTok CAS</span>
+            <span>🌐</span>
+            <span>CAS API</span>
           </div>
         </nav>
 
@@ -177,13 +226,56 @@ export default function TikTokCASAssessment() {
         </div>
 
         {/* Header + Controls */}
-        <div className="border-b border-slate-800 px-8 py-5 flex items-center justify-between bg-slate-900/50">
+        <div className="border-b border-slate-800 px-8 py-5 flex items-center justify-between bg-slate-900/50 gap-4 flex-wrap">
           <div>
             <div className="flex items-center gap-3 mb-1">
-              <div className="w-8 h-8 bg-white text-slate-950 rounded-lg flex items-center justify-center font-black text-xs">TK</div>
-              <h1 className="text-xl font-bold">TikTok Assessment</h1>
+              <div className="w-8 h-8 bg-indigo-600 text-white rounded-lg flex items-center justify-center font-black text-xs">API</div>
+              <h1 className="text-xl font-bold">CAS API Assessment</h1>
             </div>
-            <p className="text-sm text-slate-400 ml-11">Data-driven CAS scoring powered by live TikTok API inputs</p>
+            <p className="text-sm text-slate-400 ml-11">Data-driven CAS scoring powered by live platform API inputs</p>
+          </div>
+
+          {/* Platform Selector */}
+          <div className="relative">
+            <button
+              onClick={() => setPlatformDropdownOpen(!platformDropdownOpen)}
+              className="flex items-center gap-2 px-4 py-2 bg-slate-800 border border-slate-600 rounded-lg text-sm font-medium text-slate-100 hover:bg-slate-700 transition-colors min-w-[180px]"
+            >
+              <span className="text-base">{selectedPlatform.emoji}</span>
+              <span className="flex-1 text-left">{selectedPlatform.label}</span>
+              {selectedPlatform.available
+                ? <span className="text-xs text-emerald-400 font-semibold">LIVE</span>
+                : <span className="text-xs text-slate-500">SOON</span>}
+              <ChevronDown className="w-4 h-4 text-slate-400 flex-shrink-0" />
+            </button>
+            {platformDropdownOpen && (
+              <div className="absolute right-0 top-full mt-1 w-72 bg-slate-800 border border-slate-600 rounded-xl shadow-xl z-50 overflow-hidden">
+                {API_PLATFORMS.map((p) => (
+                  <button
+                    key={p.id}
+                    onClick={() => {
+                      setSelectedPlatform(p);
+                      setPlatformDropdownOpen(false);
+                      setLastResult(null);
+                      setError(null);
+                    }}
+                    className={`w-full flex items-start gap-3 px-4 py-3 text-left hover:bg-slate-700 transition-colors border-b border-slate-700 last:border-0 ${!p.available ? "opacity-50 cursor-not-allowed" : ""}`}
+                    disabled={false}
+                  >
+                    <span className="text-xl flex-shrink-0">{p.emoji}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold text-slate-100">{p.label}</span>
+                        {p.available
+                          ? <span className="text-xs bg-emerald-900/60 text-emerald-400 px-1.5 py-0.5 rounded font-semibold">LIVE</span>
+                          : <span className="text-xs bg-slate-700 text-slate-400 px-1.5 py-0.5 rounded">Coming Soon</span>}
+                      </div>
+                      <p className="text-xs text-slate-400 mt-0.5">{p.description}</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
             {lastResult && (
@@ -199,11 +291,12 @@ export default function TikTokCASAssessment() {
             )}
             <Button
               onClick={handleRunAssessment}
-              disabled={running || selectedFields.length === 0}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2"
+              disabled={running || selectedFields.length === 0 || !selectedPlatform.available}
+              className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2 disabled:opacity-50"
+              title={!selectedPlatform.available ? `${selectedPlatform.label} API integration coming soon` : undefined}
             >
               {running ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
-              {running ? "Running..." : "Run CAS Assessment"}
+              {running ? "Running..." : !selectedPlatform.available ? `${selectedPlatform.label} — Coming Soon` : "Run CAS Assessment"}
             </Button>
           </div>
         </div>
@@ -247,8 +340,8 @@ export default function TikTokCASAssessment() {
                 <p className="text-xs text-slate-400 font-semibold uppercase tracking-wide mb-4">Pipeline Architecture</p>
                 <div className="grid grid-cols-2 gap-3">
                   {[
-                    { num: 1, icon: "🔑", label: "API Key Retrieval", desc: "Reads TIKTOK_CLIENT_ID / KEY / SECRET" },
-                    { num: 2, icon: "☁️", label: "API Data Fetch", desc: "Authenticates and queries TikTok" },
+                    { num: 1, icon: "🔑", label: "API Key Retrieval", desc: `Reads ${selectedPlatform.id.toUpperCase()}_CLIENT credentials from secrets` },
+                    { num: 2, icon: "☁️", label: "API Data Fetch", desc: `Authenticates and queries ${selectedPlatform.label}` },
                     { num: 3, icon: "💾", label: "Raw Data Storage", desc: "Stores unmodified JSON" },
                     { num: 4, icon: "⚙️", label: "ASM Processing", desc: "Transforms to 6 ASM variables" },
                     { num: 5, icon: "📊", label: "CAS Scoring", desc: "Normalizes 0-10, equal 16.7% weighting" },
