@@ -101,8 +101,12 @@ export default function AlgorithmDetection() {
             assessment_id: a.id,
             organization_name: a.organization_name,
             system_product_name: a.system_product_name,
-            analyzed_at: report.analyzed_at,
-            synthetic_api_score: report.sia_scoring?.synthetic_api_score ?? report.asm_scoring?.synthetic_api_score ?? 0,
+            analyzed_at: report.analyzed_at ?? report.timestamp,
+            synthetic_api_score:
+              report.sia_scoring?.synthetic_api_score ??
+              report.asm_scoring?.synthetic_api_score ??
+              report.asm_analysis?.api ??
+              0,
             fairness_breakdown: report.fairness_breakdown,
           };
         } catch { return null; }
