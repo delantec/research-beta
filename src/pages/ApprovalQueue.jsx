@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -22,6 +22,13 @@ export default function ApprovalQueue() {
   const [returning, setReturning] = useState(null);
   const [compareIds, setCompareIds] = useState({ left: null, right: null });
   const [showCompare, setShowCompare] = useState(false);
+  const [currentUser, setCurrentUser] = React.useState(null);
+
+  React.useEffect(() => {
+    base44.auth.me().then(setCurrentUser).catch(() => {});
+  }, []);
+
+  const isAdmin = currentUser?.role === "admin";
 
   const toggleCompare = (assessmentId) => {
     setCompareIds((prev) => {
@@ -139,7 +146,8 @@ export default function ApprovalQueue() {
             <div>
               <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Approval Queue</h1>
               <p className="text-sm text-slate-500 dark:text-slate-400">
-                {totalPending} item{totalPending !== 1 ? "s" : ""} requiring Authority action
+                {totalPending} item{totalPending !== 1 ? "s" : ""} pending review
+                {!isAdmin && <span className="ml-2 text-xs text-amber-600 dark:text-amber-400 font-medium">· Admin approval required to act</span>}
               </p>
             </div>
           </div>
@@ -290,16 +298,18 @@ export default function ApprovalQueue() {
                                 <Columns2 className="w-3.5 h-3.5" />
                                 {compareIds.left === a.id || compareIds.right === a.id ? "Selected" : "Compare"}
                               </Button>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="border-indigo-300 text-indigo-700 hover:bg-indigo-50 dark:border-indigo-600 dark:text-indigo-300 dark:hover:bg-indigo-900/30 gap-1"
-                                onClick={() => setExpandedReturn(isExpanded ? null : a.id)}
-                              >
-                                <RotateCcw className="w-3.5 h-3.5" />
-                                Return
-                                {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-                              </Button>
+                              {isAdmin && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="border-indigo-300 text-indigo-700 hover:bg-indigo-50 dark:border-indigo-600 dark:text-indigo-300 dark:hover:bg-indigo-900/30 gap-1"
+                                  onClick={() => setExpandedReturn(isExpanded ? null : a.id)}
+                                >
+                                  <RotateCcw className="w-3.5 h-3.5" />
+                                  Return
+                                  {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                                </Button>
+                              )}
                               <Link to={`/assessment/${a.id}`}>
                                 <Button size="sm" className="bg-amber-600 hover:bg-amber-700 text-white gap-1">
                                   Review <ArrowRight className="w-3.5 h-3.5" />
@@ -403,15 +413,21 @@ export default function ApprovalQueue() {
                               View <ArrowRight className="w-3.5 h-3.5" />
                             </Button>
                           </Link>
-                          <Button
-                            size="sm"
-                            className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1"
-                            disabled={approvingResearch === a.id}
-                            onClick={() => handleApproveResearch(a)}
-                          >
-                            {approvingResearch === a.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
-                            Approve
-                          </Button>
+                          {isAdmin ? (
+                            <Button
+                              size="sm"
+                              className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1"
+                              disabled={approvingResearch === a.id}
+                              onClick={() => handleApproveResearch(a)}
+                            >
+                              {approvingResearch === a.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+                              Approve
+                            </Button>
+                          ) : (
+                            <span className="text-xs text-slate-400 dark:text-slate-500 italic flex items-center gap-1 px-2">
+                              <Lock className="w-3 h-3" /> Admin only
+                            </span>
+                          )}
                         </div>
                       </div>
                     </CardContent>
