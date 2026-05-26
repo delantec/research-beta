@@ -12,10 +12,10 @@ import {
 } from "lucide-react";
 import {
   RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
-  ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis, Legend, Cell,
+  ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis, Legend,
 } from "recharts";
 import { useToast } from "@/components/ui/use-toast";
-import { getEligibleTier, getBlockedTiers } from "@/lib/casRules";
+import { getEligibleTier } from "@/lib/casRules";
 
 function parseSafe(str) {
   if (!str) return null;
