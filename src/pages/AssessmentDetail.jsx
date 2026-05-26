@@ -49,6 +49,12 @@ export default function AssessmentDetail() {
     enabled: !!id,
   });
 
+  useEffect(() => {
+    if (assessment && !assessment.sequential_id) {
+      base44.functions.invoke('assignSequentialId', { assessment_id: id }).then(() => refetchAssessment()).catch(console.error);
+    }
+  }, [assessment?.id]);
+
   const { data: evidenceList = [], refetch: refetchEvidence } = useQuery({
     queryKey: ["evidence", id],
     queryFn: () => base44.entities.Evidence.filter({ assessment_id: id }, "-uploaded_at"),
@@ -192,7 +198,7 @@ export default function AssessmentDetail() {
               </CardHeader>
               <CardContent className="pt-5">
                 <dl className="space-y-4">
-                  <InfoRow label="Assessment ID" value={id} />
+                  <InfoRow label="Assessment ID" value={assessment.sequential_id || "Generating..."} />
                   <InfoRow label="Organization" value={assessment.organization_name} />
                   <InfoRow label="System / Product" value={assessment.system_product_name} />
                   <InfoRow label="System Type" value={assessment.system_type} />

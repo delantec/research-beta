@@ -2,6 +2,10 @@
   "name": "Assessment",
   "type": "object",
   "properties": {
+    "sequential_id": {
+      "type": "number",
+      "description": "Sequential assessment ID (1, 2, 3, etc.)"
+    },
     "organization_name": {
       "type": "string",
       "description": "Name of the organization being assessed"
