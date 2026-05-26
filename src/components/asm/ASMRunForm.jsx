@@ -11,6 +11,20 @@ export default function ASMRunForm({ formData, onChange, disabled }) {
 
   return (
     <div className="space-y-4">
+      {/* Assessment Link (optional) */}
+      <div>
+        <Label className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5 block">
+          Link Assessment (optional — to auto-load signals)
+        </Label>
+        <Input
+          value={formData.assessment_id || ""}
+          onChange={(e) => set("assessment_id", e.target.value)}
+          placeholder="Assessment ID (auto-loads signals on START)"
+          disabled={disabled}
+          className="bg-slate-800/60 border-slate-600 text-slate-200 placeholder:text-slate-500"
+        />
+      </div>
+
       {/* Run ID */}
       <div>
         <Label className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5 block">

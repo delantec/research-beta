@@ -74,7 +74,30 @@ export default function ScorerControlDashboard() {
 
   const handleStart = async () => {
     const action = selectedRun?.status === "PAUSED" ? "resume" : "start";
-    const run = await invoke(action);
+    
+    // If starting (not resuming), try to fetch signals from a linked assessment
+    let signals = {};
+    if (action === "start" && formData.assessment_id) {
+      try {
+        const socialInputs = await base44.entities.SocialPressureInput.filter({
+          assessment_id: formData.assessment_id,
+        });
+        if (socialInputs.length > 0) {
+          const input = socialInputs[0];
+          signals = {
+            content_frequency: input.content_frequency || 50,
+            algorithmic_amplification: input.algorithmic_amplification || 5,
+            emotional_salience: input.emotional_salience || 5,
+            engagement_velocity: input.engagement_velocity || 5,
+            feedback_intensity: input.feedback_intensity || 4,
+          };
+        }
+      } catch (err) {
+        console.warn("Could not fetch signals:", err.message);
+      }
+    }
+    
+    const run = await invoke(action, { signals: Object.keys(signals).length > 0 ? signals : undefined });
     if (run) toast({ title: "Run Started", description: `Observation ACTIVE for ${run.target_identifier}.` });
   };
 
