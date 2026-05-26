@@ -498,12 +498,6 @@ export default function WebsiteScanPanel() {
             <CardHeader className="border-b border-slate-100 dark:border-slate-700">
               <div className="flex items-center justify-between flex-wrap gap-3">
                 <CardTitle className="text-slate-800 dark:text-slate-100">Detection Report</CardTitle>
-                <button
-                  onClick={handleClearReport}
-                  className="text-xs text-slate-400 hover:text-red-500 dark:hover:text-red-400 transition-colors"
-                >
-                  Clear report
-                </button>
                 <div className="flex items-center gap-3">
                   <span className={`px-3 py-1 rounded-full text-sm font-bold ${RISK_COLORS[report.risk_tier]}`}>
                     {report.risk_tier?.toUpperCase()} RISK
@@ -677,11 +671,19 @@ export default function WebsiteScanPanel() {
           )}
 
           {saved && (
-            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
-                Report saved — will be included in all exports for this assessment.
-              </p>
+            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+                  Report saved — will be included in all exports for this assessment.
+                </p>
+              </div>
+              <button
+                onClick={handleClearReport}
+                className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:text-red-600 dark:hover:text-red-400 transition-colors"
+              >
+                Clear
+              </button>
             </div>
           )}
         </div>
