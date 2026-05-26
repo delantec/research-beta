@@ -192,6 +192,7 @@ export default function AssessmentDetail() {
               </CardHeader>
               <CardContent className="pt-5">
                 <dl className="space-y-4">
+                  <InfoRow label="Assessment ID" value={id} />
                   <InfoRow label="Organization" value={assessment.organization_name} />
                   <InfoRow label="System / Product" value={assessment.system_product_name} />
                   <InfoRow label="System Type" value={assessment.system_type} />
