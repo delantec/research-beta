@@ -145,7 +145,9 @@ export default function TikTokCASAssessment() {
             { icon: "🔍", label: "Algorithm Detection", url: "/algorithm-detection" },
             { icon: "📊", label: "SIA Dashboard", url: "/sia-dashboard" },
             { icon: "✅", label: "Approval Queue", url: "/approval-queue" },
-            { icon: "🔄", label: "My Assessor Queue", url: "/assessor-queue" }
+            { icon: "🔄", label: "My Assessor Queue", url: "/assessor-queue" },
+            { icon: "🇪🇺", label: "DSA Risk Module", url: "/dsa-risk" },
+            { icon: "⚖️", label: "Comparison Dashboard", url: "/comparison" },
           ].map((item) => (
             <Link key={item.url} to={item.url} className="text-xs text-slate-400 py-2 px-3 rounded hover:bg-slate-800/50 transition-colors flex items-center gap-2">
               <span>{item.icon}</span>
