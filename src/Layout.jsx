@@ -22,6 +22,7 @@ const navItems = [
   { icon: "🔄", label: "My Assessor Queue", url: "/assessor-queue" },
   { icon: "🎬", label: "TikTok CAS", url: "/tiktok-cas" },
   { icon: "🇪🇺", label: "DSA Risk Module", url: "/dsa-risk" },
+  { icon: "⚖️", label: "Comparison Dashboard", url: "/comparison" },
 ];
 
 export default function Layout({ children, currentPageName }) {
