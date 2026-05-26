@@ -90,13 +90,55 @@ export default function AlgorithmDetection() {
   });
 
   const fairnessData = useMemo(() => {
+    const computeFairnessFromSIA = (siaResults) => {
+      const groups = [
+        { id: "children", label: "Children (≤12)", flagIds: ["AIO-A2"] },
+        { id: "adolescents", label: "Adolescents (13–17)", flagIds: ["AIO-A1", "AIO-A2"] },
+        { id: "young_adults", label: "Young Adults (18–29)", flagIds: ["AIO-Y1"] },
+        { id: "older_adults", label: "Older Adults (65+)", flagIds: ["AIO-O1", "AIO-O2"] },
+        { id: "low_digital_literacy", label: "Low Digital Literacy Users", flagIds: ["DD-2A", "DD-2B", "DD-2C"] },
+        { id: "low_connectivity", label: "Low-Connectivity Users", flagIds: ["DD-1A", "DD-1B", "DD-1C"] },
+        { id: "racialized_communities", label: "Racialized Communities", flagIds: ["RSIO-R1", "RSIO-R2", "RSIO-R3", "RSIO-R4"] },
+      ];
+      return groups.map((group) => {
+        const groupScores = group.flagIds.map(id => siaResults.scores?.[id] ?? 0);
+        const avgScore = groupScores.length > 0 ? Math.round(groupScores.reduce((a, b) => a + b, 0) / groupScores.length) : 0;
+        const confirmedCount = group.flagIds.filter(id => siaResults.confirmed?.[id]).length;
+        const severity = confirmedCount >= 2 ? "high" : confirmedCount === 1 ? "moderate" : "low";
+        return {
+          group_id: group.id,
+          group_label: group.label,
+          avg_sia_score: avgScore,
+          confirmed_flags: confirmedCount,
+          total_flags: group.flagIds.length,
+          severity,
+          flag_details: group.flagIds.map(id => ({
+            flag_id: id,
+            score: siaResults.scores?.[id] ?? 0,
+            confirmed: siaResults.confirmed?.[id] ?? false,
+            severity: siaResults.severity?.[id] ?? "low",
+          })),
+        };
+      });
+    };
+
     return scannedAssessments
       .filter(a => a.algorithm_detection_report)
       .map(a => {
         try {
           const raw = a.algorithm_detection_report;
           const report = typeof raw === "object" ? raw : JSON.parse(raw);
-          if (!report?.fairness_breakdown?.length) return null;
+          
+          // Use existing fairness_breakdown if available (website scans)
+          let fairnessBreakdown = report.fairness_breakdown;
+          
+          // For TikTok API scans, compute fairness from SIA results if fairness_breakdown is empty
+          if ((!fairnessBreakdown || fairnessBreakdown.length === 0) && report.sia_results?.scores) {
+            fairnessBreakdown = computeFairnessFromSIA(report.sia_results);
+          }
+          
+          if (!fairnessBreakdown?.length) return null;
+          
           return {
             assessment_id: a.id,
             organization_name: a.organization_name,
@@ -106,8 +148,9 @@ export default function AlgorithmDetection() {
               report.sia_scoring?.synthetic_api_score ??
               report.asm_scoring?.synthetic_api_score ??
               report.asm_analysis?.api ??
+              report._tiktok_raw?.asm_analysis?.api ??
               0,
-            fairness_breakdown: report.fairness_breakdown,
+            fairness_breakdown: fairnessBreakdown,
             website_url: report.website_url ?? null,
           };
         } catch { return null; }
