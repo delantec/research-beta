@@ -6,40 +6,73 @@
       "type": "string",
       "enum": [
         "admin",
-        "assessor",
         "authority",
-        "observer",
-        "scorer",
-        "participant",
+        "assessor",
         "researcher",
-        "trainee"
+        "observer",
+        "cas_admin",
+        "scorer"
       ],
-      "default": "assessor",
-      "description": "User role in the CAS platform"
+      "default": "observer",
+      "description": "Primary platform role"
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "All assigned roles"
     },
     "status": {
       "type": "string",
       "enum": [
         "active",
         "suspended",
-        "pending"
+        "revoked"
       ],
-      "default": "active",
-      "description": "Account status"
-    },
-    "cassie_visible": {
-      "type": "boolean",
-      "default": true,
-      "description": "Whether the user wants to see the CASSIE chat assistant"
+      "default": "active"
     },
     "platform_id": {
       "type": "string",
-      "description": "Assigned platform ID (e.g. A-1, CA-2, R-3)"
+      "description": "Role-based platform identifier (e.g. A-1, CA-2)"
     },
-    "login_at": {
+    "first_name": {
+      "type": "string"
+    },
+    "last_name": {
+      "type": "string"
+    },
+    "contact_email": {
       "type": "string",
-      "description": "ISO timestamp of the user's most recent login"
+      "description": "Contact email \u2014 preferably .edu for affiliated users"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Phone number"
+    },
+    "affiliation": {
+      "type": "string",
+      "description": "Organization, school, or employer affiliation"
+    },
+    "researcher_institution": {
+      "type": "string",
+      "description": "School or institution name (researchers only)"
+    },
+    "researcher_school_email": {
+      "type": "string",
+      "description": "School email (researchers only)"
+    },
+    "researcher_field": {
+      "type": "string",
+      "description": "Major or field of study (researchers only)"
+    },
+    "reason_for_access": {
+      "type": "string",
+      "description": "Researcher's stated reason for platform access (researchers only)"
+    },
+    "reason_for_observation": {
+      "type": "string",
+      "description": "Stated reason for observer access (observers only)"
     }
-  },
-  "required": []
+  }
 }

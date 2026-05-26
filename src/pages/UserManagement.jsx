@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { UserX, UserCheck, Users, Loader2, Pencil, UserPlus, Lock } from "lucide-react";
+import { UserX, UserCheck, Users, Loader2, Pencil, UserPlus, Lock, AlertCircle } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import RoleBadge from "../components/cas/RoleBadge";
 import { canManageUsers, ROLE_LABELS, getUserRoles } from "@/lib/roles";
@@ -60,8 +60,35 @@ export default function UserManagement() {
     }
   };
 
+  const [formErrors, setFormErrors] = useState({});
+
+  const validateEditForm = (form) => {
+    const errors = {};
+    if (!form.first_name?.trim()) errors.first_name = "Required";
+    if (!form.last_name?.trim()) errors.last_name = "Required";
+    if (!form.phone?.trim()) errors.phone = "Required";
+    if (!form.affiliation?.trim()) errors.affiliation = "Required";
+    // Email: basic format check
+    const emailVal = form.contact_email?.trim() || "";
+    if (emailVal && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+      errors.contact_email = "Invalid email format";
+    }
+    const isResearcher = (form.roles || []).includes("researcher");
+    const isObserverRole = (form.roles || []).includes("observer");
+    if (isResearcher) {
+      if (!form.researcher_institution?.trim()) errors.researcher_institution = "Required for researchers";
+      if (!form.researcher_field?.trim()) errors.researcher_field = "Required for researchers";
+      if (!form.reason_for_access?.trim()) errors.reason_for_access = "Required for researchers";
+    }
+    if (isObserverRole && !form.reason_for_observation?.trim()) {
+      errors.reason_for_observation = "Required for observers";
+    }
+    return errors;
+  };
+
   const openEdit = (u) => {
     setEditTarget(u);
+    setFormErrors({});
     const storedFirst = u.first_name || "";
     const storedLast = u.last_name || "";
     const fallbackParts = (u.full_name || "").split(" ");
@@ -72,13 +99,24 @@ export default function UserManagement() {
       status: u.status || "active",
       first_name: storedFirst || fallbackParts[0] || "",
       last_name: storedLast || fallbackParts.slice(1).join(" ") || "",
+      contact_email: u.contact_email || "",
+      phone: u.phone || "",
+      affiliation: u.affiliation || "",
       researcher_institution: u.researcher_institution || "",
       researcher_school_email: u.researcher_school_email || "",
       researcher_field: u.researcher_field || "",
+      reason_for_access: u.reason_for_access || "",
+      reason_for_observation: u.reason_for_observation || "",
     });
   };
 
   const handleEditSave = async () => {
+    const errors = validateEditForm(editForm);
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
+      return;
+    }
+    setFormErrors({});
     setUpdatingId(editTarget.id);
     try {
       const isSelf = editTarget.id === currentUser?.id;
@@ -104,6 +142,8 @@ export default function UserManagement() {
         }
       }
 
+      const isResearcher = (editForm.roles || []).includes("researcher");
+      const isObserverRole = (editForm.roles || []).includes("observer");
       const updates = {
         role: primaryRole,
         roles: editForm.roles || [primaryRole],
@@ -111,9 +151,14 @@ export default function UserManagement() {
         last_name: capitalizeName(rawLast),
         full_name: composedFullName,
         platform_id,
-        researcher_institution: editForm.researcher_institution?.trim() || "",
-        researcher_school_email: editForm.researcher_school_email?.trim() || "",
-        researcher_field: editForm.researcher_field?.trim() || "",
+        contact_email: editForm.contact_email?.trim() || "",
+        phone: editForm.phone?.trim() || "",
+        affiliation: editForm.affiliation?.trim() || "",
+        researcher_institution: isResearcher ? editForm.researcher_institution?.trim() || "" : "",
+        researcher_school_email: isResearcher ? editForm.researcher_school_email?.trim() || "" : "",
+        researcher_field: isResearcher ? editForm.researcher_field?.trim() || "" : "",
+        reason_for_access: isResearcher ? editForm.reason_for_access?.trim() || "" : "",
+        reason_for_observation: isObserverRole ? editForm.reason_for_observation?.trim() || "" : "",
       };
       if (!isSelf) updates.status = editForm.status;
 
@@ -317,34 +362,81 @@ export default function UserManagement() {
       </Dialog>
 
       {/* Edit User Modal */}
-      <Dialog open={!!editTarget} onOpenChange={() => setEditTarget(null)}>
-        <DialogContent className="sm:max-w-md">
+      <Dialog open={!!editTarget} onOpenChange={() => { setEditTarget(null); setFormErrors({}); }}>
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Edit User</DialogTitle>
+            <DialogTitle>Edit User — {editTarget?.email}</DialogTitle>
           </DialogHeader>
           {editTarget && (
-            <div className="space-y-4 py-2">
-              <div>
-                <p className="text-sm text-slate-500">{editTarget.email}</p>
-              </div>
+            <div className="space-y-5 py-2">
+
+              {/* ── Name ── */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label>First Name</Label>
+                  <Label>First Name <span className="text-red-500">*</span></Label>
                   <Input
                     value={editForm.first_name}
                     onChange={(e) => setEditForm((f) => ({ ...f, first_name: e.target.value }))}
                     placeholder="First name"
+                    className={formErrors.first_name ? "border-red-400" : ""}
                   />
+                  {formErrors.first_name && <p className="text-xs text-red-500 flex items-center gap-1"><AlertCircle className="w-3 h-3" />{formErrors.first_name}</p>}
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Last Name</Label>
+                  <Label>Last Name <span className="text-red-500">*</span></Label>
                   <Input
                     value={editForm.last_name}
                     onChange={(e) => setEditForm((f) => ({ ...f, last_name: e.target.value }))}
                     placeholder="Last name"
+                    className={formErrors.last_name ? "border-red-400" : ""}
                   />
+                  {formErrors.last_name && <p className="text-xs text-red-500 flex items-center gap-1"><AlertCircle className="w-3 h-3" />{formErrors.last_name}</p>}
                 </div>
               </div>
+
+              {/* ── Contact Email ── */}
+              <div className="space-y-1.5">
+                <Label>Contact Email</Label>
+                <p className="text-xs text-slate-500 dark:text-slate-400">If affiliated with a school or university, please use your <strong>.edu</strong> address.</p>
+                <Input
+                  type="email"
+                  value={editForm.contact_email}
+                  onChange={(e) => setEditForm((f) => ({ ...f, contact_email: e.target.value }))}
+                  placeholder="you@university.edu or you@example.com"
+                  className={formErrors.contact_email ? "border-red-400" : ""}
+                />
+                {editForm.contact_email && !editForm.contact_email.toLowerCase().endsWith(".edu") && (
+                  <p className="text-xs text-amber-600 flex items-center gap-1"><AlertCircle className="w-3 h-3" />Non-.edu email — please use your institutional address if applicable.</p>
+                )}
+                {formErrors.contact_email && <p className="text-xs text-red-500 flex items-center gap-1"><AlertCircle className="w-3 h-3" />{formErrors.contact_email}</p>}
+              </div>
+
+              {/* ── Phone ── */}
+              <div className="space-y-1.5">
+                <Label>Phone Number <span className="text-red-500">*</span></Label>
+                <Input
+                  type="tel"
+                  value={editForm.phone}
+                  onChange={(e) => setEditForm((f) => ({ ...f, phone: e.target.value }))}
+                  placeholder="+1 (555) 000-0000"
+                  className={formErrors.phone ? "border-red-400" : ""}
+                />
+                {formErrors.phone && <p className="text-xs text-red-500 flex items-center gap-1"><AlertCircle className="w-3 h-3" />{formErrors.phone}</p>}
+              </div>
+
+              {/* ── Affiliation ── */}
+              <div className="space-y-1.5">
+                <Label>Affiliation <span className="text-red-500">*</span></Label>
+                <Input
+                  value={editForm.affiliation}
+                  onChange={(e) => setEditForm((f) => ({ ...f, affiliation: e.target.value }))}
+                  placeholder="e.g. University of Florida, Acme Corp, Independent"
+                  className={formErrors.affiliation ? "border-red-400" : ""}
+                />
+                {formErrors.affiliation && <p className="text-xs text-red-500 flex items-center gap-1"><AlertCircle className="w-3 h-3" />{formErrors.affiliation}</p>}
+              </div>
+
+              {/* ── Roles ── */}
               <div className="space-y-1.5">
                 <Label>Roles (select all that apply)</Label>
                 <div className="grid grid-cols-2 gap-2 pt-1">
@@ -367,17 +459,19 @@ export default function UserManagement() {
                 </div>
               </div>
 
-              {/* Researcher fields — shown when researcher role is selected */}
+              {/* ── Researcher Fields ── */}
               {(editForm.roles || []).includes("researcher") && (
-                <div className="space-y-3 border-t border-slate-200 dark:border-slate-700 pt-3">
+                <div className="space-y-3 border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/10 rounded-lg p-4">
                   <p className="text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wide">Researcher Information</p>
                   <div className="space-y-1.5">
-                    <Label>Institution / School</Label>
+                    <Label>School / Institution <span className="text-red-500">*</span></Label>
                     <Input
                       placeholder="e.g. University of Florida"
                       value={editForm.researcher_institution}
                       onChange={(e) => setEditForm((f) => ({ ...f, researcher_institution: e.target.value }))}
+                      className={formErrors.researcher_institution ? "border-red-400" : ""}
                     />
+                    {formErrors.researcher_institution && <p className="text-xs text-red-500 flex items-center gap-1"><AlertCircle className="w-3 h-3" />{formErrors.researcher_institution}</p>}
                   </div>
                   <div className="space-y-1.5">
                     <Label>School Email</Label>
@@ -389,16 +483,48 @@ export default function UserManagement() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>Field of Research</Label>
+                    <Label>Major / Field of Study <span className="text-red-500">*</span></Label>
                     <Input
                       placeholder="e.g. Human-Computer Interaction"
                       value={editForm.researcher_field}
                       onChange={(e) => setEditForm((f) => ({ ...f, researcher_field: e.target.value }))}
+                      className={formErrors.researcher_field ? "border-red-400" : ""}
                     />
+                    {formErrors.researcher_field && <p className="text-xs text-red-500 flex items-center gap-1"><AlertCircle className="w-3 h-3" />{formErrors.researcher_field}</p>}
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Reason for Access <span className="text-red-500">*</span></Label>
+                    <textarea
+                      className={`w-full rounded-md border px-3 py-2 text-sm bg-white dark:bg-slate-900 dark:text-slate-100 resize-none focus:outline-none focus:ring-2 focus:ring-indigo-500 ${formErrors.reason_for_access ? "border-red-400" : "border-slate-200 dark:border-slate-700"}`}
+                      rows={3}
+                      placeholder="Describe why you need access to this platform and how you intend to use it for research..."
+                      value={editForm.reason_for_access}
+                      onChange={(e) => setEditForm((f) => ({ ...f, reason_for_access: e.target.value }))}
+                    />
+                    {formErrors.reason_for_access && <p className="text-xs text-red-500 flex items-center gap-1"><AlertCircle className="w-3 h-3" />{formErrors.reason_for_access}</p>}
                   </div>
                 </div>
               )}
 
+              {/* ── Observer Reason ── */}
+              {(editForm.roles || []).includes("observer") && (
+                <div className="space-y-3 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40 rounded-lg p-4">
+                  <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide">Observer Information</p>
+                  <div className="space-y-1.5">
+                    <Label>Reason for Observation <span className="text-red-500">*</span></Label>
+                    <textarea
+                      className={`w-full rounded-md border px-3 py-2 text-sm bg-white dark:bg-slate-900 dark:text-slate-100 resize-none focus:outline-none focus:ring-2 focus:ring-indigo-500 ${formErrors.reason_for_observation ? "border-red-400" : "border-slate-200 dark:border-slate-700"}`}
+                      rows={3}
+                      placeholder="Describe the purpose of your observer access..."
+                      value={editForm.reason_for_observation}
+                      onChange={(e) => setEditForm((f) => ({ ...f, reason_for_observation: e.target.value }))}
+                    />
+                    {formErrors.reason_for_observation && <p className="text-xs text-red-500 flex items-center gap-1"><AlertCircle className="w-3 h-3" />{formErrors.reason_for_observation}</p>}
+                  </div>
+                </div>
+              )}
+
+              {/* ── Status ── */}
               {editTarget.id !== currentUser?.id && (
                 <div className="space-y-1.5">
                   <Label>Status</Label>
@@ -417,7 +543,7 @@ export default function UserManagement() {
             </div>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditTarget(null)}>Cancel</Button>
+            <Button variant="outline" onClick={() => { setEditTarget(null); setFormErrors({}); }}>Cancel</Button>
             <Button onClick={handleEditSave} disabled={updatingId === editTarget?.id}>
               {updatingId === editTarget?.id ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
               Save Changes
