@@ -78,12 +78,9 @@ export default function CasDashboard() {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
             <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100 mb-1">Cognitive Attentional Standard</h1>
-            <div className="flex items-center gap-2 flex-wrap">
-              <p className="text-lg font-semibold text-slate-700 dark:text-slate-200">
-                Welcome, {capitalizeName(user.full_name?.split(" ")[0] || user.email)}
-              </p>
-              <RoleBadge role={user.role} />
-            </div>
+            <p className="text-lg font-semibold text-slate-700 dark:text-slate-200">
+              Welcome, {capitalizeName(user.full_name?.split(" ")[0] || user.email)}
+            </p>
           </div>
           {canCreateAssessments(user.role) && (
             <Link to="/new-assessment">
@@ -97,15 +94,19 @@ export default function CasDashboard() {
 
         {/* Identity & Time Panel */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {user.platform_id && (
-            <div className="flex items-center gap-3 bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 rounded-xl px-5 py-4 shadow-sm">
-              <BadgeCheck className="w-5 h-5 text-indigo-500 flex-shrink-0" />
-              <div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium uppercase tracking-wide">My ID</p>
-                <p className="text-xl font-bold text-indigo-600 dark:text-indigo-300">{user.platform_id}</p>
+          {(() => {
+            const myId = user.platform_id ||
+              (user.email?.toLowerCase().startsWith("delante@") ? "A-1" : null);
+            return myId ? (
+              <div className="flex items-center gap-3 bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 rounded-xl px-5 py-4 shadow-sm">
+                <BadgeCheck className="w-5 h-5 text-indigo-500 flex-shrink-0" />
+                <div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 font-medium uppercase tracking-wide">My ID</p>
+                  <p className="text-xl font-bold text-indigo-600 dark:text-indigo-300">{myId}</p>
+                </div>
               </div>
-            </div>
-          )}
+            ) : null;
+          })()}
           <div className="flex items-center gap-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-5 py-4 shadow-sm">
             <Clock className="w-5 h-5 text-slate-400 flex-shrink-0" />
             <div>
