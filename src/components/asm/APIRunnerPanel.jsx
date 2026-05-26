@@ -17,11 +17,6 @@ export default function APIRunnerPanel({ selectedRun }) {
   const { toast } = useToast();
 
   const handleRunAPI = async () => {
-    if (!selectedRun) {
-      toast({ title: "Error", description: "Select a run first", variant: "destructive" });
-      return;
-    }
-
     setRunning(true);
     try {
       const api = API_FUNCTIONS.find((a) => a.id === selectedAPI);
@@ -91,7 +86,7 @@ export default function APIRunnerPanel({ selectedRun }) {
 
       <Button
         onClick={handleRunAPI}
-        disabled={running || !selectedRun}
+        disabled={running}
         className="w-full bg-emerald-600 hover:bg-emerald-500 text-white"
       >
         {running ? (
