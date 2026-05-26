@@ -9,6 +9,26 @@ export default function ResearchExportBlock({ assessment, user, exporting, onExp
   const [submitting, setSubmitting] = useState(false);
   const { toast } = useToast();
   const isResearch = assessment.assessment_type === "Research";
+  const isAdmin = user?.role === "admin";
+
+  // ── Admin bypasses all approval requirements for research ────────────────────
+  if (isResearch && isAdmin) {
+    return (
+      <div className="space-y-4">
+        <div className="p-4 rounded-lg bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800 flex items-start gap-3">
+          <ShieldCheck className="w-5 h-5 text-indigo-600 dark:text-indigo-400 flex-shrink-0 mt-0.5" />
+          <div>
+            <p className="text-indigo-900 dark:text-indigo-200 text-sm font-semibold">Admin Export — No Approval Required</p>
+            <p className="text-indigo-800 dark:text-indigo-300 text-xs mt-0.5">As an admin, you can export this research assessment directly.</p>
+          </div>
+        </div>
+        <Button onClick={onExport} disabled={exporting} className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700">
+          <Download className="w-4 h-4" />
+          {exporting ? "Exporting..." : "Export Research Report (PDF)"}
+        </Button>
+      </div>
+    );
+  }
 
   // ── Non-research: standard export flow ──────────────────────────────────────
   if (!isResearch) {
