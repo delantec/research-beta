@@ -176,7 +176,7 @@ Deno.serve(async (req) => {
     }
 
     if (action === "terminate") {
-      const signals = run.collected_signals ? JSON.parse(run.collected_signals) : {};
+      const signals = incomingSignals || (run.collected_signals ? JSON.parse(run.collected_signals) : {});
       const sensitivity = {};
       if (run.sensitivity_parameters) {
         run.sensitivity_parameters.split(",").forEach((p) => {
