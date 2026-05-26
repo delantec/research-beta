@@ -16,6 +16,8 @@ import {
 } from "recharts";
 import { useToast } from "@/components/ui/use-toast";
 import { getEligibleTier } from "@/lib/casRules";
+import jsPDF from "jspdf";
+import html2canvas from "html2canvas";
 import ComparisonContextPanel from "@/components/comparison/ComparisonContextPanel";
 
 function parseSafe(str) {
@@ -277,45 +279,51 @@ Write a DETAILED, THOROUGH comparison report with these exact sections:
         },
       });
 
-      // Build HTML for download
+      // Build HTML for PDF
       const html = `<!DOCTYPE html>
 <html>
 <head><meta charset="utf-8"><title>CAS Comparison Report</title>
 <style>
-  body { font-family: Arial, sans-serif; max-width: 900px; margin: 40px auto; padding: 0 20px; color: #1e293b; }
-  h1 { color: #4f46e5; border-bottom: 2px solid #e2e8f0; padding-bottom: 12px; }
-  h2 { color: #334155; margin-top: 28px; }
-  .meta { color: #64748b; font-size: 13px; margin-bottom: 24px; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 20px 0; }
-  .card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; }
-  .card h3 { margin: 0 0 8px; font-size: 14px; color: #64748b; }
-  .score { font-size: 28px; font-weight: bold; color: #4f46e5; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: Arial, sans-serif; color: #1e293b; line-height: 1.6; }
+  .page { page-break-after: always; padding: 40px; }
+  h1 { color: #4f46e5; border-bottom: 2px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 8px; font-size: 24px; }
+  h2 { color: #334155; margin-top: 24px; margin-bottom: 12px; font-size: 16px; font-weight: bold; }
+  h3 { color: #64748b; margin-top: 12px; margin-bottom: 8px; font-size: 13px; }
+  p { margin-bottom: 12px; font-size: 12px; }
+  .meta { color: #64748b; font-size: 11px; margin-bottom: 20px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+  .card { border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px; background: #f8fafc; }
+  .card h3 { margin: 0 0 6px; font-size: 11px; color: #64748b; }
+  .score { font-size: 24px; font-weight: bold; color: #4f46e5; margin: 8px 0; }
   .label-a { border-top: 3px solid #6366f1; }
   .label-b { border-top: 3px solid #a855f7; }
-  ul { padding-left: 20px; }
-  li { margin: 6px 0; }
-  .disclaimer { background: #fef3c7; border: 1px solid #fbbf24; border-radius: 8px; padding: 12px; font-size: 12px; margin-top: 32px; color: #92400e; }
-  .score-table { width: 100%; border-collapse: collapse; margin: 16px 0; }
-  .score-table th, .score-table td { padding: 10px 14px; border: 1px solid #e2e8f0; text-align: center; }
+  ul { padding-left: 18px; margin-bottom: 12px; }
+  li { margin: 4px 0; font-size: 12px; }
+  .disclaimer { background: #fef3c7; border: 1px solid #fbbf24; border-radius: 4px; padding: 10px; font-size: 11px; margin-top: 24px; color: #92400e; }
+  .score-table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 11px; }
+  .score-table th, .score-table td { padding: 8px 10px; border: 1px solid #e2e8f0; text-align: center; }
   .score-table th { background: #f8fafc; font-weight: 600; }
+  small { font-size: 10px; color: #64748b; display: block; }
 </style></head>
 <body>
+<div class="page">
 <h1>${summary.title || "CAS Assessment Comparison Report"}</h1>
 <p class="meta">Generated: ${new Date().toLocaleString()} · Cognitive Attentional Standard (CAS) Platform</p>
 
 <div class="grid">
   <div class="card label-a">
     <h3>Assessment A</h3>
-    <strong>${orgA}</strong><br>
-    <small>${dataA.assessment.system_product_name} · ${dataA.assessment.assessment_type}</small><br>
+    <strong>${orgA}</strong>
+    <small>${dataA.assessment.system_product_name} · ${dataA.assessment.assessment_type}</small>
     <small>${dataA.assessment.primary_url}</small>
     <div class="score">${tierA || "No Tier"}</div>
     <small>Eligible Tier</small>
   </div>
   <div class="card label-b">
     <h3>Assessment B</h3>
-    <strong>${orgB}</strong><br>
-    <small>${dataB.assessment.system_product_name} · ${dataB.assessment.assessment_type}</small><br>
+    <strong>${orgB}</strong>
+    <small>${dataB.assessment.system_product_name} · ${dataB.assessment.assessment_type}</small>
     <small>${dataB.assessment.primary_url}</small>
     <div class="score">${tierB || "No Tier"}</div>
     <small>Eligible Tier</small>
@@ -344,14 +352,15 @@ Write a DETAILED, THOROUGH comparison report with these exact sections:
   <tr><td>DDIO Flags</td><td>${(parseSafe(siaA?.ddio_flags) || []).length}</td><td>${(parseSafe(siaB?.ddio_flags) || []).length}</td></tr>
   <tr><td>RSIO Flags</td><td>${(parseSafe(siaA?.rsio_flags) || []).length}</td><td>${(parseSafe(siaB?.rsio_flags) || []).length}</td></tr>
 </table>
-<p>${summary.score_comparison}</p>
 
 <h2>Algorithmic Extraction Risk (AEA Analysis)</h2>
 <p>${summary.extraction_risk}</p>
 
 <h2>Surveillance & Privacy Risk (AIS Analysis)</h2>
 <p>${summary.surveillance_risk}</p>
+</div>
 
+<div class="page">
 <h2>Safeguard Quality (SPI Analysis)</h2>
 <p>${summary.safeguard_quality}</p>
 
@@ -368,28 +377,49 @@ Write a DETAILED, THOROUGH comparison report with these exact sections:
 <p>${summary.recommendation}</p>
 
 <h2>How To Read This Report</h2>
-<p><strong>For Regulators & Policymakers:</strong> Focus on comparative risk rankings. Which system poses greater attention/privacy/safety risks? What mitigations are needed?</p>
-<p><strong>For Product Teams:</strong> Use the AEA/AIS/SPI scores to identify design changes. Focus on SIA flags with no TRE fixes—these represent unmitigated harm pathways.</p>
-<p><strong>For Assessors:</strong> This comparison provides a structured baseline for iterative assessment. Monitor systems over time; scores may change if design/policy changes occur.</p>
+<p><strong>For Regulators & Policymakers:</strong> Focus on comparative risk rankings. Which system poses greater attention/privacy/safety risks?</p>
+<p><strong>For Product Teams:</strong> Use AEA/AIS/SPI scores to identify design changes. Focus on SIA flags with no TRE fixes.</p>
+<p><strong>For Assessors:</strong> This comparison provides a baseline for iterative assessment. Monitor systems over time as scores may change with design updates.</p>
 
 <p><strong>Scoring Notes:</strong></p>
 <ul>
   <li><strong>AEA (Attention):</strong> Lower = less aggressive algorithmic manipulation. Higher = more intense attention-capture mechanisms.</li>
   <li><strong>AIS (Surveillance):</strong> Lower = stronger privacy. Higher = deeper profiling, fewer user controls.</li>
   <li><strong>SPI (Safeguards):</strong> Higher = better protection of minors & vulnerable groups. Lower = weaker safeguards.</li>
-  <li><strong>SIA Flags:</strong> Fewer = fewer identified structural vulnerabilities. TRE fixes = mitigation design proposed by system owner.</li>
+  <li><strong>SIA Flags:</strong> Fewer = fewer structural vulnerabilities. TRE fixes = mitigation design proposed by system owner.</li>
 </ul>
 
-<div class="disclaimer">This report is generated by the CAS platform for internal, expert-audience review. It reflects system design as evaluated at the time of assessment. This comparison does not constitute a formal CAS certification, regulatory approval, or liability determination. For regulatory decisions, consult official CAS certification guidance.</div>
+<div class="disclaimer">This report is generated by the CAS platform for internal, expert-audience review. It reflects system design as evaluated at the time of assessment. This comparison does not constitute a formal CAS certification, regulatory approval, or liability determination.</div>
+</div>
 </body></html>`;
 
-      const blob = new Blob([html], { type: "text/html" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `CAS_Comparison_${orgA.replace(/\s+/g, "_")}_vs_${orgB.replace(/\s+/g, "_")}.html`;
-      a.click();
-      URL.revokeObjectURL(url);
+      // Convert HTML to PDF
+      const element = document.createElement("div");
+      element.innerHTML = html;
+      element.style.display = "none";
+      document.body.appendChild(element);
+
+      const canvas = await html2canvas(element, { scale: 2, useCORS: true });
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      const imgData = canvas.toDataURL("image/png");
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+      
+      let heightLeft = pdfHeight;
+      let position = 0;
+      
+      pdf.addImage(imgData, "PNG", 0, position, pdfWidth, pdfHeight);
+      heightLeft -= pdf.internal.pageSize.getHeight();
+      
+      while (heightLeft >= 0) {
+        position = heightLeft - pdfHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, "PNG", 0, position, pdfWidth, pdfHeight);
+        heightLeft -= pdf.internal.pageSize.getHeight();
+      }
+      
+      pdf.save(`CAS_Comparison_${orgA.replace(/\s+/g, "_")}_vs_${orgB.replace(/\s+/g, "_")}.pdf`);
+      document.body.removeChild(element);
       toast({ title: "Report exported", description: "Comparison summary downloaded successfully." });
     } catch (err) {
       toast({ title: "Export failed", description: err.message, variant: "destructive" });
