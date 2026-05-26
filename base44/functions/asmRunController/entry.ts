@@ -8,16 +8,23 @@ function computeASMScores(signals, sensitivity) {
   const amplification_weight = parseFloat(sens.amplification_weight) || 1.0;
   const volatility_weight = parseFloat(sens.volatility_weight) || 1.0;
 
-  const attention_pressure = Math.min(100, (s.content_frequency || 50) * 0.4 +
-    (s.amplification_factor || 5) * amplification_weight * 3 +
-    (s.emotional_intensity || 5) * 2);
+  // Map SocialPressureInput fields to ASM scoring inputs
+  const content_frequency = s.content_frequency || 0;
+  const algorithmic_amplification = s.algorithmic_amplification || 0;
+  const emotional_salience = s.emotional_salience || 0;
+  const engagement_velocity = s.engagement_velocity || 0;
+  const feedback_intensity = s.feedback_intensity || 0;
 
-  const volatility = Math.min(100, (s.engagement_velocity || 5) * volatility_weight * 4 +
-    (s.churn_rate || 3) * 5);
+  const attention_pressure = Math.min(100, content_frequency * 0.6 +
+    algorithmic_amplification * amplification_weight * 4 +
+    emotional_salience * 2.5);
 
-  const recovery = Math.max(0, 100 - (s.overload_events || 3) * 12);
-  const feedback_loop_intensity = Math.min(100, (s.feedback_depth || 4) * 8 + (s.amplification_factor || 5) * 4);
-  const disengagement_rate = Math.min(100, (s.withdrawal_signals || 2) * 15);
+  const volatility = Math.min(100, engagement_velocity * volatility_weight * 6 +
+    feedback_intensity * 3);
+
+  const recovery = Math.max(0, 100 - (algorithmic_amplification * 8));
+  const feedback_loop_intensity = Math.min(100, feedback_intensity * 10 + algorithmic_amplification * 5);
+  const disengagement_rate = Math.min(100, (10 - (emotional_salience * 0.5)) * 5);
   const stability_index = Math.max(0, 100 - volatility * 0.5 - attention_pressure * 0.3 + recovery * 0.2);
 
   return {
