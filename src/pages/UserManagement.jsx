@@ -251,7 +251,6 @@ export default function UserManagement() {
                     <div className="flex items-center gap-2 flex-wrap mb-1">
                       <p className="font-semibold text-slate-900 dark:text-slate-100">
                         {capitalizeName(u.full_name || u.email)}
-                        {isSelf && <span className="ml-1 text-xs font-normal text-indigo-500">(you)</span>}
                       </p>
                       {displayId && (
                         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 border border-indigo-200 dark:bg-indigo-900/40 dark:text-indigo-300 dark:border-indigo-700">
