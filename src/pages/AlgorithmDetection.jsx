@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/lib/AuthContext";
+import NarrativePanel from "@/components/shared/NarrativePanel";
 import FlagRiskBadge from "../components/detection/FlagRiskBadge";
 import FlagReviewModal from "../components/detection/FlagReviewModal";
 import FairnessPanel from "../components/detection/FairnessPanel";
@@ -215,6 +216,17 @@ export default function AlgorithmDetection() {
             {running ? "Running Detection…" : "Run Detection Now"}
           </Button>
         </div>
+
+        {/* Post-run narrative */}
+        {lastRunResult && (
+          <NarrativePanel title="Understanding Your Detection Results">
+            <p>The detection engine has just scanned all recent assessor activity and website scan results against the CAS rulebook. Here is how to interpret what you are seeing:</p>
+            <p><strong>Flags Tab:</strong> Each flag represents a pattern of behaviour that matches a known risk rule. Flags are not findings of wrongdoing — they are signals that require your human review. A flag with high confidence and a "critical" risk tier warrants immediate attention. Use the "Decide" button to confirm or dismiss each flag, always providing a reason when dismissing.</p>
+            <p><strong>Fairness Tab:</strong> This panel shows how SIA-identified vulnerabilities distribute across protected population groups (children, older adults, low digital literacy users, etc.). A high severity rating for a group means the scanned system poses disproportionate design risk to that population.</p>
+            <p><strong>Website Scan Tab:</strong> Results here come from automated crawls of assessed systems. The synthetic API score reflects overall algorithmic pressure. The SIA flag breakdown maps detected design patterns to harm pathways defined in the CAS framework.</p>
+            <p><strong>Rulebook Tab:</strong> Lists every detection rule used, its source (Internal, SIA, or ASM), the threshold that triggers it, and the confidence level. All rules require human sign-off — no automated action is ever taken.</p>
+          </NarrativePanel>
+        )}
 
         {/* Last run result */}
         {lastRunResult && (

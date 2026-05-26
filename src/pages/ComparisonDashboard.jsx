@@ -16,6 +16,7 @@ import {
 } from "recharts";
 import { useToast } from "@/components/ui/use-toast";
 import { getEligibleTier } from "@/lib/casRules";
+import NarrativePanel from "@/components/shared/NarrativePanel";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 import ComparisonContextPanel from "@/components/comparison/ComparisonContextPanel";
@@ -487,6 +488,19 @@ Write a DETAILED, THOROUGH comparison report with these exact sections:
           <AssessmentCard assessment={dataB.assessment} scores={dataB.scores} sia={dataB.sia} side="B" />
         )}
       </div>
+
+      {/* Narrative — shown once both assessments are loaded */}
+      {bothSelected && (
+        <NarrativePanel title="Understanding Your Comparison Results">
+          <p>This dashboard places two CAS assessments side by side so you can identify which system poses greater risk across attention, surveillance, and user safeguard dimensions.</p>
+          <p><strong>AEA (Algorithm Extraction Assessment) — lower is better:</strong> Measures how aggressively the system uses algorithmic mechanisms to capture and hold attention. A score of 0–40 is excellent. Scores above 60 indicate the system is actively engineered to maximise time-on-platform at the expense of user autonomy. The green-highlighted score is the better-performing system on this metric.</p>
+          <p><strong>AIS (Algorithm Inference/Surveillance) — lower is better:</strong> Measures the depth of user profiling and the degree to which the system harvests behavioural data. A score below 40 reflects strong privacy protections. Scores above 60 indicate invasive data collection practices with limited user control.</p>
+          <p><strong>SPI (Subjective Impact Inquiry) — higher is better:</strong> Measures the quality of safeguards protecting minors, users with attention disorders, and other vulnerable populations. A score below 40 indicates weak protections. Above 80 indicates robust, well-designed safety mechanisms.</p>
+          <p><strong>SIA Flags (AIO / DDIO / RSIO):</strong> Structural vulnerability counts. Fewer flags is better. AIO flags indicate attention impact on specific population groups; DDIO flags indicate exclusionary or cognitively burdensome design; RSIO flags indicate rights and safety risks. TRE entries are proposed mitigation fixes — a higher TRE count relative to flags is a positive signal.</p>
+          <p><strong>Radar Chart:</strong> The larger the filled area, the higher the risk profile across all dimensions combined. An ideal system would show a small, balanced polygon. A large or asymmetric polygon signals specific areas needing attention.</p>
+          <p>Use the Export Comparison Report button to generate a PDF summary with an AI-generated analysis for inclusion in regulatory submissions, internal reviews, or advisory board presentations.</p>
+        </NarrativePanel>
+      )}
 
       {/* Score comparison table */}
       {bothSelected && (

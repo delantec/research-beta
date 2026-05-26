@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { base44 } from "@/api/base44Client";
+import NarrativePanel from "@/components/shared/NarrativePanel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -243,6 +244,19 @@ export default function SIADashboard() {
           Refresh
         </Button>
       </div>
+
+      {/* Narrative */}
+      {records.length > 0 && (
+        <NarrativePanel title="Understanding the SIA Real-Time Dashboard">
+          <p>This dashboard shows all Sociological Impact Assessment (SIA) records across every active assessment. It updates in real time as assessors complete their SIA modules.</p>
+          <p><strong>AIO Triggers (purple):</strong> Attention Impact Observations — these flag design patterns that disproportionately affect specific populations such as children, older adults, or users with low digital literacy. A high AIO count signals that the system's design creates structural attention or cognitive burden for vulnerable groups.</p>
+          <p><strong>DDIO Flags (orange):</strong> Design Defect Impact Observations — these identify design decisions that actively exclude or disadvantage specific user groups, such as digital-only access, high bandwidth requirements, or excessive navigation complexity.</p>
+          <p><strong>RSIO Flags (red):</strong> Rights & Safety Impact Observations — these flag systemic risks tied to penalty structures, surveillance-weighted design, or compounding failure pathways. These are the highest-severity structural risks in the CAS framework.</p>
+          <p><strong>TRE Fixes (teal):</strong> Targeted Remediation Entries — proposed design changes submitted by the assessed organisation to mitigate identified flags. A higher TRE count relative to flags is a positive signal of responsiveness.</p>
+          <p><strong>Mode A vs Mode B:</strong> Mode A means the SIA was fully completed. Mode B means the assessor determined the system was exempt from SIA under the Autonomous Exemption Register (AER) — review AER entries carefully before accepting.</p>
+          <p>Use the bar chart to identify which specific flag IDs are appearing most frequently across all assessments — this reveals systemic design risks common across the assessed portfolio.</p>
+        </NarrativePanel>
+      )}
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">

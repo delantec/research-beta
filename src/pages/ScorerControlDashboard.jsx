@@ -11,6 +11,7 @@ import ASMReportViewer from "@/components/asm/ASMReportViewer";
 import ASMRunHistory from "@/components/asm/ASMRunHistory";
 import PredictiveAlerting from "@/components/asm/PredictiveAlerting";
 import ComparativeAnalytics from "@/components/asm/ComparativeAnalytics";
+import NarrativePanel from "@/components/shared/NarrativePanel";
 
 const EMPTY_FORM = {
   run_identifier: "",
@@ -327,6 +328,15 @@ export default function ScorerControlDashboard() {
 
                 {/* REPORT TAB */}
                 <TabsContent value="report">
+                  {selectedRun?.report_data && (
+                    <NarrativePanel title="Understanding Your ASM Evaluation Report">
+                      <p>This report summarises the Attention Safeguard Model (ASM) observation run you just terminated. It tells you how well the target system supports healthy attention regulation versus driving compulsive or overloaded engagement.</p>
+                      <p><strong>Final ASM Score (0–100, higher = better):</strong> A score above 70 indicates the system exhibits strong attention-protective behaviours. Scores below 40 suggest the platform is placing users at risk of attentional collapse or forced engagement loops.</p>
+                      <p><strong>ASM Determination:</strong> "Meets ASM Standards" means the platform's design supports recovery, autonomy, and safeguard activation. "Does Not Meet" indicates significant structural risk requiring remediation before certification.</p>
+                      <p><strong>Collected Signals:</strong> The five raw signals (content frequency, algorithmic amplification, emotional salience, engagement velocity, feedback intensity) are the primary inputs. Review these to understand which specific platform mechanisms are driving risk.</p>
+                      <p><strong>Next steps:</strong> Use the Annotate field to add your professional observations before validating. If scores seem inconsistent with qualitative evidence, reject the report to return the run for re-analysis.</p>
+                    </NarrativePanel>
+                  )}
                   {selectedRun?.report_data ? (
                     <ASMReportViewer
                       run={selectedRun}
