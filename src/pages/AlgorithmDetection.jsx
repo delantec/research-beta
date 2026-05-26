@@ -75,7 +75,7 @@ export default function AlgorithmDetection() {
   const [selectedFlag, setSelectedFlag] = useState(null);
   const [statusFilter, setStatusFilter] = useState("all");
 
-  const isAdmin = user?.role === "admin" || user?.full_name?.toLowerCase() === "delante";
+  const isAdmin = user?.role === "admin";
 
   const { data: flags = [], isLoading } = useQuery({
     queryKey: ["algorithm-flags"],

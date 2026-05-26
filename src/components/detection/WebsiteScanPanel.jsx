@@ -289,6 +289,11 @@ export default function WebsiteScanPanel() {
   })();
 
   // Load existing report if assessment already has one
+  const handleClearReport = () => {
+    persistReport(null, selectedAssessmentId);
+    setSaved(false);
+  };
+
   const handleAssessmentChange = async (id) => {
     setSelectedAssessmentId(id);
     persistReport(null, id);
@@ -493,6 +498,12 @@ export default function WebsiteScanPanel() {
             <CardHeader className="border-b border-slate-100 dark:border-slate-700">
               <div className="flex items-center justify-between flex-wrap gap-3">
                 <CardTitle className="text-slate-800 dark:text-slate-100">Detection Report</CardTitle>
+                <button
+                  onClick={handleClearReport}
+                  className="text-xs text-slate-400 hover:text-red-500 dark:hover:text-red-400 transition-colors"
+                >
+                  Clear report
+                </button>
                 <div className="flex items-center gap-3">
                   <span className={`px-3 py-1 rounded-full text-sm font-bold ${RISK_COLORS[report.risk_tier]}`}>
                     {report.risk_tier?.toUpperCase()} RISK
