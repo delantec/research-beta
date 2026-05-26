@@ -84,19 +84,48 @@ export default function ExportCenter() {
 
   const companyOptions = useMemo(() => {
     const names = new Set();
-    visibleAssessments.forEach((a) => {
+    
+    // Deduplicate assessments first
+    const deduplicatedAssessments = deduplicateByKey(
+      visibleAssessments,
+      (a) => a.system_product_name,
+      (a) => new Date(a.updated_date).getTime()
+    );
+    
+    deduplicatedAssessments.forEach((a) => {
       if (a.organization_name) names.add(a.organization_name);
       if (a.system_product_name) names.add(a.system_product_name);
     });
+    
     if (isAdmin) {
-      allRuns.forEach((r) => { if (r.target_identifier) names.add(r.target_identifier); });
-      allPressure.forEach((p) => {
+      // Deduplicate runs
+      const deduplicatedRuns = deduplicateByKey(
+        allRuns,
+        (r) => r.run_identifier,
+        (r) => new Date(r.started_at).getTime()
+      );
+      deduplicatedRuns.forEach((r) => { if (r.target_identifier) names.add(r.target_identifier); });
+      
+      // Deduplicate pressure records
+      const deduplicatedPressure = deduplicateByKey(
+        allPressure,
+        (p) => (p.website_label || p.platform || p.website_url),
+        (p) => new Date(p.updated_date).getTime()
+      );
+      deduplicatedPressure.forEach((p) => {
         if (p.website_label) names.add(p.website_label);
         if (p.website_url) names.add(p.website_url);
         if (p.platform) names.add(p.platform);
         if (p.snapshot_label) names.add(p.snapshot_label);
       });
-      allDSARisks.forEach((d) => { if (d.platform) names.add(d.platform); });
+      
+      // Deduplicate DSA risks
+      const deduplicatedDSA = deduplicateByKey(
+        allDSARisks,
+        (d) => d.platform,
+        (d) => new Date(d.timestamp).getTime()
+      );
+      deduplicatedDSA.forEach((d) => { if (d.platform) names.add(d.platform); });
     }
     return Array.from(names).sort((a, b) => a.localeCompare(b));
   }, [visibleAssessments, allRuns, allPressure, allDSARisks, isAdmin]);
@@ -166,12 +195,29 @@ export default function ExportCenter() {
     if (!results) return;
     setExporting(true);
     try {
+      // Validate records still exist before export
+      const validAssessmentIds = results.matchedAssessments.filter(
+        (a) => allAssessments.some(existing => existing.id === a.id)
+      ).map((a) => a.id);
+      
+      const validRunIds = results.matchedRuns.filter(
+        (r) => allRuns.some(existing => existing.id === r.id)
+      ).map((r) => r.id);
+      
+      const validPressureIds = results.matchedPressure.filter(
+        (p) => allPressure.some(existing => existing.id === p.id)
+      ).map((p) => p.id);
+      
+      const validDsaIds = (results.matchedDSARisks || []).filter(
+        (d) => allDSARisks.some(existing => existing.id === d.id)
+      ).map((d) => d.id);
+
       const res = await base44.functions.invoke("exportCompanyPDF", {
         query: results.query,
-        assessmentIds: results.matchedAssessments.map((a) => a.id),
-        runIds: results.matchedRuns.map((r) => r.id),
-        pressureIds: results.matchedPressure.map((p) => p.id),
-        dsaRiskIds: results.matchedDSARisks?.map((d) => d.id) || [],
+        assessmentIds: validAssessmentIds,
+        runIds: validRunIds,
+        pressureIds: validPressureIds,
+        dsaRiskIds: validDsaIds,
         logoUrl: logoUrl || null,
         exportedByName: user?.full_name || user?.email || "Unknown",
         exportedByEmail: user?.email || "",
@@ -240,9 +286,16 @@ export default function ExportCenter() {
 
   const myAssessments = useMemo(() => {
     if (!user) return [];
-    return allAssessments.filter(
+    let assessments = allAssessments.filter(
       (a) => a.assessor_email === user.email || a.created_by === user.email
     );
+    // Keep only most recent per system
+    assessments = deduplicateByKey(
+      assessments,
+      (a) => a.system_product_name,
+      (a) => new Date(a.updated_date).getTime()
+    );
+    return assessments;
   }, [allAssessments, user]);
 
   return (
