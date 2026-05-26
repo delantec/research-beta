@@ -442,7 +442,12 @@ export default function ExportCenter() {
 
                     <div className="flex items-center justify-between bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-700/50 rounded-xl p-4">
                       <div>
-                        <p className="font-semibold text-slate-800 dark:text-slate-200">Ready to Export</p>
+                        <div className="flex items-center gap-2">
+                          <p className="font-semibold text-slate-800 dark:text-slate-200">Ready to Export</p>
+                          {results.matchedDSARisks?.length > 0 && (
+                            <span className="text-xs px-2 py-0.5 rounded-full bg-cyan-100 dark:bg-cyan-900/40 text-cyan-700 dark:text-cyan-300 font-bold">DSA</span>
+                          )}
+                        </div>
                         <p className="text-sm text-slate-500 dark:text-slate-400">
                           {totalFound} records will be compiled into a professional PDF report.
                         </p>
@@ -516,7 +521,7 @@ export default function ExportCenter() {
   );
 }
 
-function MyAssessmentRow({ assessment, user, logoUrl, exportComments, toast }) {
+function MyAssessmentRow({ assessment, user, logoUrl, exportComments, toast, hasDSA }) {
   const [exporting, setExporting] = useState(false);
   const [showVerify, setShowVerify] = useState(false);
 
@@ -570,17 +575,20 @@ function MyAssessmentRow({ assessment, user, logoUrl, exportComments, toast }) {
   return (
     <div className="py-3 flex items-center justify-between gap-4">
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
-          <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">{assessment.system_product_name}</p>
-          {isResearch && (
-            <span className="text-xs px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 font-semibold flex items-center gap-1">
-              <FlaskConical className="w-3 h-3" /> Research
-            </span>
-          )}
-          <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${canDownload ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
-            {assessment.status.replace(/_/g, " ")}
-          </span>
-        </div>
+         <div className="flex items-center gap-2 flex-wrap">
+           <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">{assessment.system_product_name}</p>
+           {isResearch && (
+             <span className="text-xs px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 font-semibold flex items-center gap-1">
+               <FlaskConical className="w-3 h-3" /> Research
+             </span>
+           )}
+           {hasDSA && (
+             <span className="text-xs px-2 py-0.5 rounded-full bg-cyan-100 dark:bg-cyan-900/40 text-cyan-700 dark:text-cyan-300 font-bold">DSA</span>
+           )}
+           <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${canDownload ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
+             {assessment.status.replace(/_/g, " ")}
+           </span>
+         </div>
         <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">{assessment.organization_name}</p>
       </div>
       <Button
