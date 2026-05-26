@@ -26,8 +26,8 @@ const navItems = [
 
 function SidebarContent({ activePath, dark, toggleTheme, user, onNavClick }) {
   return (
-    <div className="w-64 flex-shrink-0 bg-slate-900 border-r border-slate-800 flex flex-col h-full overflow-y-auto">
-      <nav className="flex-1 p-6">
+    <div className="w-64 flex-shrink-0 bg-slate-900 border-r border-slate-800 flex flex-col h-full">
+      <nav className="flex-1 p-6 overflow-y-auto min-h-0">
         <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-4">Navigation</p>
         <div className="space-y-1">
           {navItems.map((item) => {
