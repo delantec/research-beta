@@ -39,10 +39,17 @@ function computeASMScores(signals, sensitivity) {
 
 function computeFinalScore(subScores) {
   const { attention_pressure, volatility, recovery, feedback_loop_intensity, disengagement_rate, stability_index } = subScores;
-  // Higher score = better attention regulation
-  const raw = (recovery * 0.25) + (stability_index * 0.25) + ((100 - attention_pressure) * 0.15) +
-    ((100 - volatility) * 0.15) + ((100 - feedback_loop_intensity) * 0.1) + ((100 - disengagement_rate) * 0.1);
-  return Math.max(0, Math.min(100, raw));
+  
+  // Critical failures: any major metric above 50 drastically reduces score
+  let score = 100;
+  if (attention_pressure > 50) score -= (attention_pressure - 50) * 1.5;
+  if (volatility > 50) score -= (volatility - 50) * 1.5;
+  if (feedback_loop_intensity > 50) score -= (feedback_loop_intensity - 50) * 1.2;
+  if (disengagement_rate > 45) score -= (disengagement_rate - 45) * 1.0;
+  if (recovery < 50) score -= (50 - recovery) * 1.2;
+  if (stability_index < 50) score -= (50 - stability_index) * 1.0;
+  
+  return Math.max(0, Math.min(100, score));
 }
 
 function determineDetermination(score) {
