@@ -22,6 +22,7 @@ const navItems = [
   { icon: "🌐", label: "CAS API", url: "/tiktok-cas" },
   { icon: "🇪🇺", label: "DSA Risk Module", url: "/dsa-risk" },
   { icon: "⚖️", label: "Comparison Dashboard", url: "/comparison" },
+  { icon: "✉️", label: "Messages", url: "/messaging" },
 ];
 
 function SidebarContent({ activePath, dark, toggleTheme, user, onNavClick }) {

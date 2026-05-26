@@ -28,6 +28,7 @@ import AssessorQueue from './pages/AssessorQueue';
 import TikTokCASAssessment from './pages/TikTokCASAssessment';
 import DSARiskDashboard from './pages/DSARiskDashboard';
 import ComparisonDashboard from './pages/ComparisonDashboard';
+import Messaging from './pages/Messaging';
 
 const { Pages, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -79,6 +80,7 @@ const AuthenticatedApp = () => {
       <Route path="/tiktok-cas" element={<TikTokCASAssessment />} />
       <Route path="/dsa-risk" element={<LayoutWrapper currentPageName="DSARiskDashboard"><DSARiskDashboard /></LayoutWrapper>} />
       <Route path="/comparison" element={<LayoutWrapper currentPageName="ComparisonDashboard"><ComparisonDashboard /></LayoutWrapper>} />
+      <Route path="/messaging" element={<LayoutWrapper currentPageName="Messaging"><Messaging /></LayoutWrapper>} />
 
       {/* Legacy pages from pagesConfig */}
       {Object.entries(Pages).map(([path, Page]) => (

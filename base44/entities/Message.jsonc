@@ -1,0 +1,54 @@
+{
+  "name": "Message",
+  "type": "object",
+  "properties": {
+    "sender_email": {
+      "type": "string",
+      "description": "Email of the sender"
+    },
+    "sender_name": {
+      "type": "string",
+      "description": "Full name of the sender"
+    },
+    "recipient_email": {
+      "type": "string",
+      "description": "Email of the recipient (or 'all' for broadcast)"
+    },
+    "recipient_name": {
+      "type": "string",
+      "description": "Display name of recipient ('All Users' for broadcast)"
+    },
+    "subject": {
+      "type": "string",
+      "description": "Message subject"
+    },
+    "body": {
+      "type": "string",
+      "description": "Message body"
+    },
+    "is_broadcast": {
+      "type": "boolean",
+      "default": false,
+      "description": "True if this is a broadcast to all users"
+    },
+    "is_read": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the recipient has read the message"
+    },
+    "thread_id": {
+      "type": "string",
+      "description": "Thread ID for grouping replies"
+    },
+    "parent_id": {
+      "type": "string",
+      "description": "ID of parent message if this is a reply"
+    }
+  },
+  "required": [
+    "sender_email",
+    "recipient_email",
+    "subject",
+    "body"
+  ]
+}
