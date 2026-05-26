@@ -257,9 +257,9 @@ export default function UserManagement() {
                           {displayId}
                         </span>
                       )}
-                      {getUserRoles(u).length > 0
-                        ? getUserRoles(u).map((r) => <RoleBadge key={r} role={r} />)
-                        : <RoleBadge role={u.role} />
+                      {(getUserRoles(u).length > 0 ? getUserRoles(u) : [u.role])
+                        .filter(r => r && r !== "user")
+                        .map((r) => <RoleBadge key={r} role={r} />)
                       }
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${STATUS_COLOR[u.status || "active"]}`}>
                         {u.status || "active"}
