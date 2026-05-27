@@ -54,10 +54,10 @@ export default function ScorerControlDashboard() {
         run_data: formData,
         ...extra,
       });
+      const updatedRun = res.data.run;
+      setSelectedRun(updatedRun);
       await refetch();
-      const fresh = (await base44.entities.ASMRun.filter({ id: res.data.run.id }))[0];
-      setSelectedRun(fresh || res.data.run);
-      return res.data.run;
+      return updatedRun;
     } catch (err) {
       toast({ title: "Error", description: err.message, variant: "destructive" });
     } finally {
