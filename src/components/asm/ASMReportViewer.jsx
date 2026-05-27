@@ -93,14 +93,14 @@ export default function ASMReportViewer({ run, onAnnotate, onValidate, onReject,
       <section className="bg-slate-800/40 rounded-xl p-4 border border-slate-700/50 space-y-3">
         <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">e. Scoring Breakdown</h3>
         <div className="grid grid-cols-2 gap-3">
-          {Object.entries(scores).map(([dim, val]) => (
+          {Object.entries(scores).filter(([, val]) => typeof val === "number").map(([dim, val]) => (
             <div key={dim} className="bg-slate-700/40 rounded-lg p-3">
               <div className="text-xs text-slate-400 mb-1">{dim.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase())}</div>
               <div className="flex items-center gap-2">
                 <div className="flex-1 bg-slate-600/50 rounded-full h-1.5">
                   <div className="h-1.5 rounded-full bg-indigo-500" style={{ width: `${Math.min(100, val)}%` }} />
                 </div>
-                <span className="text-slate-200 font-bold text-sm">{typeof val === "number" ? val.toFixed(1) : val}</span>
+                <span className="text-slate-200 font-bold text-sm">{val.toFixed(1)}</span>
               </div>
             </div>
           ))}
