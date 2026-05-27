@@ -31,6 +31,7 @@ export default function DSARiskDashboard() {
   const [loading, setLoading] = useState(false);
   const [selectedSnapshot, setSelectedSnapshot] = useState(null);
   const [snapshotLabel, setSnapshotLabel] = useState("");
+  const [apiMetadata, setApiMetadata] = useState(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [inputMode, setInputMode] = useState("manual"); // "manual" | "api" | "crawl"
   const [crawlUrl, setCrawlUrl] = useState("");
@@ -134,6 +135,7 @@ export default function DSARiskDashboard() {
       }
       const res = await base44.functions.invoke("runDSARiskAssessment", payload);
       setResult(res.data.output);
+      setApiMetadata(res.data.api_metadata || null);
       queryClient.invalidateQueries(["dsa-snapshots", platform]);
     } catch (e) {
       console.error(e);
@@ -346,10 +348,17 @@ export default function DSARiskDashboard() {
               <p className="text-xs text-slate-500">Manually adjust the risk variables below to model platform behavior.</p>
             )}
             {inputMode === "api" && (
-              <p className="text-xs text-slate-500">
-                Uses the {platform} platform API to retrieve live data. API credentials must be configured in settings.
-                {platform !== "TikTok" && <span className="ml-1 text-amber-400">⚠ API integration for {platform} coming soon — falling back to manual variables.</span>}
-              </p>
+              <div className="space-y-1">
+                <p className="text-xs text-slate-500">
+                  Uses the {platform} platform API to retrieve live data and derive risk variables from real engagement signals.
+                  {platform !== "TikTok" && <span className="ml-1 text-amber-400">⚠ API integration for {platform} coming soon — falling back to manual variables.</span>}
+                </p>
+                {apiMetadata && inputMode === "api" && (
+                  <p className="text-xs text-emerald-400">
+                    ✓ Last run: {apiMetadata.videos_sampled} videos sampled — avg views {Math.round(apiMetadata.avgViews).toLocaleString()}, avg shares {Math.round(apiMetadata.avgShares).toLocaleString()}, share ratio {(apiMetadata.shareRatio * 100).toFixed(2)}%
+                  </p>
+                )}
+              </div>
             )}
             {inputMode === "crawl" && (
               <div className="mt-2 flex gap-2 items-center">

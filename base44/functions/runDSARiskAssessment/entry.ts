@@ -1,5 +1,92 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
+// ─── TikTok API Integration ───────────────────────────────────────────────────
+async function fetchTikTokDSAData() {
+  const clientKey = Deno.env.get('TIKTOK_CLIENT_KEY');
+  const clientSecret = Deno.env.get('TIKTOK_CLIENT_SECRET');
+  if (!clientKey || !clientSecret) throw new Error('TikTok API credentials not configured.');
+
+  const tokenRes = await fetch('https://open.tiktokapis.com/v2/oauth/token/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ client_key: clientKey, client_secret: clientSecret, grant_type: 'client_credentials' })
+  });
+  if (!tokenRes.ok) throw new Error(`TikTok token failed (${tokenRes.status}): ${await tokenRes.text()}`);
+  const tokenData = await tokenRes.json();
+  const accessToken = tokenData.access_token;
+  if (!accessToken) throw new Error(`No access_token in TikTok response: ${JSON.stringify(tokenData)}`);
+
+  const queryBody = {
+    query: { and: [{ operation: "GT", field_name: "view_count", field_values: ["1000"] }] },
+    start_date: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0].replace(/-/g, ''),
+    end_date: new Date().toISOString().split('T')[0].replace(/-/g, ''),
+    max_count: 20
+  };
+  const url = new URL('https://open.tiktokapis.com/v2/research/video/query/');
+  url.searchParams.append('fields', 'id,video_description,create_time,like_count,comment_count,share_count,view_count');
+
+  const dataRes = await fetch(url.toString(), {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(queryBody)
+  });
+  if (!dataRes.ok) throw new Error(`TikTok data fetch failed (${dataRes.status}): ${await dataRes.text()}`);
+  return await dataRes.json();
+}
+
+// Derive DSA variables from live TikTok API data
+function deriveVariablesFromTikTokAPI(rawData) {
+  const videos = rawData?.data?.videos || [];
+  const n = Math.max(videos.length, 1);
+
+  const avgViews    = videos.reduce((s, v) => s + (v.view_count    || 0), 0) / n;
+  const avgLikes    = videos.reduce((s, v) => s + (v.like_count    || 0), 0) / n;
+  const avgComments = videos.reduce((s, v) => s + (v.comment_count || 0), 0) / n;
+  const avgShares   = videos.reduce((s, v) => s + (v.share_count   || 0), 0) / n;
+  const totalEngagement = avgLikes + avgComments + avgShares;
+  const shareRatio = avgViews > 0 ? avgShares / avgViews : 0;
+  const now = Date.now() / 1000;
+  const avgAge = videos.reduce((s, v) => s + Math.max(0, now - (v.create_time || now)), 0) / n;
+
+  console.log(`[DSA API] Videos: ${videos.length}, avgViews: ${avgViews.toFixed(0)}, avgLikes: ${avgLikes.toFixed(0)}, avgShares: ${avgShares.toFixed(0)}`);
+
+  // TikTok structural floors — platform design guarantees minimum risk levels
+  const BASE = {
+    virality_rate: 72, amplification_bias: 80, exposure_skew: 68,
+    algorithmic_weight: 88, engagement_loop_strength: 82, recommendation_dependency: 79,
+    default_bias: 75, control_access: 60, opt_out_barriers: 65,
+    content_clustering: 70, echo_chamber_score: 66, exposure_divergence: 62,
+    scroll_trigger: 85, autoplay: 90, infinite_feed: 88, session_duration: 74
+  };
+
+  // Data-derived deltas from live API response
+  const engagementBoost = Math.min(20, totalEngagement / 800);                          // +0–20 from real engagement volume
+  const viralitySignal  = Math.min(20, (shareRatio / 0.05) * 20);                       // +0–20 from share ratio
+  const freshnessSignal = Math.max(0, 1 - avgAge / (7 * 24 * 3600)) * 15;              // +0–15 from content freshness
+  const commentDepth    = avgViews > 0 ? Math.min(10, (avgComments / avgViews) / 0.02 * 10) : 0; // engagement depth
+
+  return {
+    platform: 'TikTok',
+    virality_rate:             clamp(BASE.virality_rate + viralitySignal),
+    amplification_bias:        clamp(BASE.amplification_bias + freshnessSignal * 0.5),
+    exposure_skew:             clamp(BASE.exposure_skew + engagementBoost * 0.4),
+    algorithmic_weight:        clamp(BASE.algorithmic_weight + freshnessSignal * 0.3),
+    engagement_loop_strength:  clamp(BASE.engagement_loop_strength + engagementBoost),
+    recommendation_dependency: clamp(BASE.recommendation_dependency + freshnessSignal * 0.4),
+    default_bias:              clamp(BASE.default_bias),
+    control_access:            clamp(BASE.control_access),
+    opt_out_barriers:          clamp(BASE.opt_out_barriers),
+    content_clustering:        clamp(BASE.content_clustering + commentDepth * 0.5),
+    echo_chamber_score:        clamp(BASE.echo_chamber_score + engagementBoost * 0.3),
+    exposure_divergence:       clamp(BASE.exposure_divergence),
+    scroll_trigger:            clamp(BASE.scroll_trigger),
+    autoplay:                  clamp(BASE.autoplay),
+    infinite_feed:             clamp(BASE.infinite_feed),
+    session_duration:          clamp(BASE.session_duration + engagementBoost * 0.5),
+    _api_metadata: { videos_sampled: videos.length, avgViews, avgLikes, avgComments, avgShares, shareRatio, avgAge }
+  };
+}
+
 // ─── DSA Risk Engine (inlined — no local imports allowed) ────────────────────
 function clamp(v, min = 0, max = 100) { return Math.min(max, Math.max(min, v)); }
 function round1(v) { return Math.round(v * 10) / 10; }
@@ -128,17 +215,27 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
-    const { platform = 'TikTok', raw_data = {}, variable_overrides = {}, snapshot_label = '' } = body;
+    const { platform = 'TikTok', raw_data = {}, variable_overrides = {}, snapshot_label = '', input_mode = 'manual' } = body;
 
     if (!['Meta', 'TikTok'].includes(platform)) {
       return Response.json({ error: 'Unsupported platform. Use Meta or TikTok.' }, { status: 400 });
     }
 
-    // Step 1: Normalize data
-    const normalizedData = normalizePlatformData(platform, raw_data);
+    let vars;
+    let apiMetadata = null;
 
-    // Step 2: Derive scoring variables
-    const vars = deriveVariables(platform, normalizedData, variable_overrides);
+    if (input_mode === 'api' && platform === 'TikTok') {
+      // Step 1 (API mode): Fetch live TikTok data and derive variables from real signals
+      const tikTokRaw = await fetchTikTokDSAData();
+      vars = deriveVariablesFromTikTokAPI(tikTokRaw);
+      apiMetadata = vars._api_metadata;
+      delete vars._api_metadata;
+      console.log(`[DSA API mode] Derived vars from ${apiMetadata.videos_sampled} TikTok videos`);
+    } else {
+      // Step 1 (manual/crawl mode): Use normalized data + manual overrides
+      const normalizedData = normalizePlatformData(platform, raw_data);
+      vars = deriveVariables(platform, normalizedData, variable_overrides);
+    }
 
     // Step 3: Run scoring engine
     const irs   = calcIRS(vars);
@@ -184,7 +281,7 @@ Deno.serve(async (req) => {
       snapshot_label: snapshot_label || `${platform} — ${new Date().toLocaleString()}`
     });
 
-    return Response.json({ success: true, snapshot_id: snapshot.id, output, normalized_data: normalizedData, variables: vars });
+    return Response.json({ success: true, snapshot_id: snapshot.id, output, variables: vars, api_metadata: apiMetadata, input_mode });
 
   } catch (error) {
     console.error('runDSARiskAssessment error:', error);
