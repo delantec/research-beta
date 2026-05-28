@@ -182,41 +182,46 @@ function computeASMScores(signals, sensitivity, platformContext) {
 function computeFinalScore(subScores) {
    const { attention_pressure, volatility, recovery, feedback_loop_intensity, disengagement_rate, stability_index } = subScores;
 
-   let score = 100;
+   // ASM = Harm Score (0-100, where LOW = MORE harmful, HIGH = SAFE)
+   // Computed as: 100 - weighted_harm
+   let harm = 0;
 
-   // CRITICAL FAILURE: Any metric in extreme danger zone (>85) is unacceptable
+   // CRITICAL HARM: Any metric in extreme danger zone (>85) = severe harm
    if (attention_pressure > 85 || volatility > 85 || feedback_loop_intensity > 85) {
-     return Math.max(0, Math.min(100, score - 85));
+     harm += 85;
+   } else {
+     // MAJOR HARM for high-risk metrics
+     if (attention_pressure > 75) harm += (attention_pressure - 75) * 6.5;
+     if (volatility > 75) harm += (volatility - 75) * 6.5;
+     if (feedback_loop_intensity > 80) harm += (feedback_loop_intensity - 80) * 5.0;
+
+     if (attention_pressure > 60) harm += (Math.min(attention_pressure, 75) - 60) * 4.5;
+     if (volatility > 60) harm += (Math.min(volatility, 75) - 60) * 4.5;
+     if (feedback_loop_intensity > 70) harm += (Math.min(feedback_loop_intensity, 80) - 70) * 3.5;
+
+     // SECONDARY HARM for elevated metrics
+     if (attention_pressure > 50) harm += (Math.min(attention_pressure, 60) - 50) * 2.5;
+     if (volatility > 50) harm += (Math.min(volatility, 60) - 50) * 2.5;
+     if (feedback_loop_intensity > 50) harm += (feedback_loop_intensity - 50) * 2.0;
    }
 
-   // MAJOR PENALTIES for high-risk metrics (aggressive multipliers)
-   if (attention_pressure > 75) score -= (attention_pressure - 75) * 6.5;
-   if (volatility > 75) score -= (volatility - 75) * 6.5;
-   if (feedback_loop_intensity > 80) score -= (feedback_loop_intensity - 80) * 5.0;
+   // STRONG HARM from weak recovery/stability
+   if (recovery < 40) harm += (40 - recovery) * 3.5;
+   if (stability_index < 40) harm += (40 - stability_index) * 3.0;
+   if (recovery < 50) harm += (50 - recovery) * 2.5;
+   if (stability_index < 50) harm += (50 - stability_index) * 2.0;
 
-   if (attention_pressure > 60) score -= (Math.min(attention_pressure, 75) - 60) * 4.5;
-   if (volatility > 60) score -= (Math.min(volatility, 75) - 60) * 4.5;
-   if (feedback_loop_intensity > 70) score -= (Math.min(feedback_loop_intensity, 80) - 70) * 3.5;
+   // Reduce harm for excellent recovery/stability
+   if (recovery >= 75) harm -= (recovery - 75) * 0.5;
+   if (stability_index >= 80) harm -= (stability_index - 80) * 0.4;
 
-   // SECONDARY PENALTIES for elevated metrics
-   if (attention_pressure > 50) score -= (Math.min(attention_pressure, 60) - 50) * 2.5;
-   if (volatility > 50) score -= (Math.min(volatility, 60) - 50) * 2.5;
-   if (feedback_loop_intensity > 50) score -= (feedback_loop_intensity - 50) * 2.0;
-
-   // STRONG PENALTIES for weak recovery/stability
-   if (recovery < 40) score -= (40 - recovery) * 3.5;
-   if (stability_index < 40) score -= (40 - stability_index) * 3.0;
-   if (recovery < 50) score -= (50 - recovery) * 2.5;
-   if (stability_index < 50) score -= (50 - stability_index) * 2.0;
-
-   // Minor bonus for excellent recovery/stability
-   if (recovery >= 75) score += (recovery - 75) * 0.5;
-   if (stability_index >= 80) score += (stability_index - 80) * 0.4;
-
-   return Math.max(0, Math.min(100, score));
+   // Convert harm to ASM score (lower = more harmful)
+   return Math.max(0, Math.min(100, 100 - Math.min(harm, 100)));
 }
 
 function determineDetermination(score) {
+  // ASM scores are harm scores: LOW = HARMFUL, HIGH = SAFE
+  // Pass only if score >= 70 (platform is safe/low-harm)
   if (score >= 70) return "Meets ASM Standards";
   return "Does Not Meet ASM Standards";
 }
