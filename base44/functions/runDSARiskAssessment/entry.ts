@@ -112,7 +112,11 @@ function detectKnownPlatform(url) {
 // Derives the same 16 risk variables used by dsaRiskEngine.js from raw HTML signals.
 // Each variable is 0-100 where HIGHER = MORE RISK. The scoring must produce
 // genuinely differentiated results per site (a news blog ≠ TikTok ≠ a gov site).
-async function deriveVariablesFromCrawl(url, overrides = {}) {
+async function deriveVariablesFromCrawl(rawUrl, overrides = {}) {
+  // Normalize URL — add https:// if missing
+  let url = rawUrl.trim();
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+
   // If it's a known major platform, use the authoritative structural baseline
   // (their home pages are auth-gated or JS-rendered — crawling the HTML gives nothing useful)
   const knownBaseline = detectKnownPlatform(url);
@@ -129,6 +133,7 @@ async function deriveVariablesFromCrawl(url, overrides = {}) {
     html = await res.text();
   } catch (e) {
     console.warn(`[DSA Crawl] Fetch failed for ${url}: ${e.message}`);
+    throw new Error(`Could not reach ${url}: ${e.message}`);
   }
 
   const lower = html.toLowerCase();

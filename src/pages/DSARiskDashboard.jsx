@@ -35,6 +35,7 @@ export default function DSARiskDashboard() {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [inputMode, setInputMode] = useState("manual"); // "manual" | "api" | "crawl"
   const [crawlUrl, setCrawlUrl] = useState("");
+  const [runError, setRunError] = useState(null);
   const dropdownRef = useRef(null);
   const queryClient = useQueryClient();
 
@@ -141,6 +142,7 @@ export default function DSARiskDashboard() {
   const runAssessment = async () => {
     setLoading(true);
     setSelectedSnapshot(null);
+    setRunError(null);
     try {
       const payload = {
         platform,
@@ -164,6 +166,7 @@ export default function DSARiskDashboard() {
       }
     } catch (e) {
       console.error(e);
+      setRunError(e?.response?.data?.error || e?.message || "Assessment failed. Check the URL and try again.");
     }
     setLoading(false);
   };
@@ -348,7 +351,7 @@ export default function DSARiskDashboard() {
             ].map(m => (
               <button
                 key={m.id}
-                onClick={() => { setInputMode(m.id); setResult(null); setSelectedSnapshot(null); }}
+                onClick={() => { setInputMode(m.id); setResult(null); setSelectedSnapshot(null); setRunError(null); }}
                 className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold border transition-colors ${
                   inputMode === m.id
                     ? "bg-indigo-700 border-indigo-500 text-white"
@@ -390,10 +393,13 @@ export default function DSARiskDashboard() {
                   />
                   <p className="text-xs text-slate-500 whitespace-nowrap">URL to crawl</p>
                 </div>
-                {result && inputMode === "crawl" && (
+                {result && inputMode === "crawl" && !runError && (
                   <p className="text-xs text-emerald-400">
                     ✓ Crawl complete — risk variables derived from structural signals at {crawlUrl}
                   </p>
+                )}
+                {runError && (
+                  <p className="text-xs text-red-400">⚠ {runError}</p>
                 )}
               </div>
             )}
