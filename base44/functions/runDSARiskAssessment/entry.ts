@@ -87,8 +87,39 @@ function deriveVariablesFromTikTokAPI(rawData) {
   };
 }
 
+// Known platform structural baselines (used when the crawl page is auth-gated or thin)
+const KNOWN_PLATFORM_URLS = {
+  'tiktok.com':     { virality_rate: 72, amplification_bias: 80, exposure_skew: 68, algorithmic_weight: 88, engagement_loop_strength: 82, recommendation_dependency: 79, default_bias: 75, control_access: 60, opt_out_barriers: 65, content_clustering: 70, echo_chamber_score: 66, exposure_divergence: 62, scroll_trigger: 85, autoplay: 90, infinite_feed: 88, session_duration: 74 },
+  'instagram.com':  { virality_rate: 68, amplification_bias: 74, exposure_skew: 62, algorithmic_weight: 80, engagement_loop_strength: 76, recommendation_dependency: 72, default_bias: 72, control_access: 58, opt_out_barriers: 63, content_clustering: 66, echo_chamber_score: 68, exposure_divergence: 60, scroll_trigger: 80, autoplay: 72, infinite_feed: 85, session_duration: 70 },
+  'youtube.com':    { virality_rate: 70, amplification_bias: 75, exposure_skew: 65, algorithmic_weight: 82, engagement_loop_strength: 78, recommendation_dependency: 80, default_bias: 68, control_access: 52, opt_out_barriers: 60, content_clustering: 72, echo_chamber_score: 74, exposure_divergence: 65, scroll_trigger: 70, autoplay: 88, infinite_feed: 82, session_duration: 76 },
+  'facebook.com':   { virality_rate: 63, amplification_bias: 70, exposure_skew: 58, algorithmic_weight: 76, engagement_loop_strength: 72, recommendation_dependency: 68, default_bias: 68, control_access: 53, opt_out_barriers: 60, content_clustering: 70, echo_chamber_score: 74, exposure_divergence: 60, scroll_trigger: 72, autoplay: 68, infinite_feed: 76, session_duration: 64 },
+  'reddit.com':     { virality_rate: 60, amplification_bias: 65, exposure_skew: 55, algorithmic_weight: 62, engagement_loop_strength: 60, recommendation_dependency: 55, default_bias: 58, control_access: 45, opt_out_barriers: 50, content_clustering: 75, echo_chamber_score: 80, exposure_divergence: 70, scroll_trigger: 65, autoplay: 40, infinite_feed: 78, session_duration: 62 },
+  'x.com':          { virality_rate: 75, amplification_bias: 78, exposure_skew: 70, algorithmic_weight: 76, engagement_loop_strength: 72, recommendation_dependency: 68, default_bias: 65, control_access: 50, opt_out_barriers: 58, content_clustering: 78, echo_chamber_score: 82, exposure_divergence: 72, scroll_trigger: 78, autoplay: 60, infinite_feed: 80, session_duration: 68 },
+  'twitter.com':    { virality_rate: 75, amplification_bias: 78, exposure_skew: 70, algorithmic_weight: 76, engagement_loop_strength: 72, recommendation_dependency: 68, default_bias: 65, control_access: 50, opt_out_barriers: 58, content_clustering: 78, echo_chamber_score: 82, exposure_divergence: 72, scroll_trigger: 78, autoplay: 60, infinite_feed: 80, session_duration: 68 },
+};
+
+function detectKnownPlatform(url) {
+  try {
+    const hostname = new URL(url).hostname.replace(/^www\./, '');
+    for (const [domain, baseline] of Object.entries(KNOWN_PLATFORM_URLS)) {
+      if (hostname === domain || hostname.endsWith('.' + domain)) return baseline;
+    }
+  } catch (_) {}
+  return null;
+}
+
 // ─── Web Crawl Risk Derivation ───────────────────────────────────────────────
+// Derives the same 16 risk variables used by dsaRiskEngine.js from raw HTML signals.
+// Each variable is 0-100 where HIGHER = MORE RISK. The scoring must produce
+// genuinely differentiated results per site (a news blog ≠ TikTok ≠ a gov site).
 async function deriveVariablesFromCrawl(url, overrides = {}) {
+  // If it's a known major platform, use the authoritative structural baseline
+  // (their home pages are auth-gated or JS-rendered — crawling the HTML gives nothing useful)
+  const knownBaseline = detectKnownPlatform(url);
+  if (knownBaseline) {
+    console.log(`[DSA Crawl] Detected known platform for ${url} — using structural baseline`);
+    return { platform: 'Website', ...knownBaseline, ...overrides };
+  }
   let html = '';
   try {
     const res = await fetch(url, {
@@ -101,57 +132,162 @@ async function deriveVariablesFromCrawl(url, overrides = {}) {
   }
 
   const lower = html.toLowerCase();
-  const len = html.length || 1;
+  const len = Math.max(html.length, 1);
 
-  // Structural signals derived from HTML content
-  const hasAutoplay       = (lower.match(/autoplay/g)        || []).length;
-  const hasInfinitScroll  = (lower.match(/infinite[-_]scroll|load.?more|pagination/g) || []).length;
-  const hasNotifications  = (lower.match(/notification|push.?alert|subscribe/g) || []).length;
-  const hasVideoCount     = (lower.match(/<video|video\.js|videojs/g) || []).length;
-  const hasAds            = (lower.match(/advertisement|google.*ad|dfp|gpt\.js|adsbygoogle/g) || []).length;
-  const hasSocialEmbed    = (lower.match(/facebook|twitter|instagram|tiktok|youtube/g) || []).length;
-  const hasComments       = (lower.match(/comment|disqus|livefyre/g) || []).length;
-  const hasPersonalization= (lower.match(/personali[sz]|recommend|for.?you|because.?you/g) || []).length;
-  const hasOptOut         = (lower.match(/opt.?out|unsubscribe|privacy.?settings|cookie.?settings/g) || []).length;
-  const hasClickbait      = (lower.match(/you.?won.?t.?believe|shocking|viral|trending|must.?see/g) || []).length;
-  const scriptCount       = (lower.match(/<script/g) || []).length;
-  const linkDensity       = Math.min(100, ((lower.match(/<a /g) || []).length / (len / 5000)) * 10);
-
-  // Normalize signals to 0-100 variables
-  const autoplayScore      = Math.min(100, hasAutoplay * 25 + 40);
-  const scrollScore        = Math.min(100, hasInfinitScroll * 30 + 35);
-  const notifScore         = Math.min(100, hasNotifications * 15 + 30);
-  const viralityScore      = Math.min(100, hasClickbait * 15 + hasSocialEmbed * 5 + 30);
-  const adScore            = Math.min(100, hasAds * 10 + 20);
-  const algoScore          = Math.min(100, hasPersonalization * 20 + scriptCount * 1.5 + 30);
-  const controlScore       = Math.max(0, 70 - hasOptOut * 15);  // more opt-outs = lower (better) barrier
-  const engagementLoopScore= Math.min(100, hasComments * 8 + hasVideoCount * 10 + 35);
-  const sessionScore       = Math.min(100, scrollScore * 0.5 + autoplayScore * 0.3 + notifScore * 0.2);
-
-  console.log(`[DSA Crawl] URL: ${url}, autoplay:${hasAutoplay}, infiniteScroll:${hasInfinitScroll}, personalization:${hasPersonalization}, clickbait:${hasClickbait}, scripts:${scriptCount}`);
-
-  const vars = {
-    platform: 'Website',
-    virality_rate:             clamp(viralityScore),
-    amplification_bias:        clamp(algoScore),
-    exposure_skew:             clamp(adScore + linkDensity * 0.3),
-    algorithmic_weight:        clamp(algoScore + hasPersonalization * 5),
-    engagement_loop_strength:  clamp(engagementLoopScore),
-    recommendation_dependency: clamp(algoScore * 0.8),
-    default_bias:              clamp(controlScore),
-    control_access:            clamp(controlScore * 0.8),
-    opt_out_barriers:          clamp(controlScore),
-    content_clustering:        clamp(viralityScore * 0.7 + algoScore * 0.3),
-    echo_chamber_score:        clamp(algoScore * 0.6 + viralityScore * 0.4),
-    exposure_divergence:       clamp(50 + (hasPersonalization - hasOptOut) * 5),
-    scroll_trigger:            clamp(scrollScore),
-    autoplay:                  clamp(autoplayScore),
-    infinite_feed:             clamp(scrollScore * 0.9 + notifScore * 0.1),
-    session_duration:          clamp(sessionScore),
-    ...overrides
+  // ── Raw signal counts ────────────────────────────────────────────────────
+  const s = {
+    autoplay:         (lower.match(/autoplay/g) || []).length,
+    infiniteScroll:   (lower.match(/infinite.?scroll|virtuali[sz]ed.?list|virtual.?scroll/g) || []).length,
+    loadMore:         (lower.match(/load.?more|show.?more|fetch.?next/g) || []).length,
+    pushNotif:        (lower.match(/push.?notif|service.?worker|web.?push/g) || []).length,
+    personalization:  (lower.match(/personali[sz]|for.?you|because.?you.?(?:watch|liked|followed)|tailored.?(?:for|to)/g) || []).length,
+    recommendation:   (lower.match(/recommend|suggested|you.?may.?also.?like|more.?like.?this/g) || []).length,
+    optOutGDPR:       (lower.match(/manage.?cookie|cookie.?prefer|gdpr|opt.?out.?of|privacy.?settings|your.?data.?choice/g) || []).length,
+    clickbait:        (lower.match(/you.?won.?t.?believe|must.?watch|shocking|jaw.?drop|viral.?moment|trending.?now/g) || []).length,
+    ads:              (lower.match(/adsbygoogle|doubleclick|googletag|gpt\.js|ad.?slot|sponsored.?content|promoted.?post/g) || []).length,
+    socialShare:      (lower.match(/share.?to.?(?:facebook|twitter|instagram|tiktok)|addthis|sharethis/g) || []).length,
+    videoEmbed:       (lower.match(/<video |youtube\.com\/embed|vimeo\.com\/embed|videojs/g) || []).length,
+    comments:         (lower.match(/disqus|livefyre|comment.?form|post.?a.?comment|reply.?to.?comment/g) || []).length,
+    scripts:          (lower.match(/<script/g) || []).length,
+    links:            (lower.match(/<a /g) || []).length,
+    trackingPixel:    (lower.match(/pixel|analytics|gtag|fbq\(|_gaq|mixpanel|amplitude/g) || []).length,
   };
 
-  return vars;
+  console.log(`[DSA Crawl] ${url} signals:`, JSON.stringify(s));
+
+  // ── Helper: scale a count to 0-100 with a cap ────────────────────────────
+  // scale(count, perUnit, floor, cap): floor + count*perUnit, capped at cap
+  const scale = (count, perUnit, floor, cap) => Math.min(cap, floor + count * perUnit);
+
+  // ── 1. VIRALITY RATE (IRS-1): how much the site incentivises viral spread ─
+  // Signals: clickbait titles, social share buttons, trending content
+  const virality_rate = clamp(
+    scale(s.clickbait, 18, 10, 90) * 0.5 +
+    scale(s.socialShare, 12, 5, 60) * 0.3 +
+    scale(s.ads, 5, 0, 30) * 0.2
+  );
+
+  // ── 2. AMPLIFICATION BIAS (IRS-2): algorithmic boosting of content ────────
+  // Signals: personalization tokens, tracking scripts, recommendation engines
+  const amplification_bias = clamp(
+    scale(s.personalization, 15, 5, 80) * 0.45 +
+    scale(s.recommendation, 8, 5, 50) * 0.30 +
+    scale(s.trackingPixel, 4, 5, 40) * 0.25
+  );
+
+  // ── 3. EXPOSURE SKEW (IRS-3): asymmetric content distribution ─────────────
+  // Signals: ad density, link density relative to page size
+  const linkDensityScore = Math.min(50, (s.links / (len / 4000)) * 6);
+  const exposure_skew = clamp(scale(s.ads, 10, 5, 60) * 0.6 + linkDensityScore * 0.4);
+
+  // ── 4. ALGORITHMIC WEIGHT (MRS-1): degree of algorithmic control over feed ─
+  const algorithmic_weight = clamp(
+    scale(s.personalization, 12, 10, 70) * 0.40 +
+    scale(s.recommendation, 8, 5, 50) * 0.35 +
+    scale(s.scripts, 0.8, 5, 30) * 0.25
+  );
+
+  // ── 5. ENGAGEMENT LOOP STRENGTH (MRS-2): how sticky the engagement loops are
+  // Signals: comments, videos, notifications, infinite scroll
+  const engagement_loop_strength = clamp(
+    scale(s.comments, 15, 5, 55) * 0.35 +
+    scale(s.videoEmbed, 12, 5, 50) * 0.30 +
+    scale(s.pushNotif, 20, 0, 40) * 0.20 +
+    scale(s.loadMore + s.infiniteScroll, 10, 0, 30) * 0.15
+  );
+
+  // ── 6. RECOMMENDATION DEPENDENCY (MRS-3): reliance on algo-driven content ─
+  const recommendation_dependency = clamp(
+    scale(s.recommendation, 10, 5, 65) * 0.55 +
+    scale(s.personalization, 6, 5, 35) * 0.45
+  );
+
+  // ── UARS variables: HIGHER score = MORE barriers to user autonomy (more risk)
+  // Opt-out controls REDUCE risk (good). Tracking/personalization INCREASES risk.
+  // Floor at 30 — no crawled page should ever reach 0 autonomy risk (that'd mean perfect controls).
+  // Ceiling reduced: absence of GDPR text in HTML ≠ no controls (could be JS-rendered).
+  const optOutStrength = Math.min(s.optOutGDPR, 6);
+  const trackingBurden = scale(s.trackingPixel, 3, 0, 20);
+  const personBurden   = scale(s.personalization, 2, 0, 12);
+
+  // ── 7. DEFAULT BIAS (UARS-1): system defaults that disadvantage users ─────
+  const default_bias = clamp(55 - optOutStrength * 6 + trackingBurden + personBurden);
+
+  // ── 8. CONTROL ACCESS (UARS-2): how accessible user controls are ──────────
+  const control_access = clamp(50 - optOutStrength * 6 + trackingBurden);
+
+  // ── 9. OPT-OUT BARRIERS (UARS-3): friction to opting out of tracking/algo ─
+  const opt_out_barriers = clamp(52 - optOutStrength * 7 + trackingBurden + personBurden);
+
+  // ── 10. CONTENT CLUSTERING (SIRS-1): how narrowly content is clustered ────
+  const content_clustering = clamp(
+    scale(s.personalization, 10, 10, 65) * 0.50 +
+    scale(s.clickbait, 10, 0, 40) * 0.30 +
+    scale(s.recommendation, 5, 0, 25) * 0.20
+  );
+
+  // ── 11. ECHO CHAMBER SCORE (SIRS-2): reinforcement of existing views ───────
+  const echo_chamber_score = clamp(
+    scale(s.personalization, 9, 10, 60) * 0.50 +
+    scale(s.recommendation, 6, 5, 40) * 0.30 +
+    scale(s.socialShare, 5, 0, 20) * 0.20
+  );
+
+  // ── 12. EXPOSURE DIVERGENCE (SIRS-3): divergence in what users see ────────
+  const exposure_divergence = clamp(
+    scale(s.personalization, 8, 15, 65) * 0.55 +
+    scale(s.ads, 4, 0, 25) * 0.25 +
+    scale(s.recommendation, 4, 0, 20) * 0.20
+  );
+
+  // ── 13. SCROLL TRIGGER (AS-1): compulsive scroll incentivisation ──────────
+  const scroll_trigger = clamp(
+    scale(s.infiniteScroll, 30, 10, 80) * 0.55 +
+    scale(s.loadMore, 12, 5, 40) * 0.25 +
+    scale(s.pushNotif, 15, 0, 25) * 0.20
+  );
+
+  // ── 14. AUTOPLAY (AS-2): auto-advancing content ───────────────────────────
+  const autoplay = clamp(
+    scale(s.autoplay, 28, 5, 85) * 0.65 +
+    scale(s.videoEmbed, 8, 0, 30) * 0.35
+  );
+
+  // ── 15. INFINITE FEED (AS-3): endless content delivery ───────────────────
+  const infinite_feed = clamp(
+    scale(s.infiniteScroll, 32, 10, 85) * 0.60 +
+    scale(s.loadMore, 10, 5, 35) * 0.25 +
+    scale(s.recommendation, 4, 0, 20) * 0.15
+  );
+
+  // ── 16. SESSION DURATION (AS-4): design features that extend sessions ─────
+  const session_duration = clamp(
+    scroll_trigger * 0.35 +
+    autoplay * 0.30 +
+    scale(s.pushNotif, 15, 0, 25) * 0.20 +
+    scale(s.videoEmbed, 5, 0, 20) * 0.15
+  );
+
+  return {
+    platform: 'Website',
+    virality_rate,
+    amplification_bias,
+    exposure_skew,
+    algorithmic_weight,
+    engagement_loop_strength,
+    recommendation_dependency,
+    default_bias,
+    control_access,
+    opt_out_barriers,
+    content_clustering,
+    echo_chamber_score,
+    exposure_divergence,
+    scroll_trigger,
+    autoplay,
+    infinite_feed,
+    session_duration,
+    ...overrides
+  };
 }
 
 // ─── DSA Risk Engine (inlined — no local imports allowed) ────────────────────
@@ -224,6 +360,7 @@ function normalizePlatformData(platform, rawData) {
 // ─── Variable derivation from normalized data ────────────────────────────────
 function deriveVariables(platform, normalizedData, overrides = {}) {
   // Platform structural baselines
+  // Must match PLATFORM_DEFAULTS in lib/dsaRiskEngine.js exactly
   const PLATFORM_BASELINES = {
     TikTok: {
       virality_rate: 72, amplification_bias: 80, exposure_skew: 68,
@@ -238,6 +375,41 @@ function deriveVariables(platform, normalizedData, overrides = {}) {
       default_bias: 70, control_access: 55, opt_out_barriers: 62,
       content_clustering: 68, echo_chamber_score: 72, exposure_divergence: 58,
       scroll_trigger: 75, autoplay: 70, infinite_feed: 80, session_duration: 66
+    },
+    Instagram: {
+      virality_rate: 68, amplification_bias: 74, exposure_skew: 62,
+      algorithmic_weight: 80, engagement_loop_strength: 76, recommendation_dependency: 72,
+      default_bias: 72, control_access: 58, opt_out_barriers: 63,
+      content_clustering: 66, echo_chamber_score: 68, exposure_divergence: 60,
+      scroll_trigger: 80, autoplay: 72, infinite_feed: 85, session_duration: 70
+    },
+    YouTube: {
+      virality_rate: 70, amplification_bias: 75, exposure_skew: 65,
+      algorithmic_weight: 82, engagement_loop_strength: 78, recommendation_dependency: 80,
+      default_bias: 68, control_access: 52, opt_out_barriers: 60,
+      content_clustering: 72, echo_chamber_score: 74, exposure_divergence: 65,
+      scroll_trigger: 70, autoplay: 88, infinite_feed: 82, session_duration: 76
+    },
+    Reddit: {
+      virality_rate: 60, amplification_bias: 65, exposure_skew: 55,
+      algorithmic_weight: 62, engagement_loop_strength: 60, recommendation_dependency: 55,
+      default_bias: 58, control_access: 45, opt_out_barriers: 50,
+      content_clustering: 75, echo_chamber_score: 80, exposure_divergence: 70,
+      scroll_trigger: 65, autoplay: 40, infinite_feed: 78, session_duration: 62
+    },
+    X: {
+      virality_rate: 75, amplification_bias: 78, exposure_skew: 70,
+      algorithmic_weight: 76, engagement_loop_strength: 72, recommendation_dependency: 68,
+      default_bias: 65, control_access: 50, opt_out_barriers: 58,
+      content_clustering: 78, echo_chamber_score: 82, exposure_divergence: 72,
+      scroll_trigger: 78, autoplay: 60, infinite_feed: 80, session_duration: 68
+    },
+    Facebook: {
+      virality_rate: 63, amplification_bias: 70, exposure_skew: 58,
+      algorithmic_weight: 76, engagement_loop_strength: 72, recommendation_dependency: 68,
+      default_bias: 68, control_access: 53, opt_out_barriers: 60,
+      content_clustering: 70, echo_chamber_score: 74, exposure_divergence: 60,
+      scroll_trigger: 72, autoplay: 68, infinite_feed: 76, session_duration: 64
     }
   };
 
