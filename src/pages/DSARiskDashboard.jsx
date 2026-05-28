@@ -155,11 +155,13 @@ export default function DSARiskDashboard() {
         payload.crawl_url = crawlUrl;
       }
       const res = await base44.functions.invoke("runDSARiskAssessment", payload);
-      // res.data is the parsed response body: { success, output, api_metadata, ... }
-      const body = res.data;
-      const output = body.output || body;
+      console.log("[DSA] raw res:", JSON.stringify(res?.data).slice(0, 300));
+      // base44 SDK: res.data is the parsed response body
+      const body = res?.data ?? res;
+      const output = body?.output ?? body;
+      console.log("[DSA] output:", JSON.stringify(output).slice(0, 200));
       setResult(output);
-      setApiMetadata(body.api_metadata || null);
+      setApiMetadata(body?.api_metadata || null);
       if (inputMode === "crawl") {
         await queryClient.invalidateQueries({ queryKey: ["dsa-snapshots-crawl"] });
         await queryClient.refetchQueries({ queryKey: ["dsa-snapshots-crawl"] });
