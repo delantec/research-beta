@@ -144,6 +144,7 @@ export default function DSARiskDashboard() {
   const runAssessment = async () => {
     setLoading(true);
     setResult(null);
+    resultRef.current = null;
     setSelectedSnapshot(null);
     setRunError(null);
     try {
