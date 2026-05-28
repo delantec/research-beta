@@ -349,8 +349,8 @@ Deno.serve(async (req) => {
       try {
         const siFindings = await base44.asServiceRole.entities.SocialPressureInput.filter({ 
           platform: run.target_identifier 
-        });
-        if (siFindings && siFindings.length > 0) {
+        }, "-created_date", 1);
+        if (siFindings.length > 0) {
           const siData = siFindings[0];
           // Merge SIA-derived signals into collected signals
           if (siData.content_frequency) signals.content_frequency = Math.max(signals.content_frequency || 0, siData.content_frequency);
@@ -360,7 +360,7 @@ Deno.serve(async (req) => {
           if (siData.feedback_intensity) signals.feedback_intensity = Math.max(signals.feedback_intensity || 0, siData.feedback_intensity);
         }
       } catch (e) {
-        console.log("SIA findings not found or error:", e.message);
+        console.warn("Could not fetch SIA findings:", e.message);
       }
 
       const sensitivity = {};
@@ -416,7 +416,7 @@ Deno.serve(async (req) => {
        try {
          const siFindings = await base44.asServiceRole.entities.SocialPressureInput.filter({ 
            platform: run.target_identifier 
-         });
+         }, "-created_date", 1);
          if (siFindings.length > 0) {
            const siData = siFindings[0];
            // Merge SIA-derived signals into collected signals
@@ -446,8 +446,8 @@ Deno.serve(async (req) => {
        if (run.target_identifier) {
          try {
            const assessments = await base44.asServiceRole.entities.Assessment.filter({
-             api_platform: run.target_identifier
-           });
+             api_platform: run.target_identifier,
+           }, "-updated_date", 1);
            if (assessments.length > 0 && (assessments[0].license_status === "revoked" || assessments[0].authority_decision === "denied")) {
              determination = "Does Not Meet ASM Standards";
            }
