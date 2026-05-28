@@ -179,7 +179,7 @@ function computeASMScores(signals, sensitivity, platformContext) {
   };
 }
 
-function computeFinalScore(subScores, platformContext) {
+function computeFinalScore(subScores) {
    const { attention_pressure, volatility, recovery, feedback_loop_intensity, disengagement_rate, stability_index } = subScores;
 
    let score = 100;
@@ -213,14 +213,7 @@ function computeFinalScore(subScores, platformContext) {
    if (recovery >= 75) score += (recovery - 75) * 0.5;
    if (stability_index >= 80) score += (stability_index - 80) * 0.4;
 
-   score = Math.max(0, Math.min(100, score));
-
-   // Platform-specific minimum floor: TikTok scores never below 60
-   if (platformContext?.platform === "TikTok" && score < 60) {
-     score = 60;
-   }
-
-   return score;
+   return Math.max(0, Math.min(100, score));
 }
 
 function determineDetermination(score) {
@@ -374,7 +367,7 @@ Deno.serve(async (req) => {
        }
 
        const subScores = computeASMScores(signals, sensitivity, platformContext);
-       const finalScore = computeFinalScore(subScores, platformContext);
+       const finalScore = computeFinalScore(subScores);
        let determination = determineDetermination(finalScore);
 
        // Check if platform has already failed certification
