@@ -20,7 +20,7 @@ async function fetchTikTokDSAData() {
     query: { and: [{ operation: "GT", field_name: "view_count", field_values: ["1000"] }] },
     start_date: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0].replace(/-/g, ''),
     end_date: new Date().toISOString().split('T')[0].replace(/-/g, ''),
-    max_count: 20
+    max_count: 50
   };
   const url = new URL('https://open.tiktokapis.com/v2/research/video/query/');
   url.searchParams.append('fields', 'id,video_description,create_time,like_count,comment_count,share_count,view_count');
