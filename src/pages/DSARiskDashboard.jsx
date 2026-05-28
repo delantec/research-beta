@@ -156,9 +156,13 @@ export default function DSARiskDashboard() {
         payload.crawl_url = crawlUrl;
       }
       const res = await base44.functions.invoke("runDSARiskAssessment", payload);
-      const body = res?.data ?? res;
-      const output = body?.output ?? body;
-      setResult(output);
+      // base44.functions.invoke returns axios response: { data: { output, api_metadata, ... } }
+      const body = res?.data;
+      const output = body?.output;
+      if (!output || typeof output.total_risk_score !== "number") {
+        throw new Error("Invalid response from assessment engine");
+      }
+      setResult({ ...output }); // spread to force new object reference
       setApiMetadata(body?.api_metadata || null);
       // Refetch snapshots in background (don't await — avoids state race)
       if (inputMode === "crawl") {
