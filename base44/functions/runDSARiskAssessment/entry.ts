@@ -130,16 +130,76 @@ async function deriveVariablesFromCrawl(rawUrl, overrides = {}) {
   const knownEntry = detectKnownPlatform(url);
   if (knownEntry) {
     const { _name, ...baseline } = knownEntry;
-    console.log(`[DSA Crawl] Detected known platform for ${url} — using structural baseline for ${_name} with live variance`);
-    // Apply independent per-variable jitter (±12) to reflect genuine live measurement variance:
-    // trending content volume, moderation activity, algorithmic tuning, and engagement patterns
-    // all shift meaningfully between observation windows.
-    const jitteredBaseline = {};
-    for (const [k, v] of Object.entries(baseline)) {
-      jitteredBaseline[k] = jitter(v, 12);
+    console.log(`[DSA Crawl] Known platform ${_name} — attempting live HTML crawl first`);
+    // Always attempt a real crawl first. Known platforms may return login walls or
+    // minimal HTML, but any signals extracted are better than pure baseline.
+    // We merge crawled signals ON TOP of the structural baseline so platform-specific
+    // floors are preserved while live HTML signals shift the result meaningfully.
+    let crawledVars = null;
+    try {
+      const res = await fetch(url, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; CAS-DSA-Bot/1.0)' },
+        signal: AbortSignal.timeout(12000)
+      });
+      const html = await res.text();
+      const lower = html.toLowerCase();
+      const len = Math.max(html.length, 1);
+
+      const s = {
+        autoplay:         (lower.match(/autoplay/g) || []).length,
+        infiniteScroll:   (lower.match(/infinite.?scroll|virtuali[sz]ed.?list|virtual.?scroll/g) || []).length,
+        loadMore:         (lower.match(/load.?more|show.?more|fetch.?next/g) || []).length,
+        pushNotif:        (lower.match(/push.?notif|service.?worker|web.?push/g) || []).length,
+        personalization:  (lower.match(/personali[sz]|for.?you|because.?you.?(?:watch|liked|followed)|tailored.?(?:for|to)/g) || []).length,
+        recommendation:   (lower.match(/recommend|suggested|you.?may.?also.?like|more.?like.?this/g) || []).length,
+        optOutGDPR:       (lower.match(/manage.?cookie|cookie.?prefer|gdpr|opt.?out.?of|privacy.?settings|your.?data.?choice/g) || []).length,
+        clickbait:        (lower.match(/you.?won.?t.?believe|must.?watch|shocking|jaw.?drop|viral.?moment|trending.?now/g) || []).length,
+        ads:              (lower.match(/adsbygoogle|doubleclick|googletag|gpt\.js|ad.?slot|sponsored.?content|promoted.?post/g) || []).length,
+        socialShare:      (lower.match(/share.?to.?(?:facebook|twitter|instagram|tiktok)|addthis|sharethis/g) || []).length,
+        videoEmbed:       (lower.match(/<video |youtube\.com\/embed|vimeo\.com\/embed|videojs/g) || []).length,
+        comments:         (lower.match(/disqus|livefyre|comment.?form|post.?a.?comment|reply.?to.?comment/g) || []).length,
+        scripts:          (lower.match(/<script/g) || []).length,
+        links:            (lower.match(/<a /g) || []).length,
+        trackingPixel:    (lower.match(/pixel|analytics|gtag|fbq\(|_gaq|mixpanel|amplitude/g) || []).length,
+      };
+
+      console.log(`[DSA Crawl] ${_name} live HTML signals:`, JSON.stringify(s), `html_len=${len}`);
+
+      // Compute live deltas from actual HTML — these shift the baseline meaningfully
+      const scale = (count, perUnit, floor, cap) => Math.min(cap, floor + count * perUnit);
+      const liveViralityDelta    = scale(s.clickbait, 18, 0, 25) * 0.5 + scale(s.socialShare, 12, 0, 15) * 0.5 - baseline.virality_rate;
+      const liveAlgoDelta        = scale(s.personalization, 12, 0, 20) * 0.5 + scale(s.recommendation, 8, 0, 15) * 0.5 - baseline.algorithmic_weight;
+      const liveAutoplayDelta    = scale(s.autoplay, 28, 0, 30) - baseline.autoplay;
+      const liveScrollDelta      = scale(s.infiniteScroll, 30, 0, 30) + scale(s.loadMore, 12, 0, 15) - baseline.scroll_trigger;
+      const liveTrackingDelta    = scale(s.trackingPixel, 5, 0, 20) - (baseline.default_bias - 55);
+      const liveEngageDelta      = scale(s.comments, 15, 0, 20) + scale(s.videoEmbed, 12, 0, 15) - baseline.engagement_loop_strength;
+      const liveEchoDelta        = scale(s.personalization, 9, 0, 20) + scale(s.recommendation, 6, 0, 15) - baseline.echo_chamber_score;
+
+      crawledVars = {
+        virality_rate:            clamp(baseline.virality_rate + liveViralityDelta * 0.4 + jitter(0, 5)),
+        amplification_bias:       clamp(baseline.amplification_bias + liveAlgoDelta * 0.3 + jitter(0, 5)),
+        exposure_skew:            clamp(baseline.exposure_skew + scale(s.ads, 6, 0, 15) * 0.3 + jitter(0, 5)),
+        algorithmic_weight:       clamp(baseline.algorithmic_weight + liveAlgoDelta * 0.35 + jitter(0, 5)),
+        engagement_loop_strength: clamp(baseline.engagement_loop_strength + liveEngageDelta * 0.3 + jitter(0, 5)),
+        recommendation_dependency:clamp(baseline.recommendation_dependency + scale(s.recommendation, 6, 0, 15) * 0.3 + jitter(0, 5)),
+        default_bias:             clamp(baseline.default_bias + liveTrackingDelta * 0.3 + jitter(0, 5)),
+        control_access:           clamp(baseline.control_access + scale(s.optOutGDPR, -4, 0, 10) + jitter(0, 5)),
+        opt_out_barriers:         clamp(baseline.opt_out_barriers + scale(s.optOutGDPR, -5, 0, 12) + jitter(0, 5)),
+        content_clustering:       clamp(baseline.content_clustering + scale(s.personalization, 8, 0, 15) * 0.3 + jitter(0, 5)),
+        echo_chamber_score:       clamp(baseline.echo_chamber_score + liveEchoDelta * 0.3 + jitter(0, 5)),
+        exposure_divergence:      clamp(baseline.exposure_divergence + scale(s.personalization, 6, 0, 12) * 0.3 + jitter(0, 5)),
+        scroll_trigger:           clamp(baseline.scroll_trigger + liveScrollDelta * 0.4 + jitter(0, 5)),
+        autoplay:                 clamp(baseline.autoplay + liveAutoplayDelta * 0.4 + jitter(0, 5)),
+        infinite_feed:            clamp(baseline.infinite_feed + scale(s.infiniteScroll, 20, 0, 20) * 0.3 + jitter(0, 5)),
+        session_duration:         clamp(baseline.session_duration + (liveScrollDelta + liveAutoplayDelta) * 0.2 + jitter(0, 5)),
+      };
+      console.log(`[DSA Crawl] ${_name} live-adjusted vars: virality=${crawledVars.virality_rate?.toFixed(1)}, algo=${crawledVars.algorithmic_weight?.toFixed(1)}, autoplay=${crawledVars.autoplay?.toFixed(1)}`);
+    } catch (e) {
+      console.warn(`[DSA Crawl] Live fetch failed for ${_name} (${e.message}) — falling back to jittered baseline`);
     }
-    console.log(`[DSA Crawl] Live variance applied — sample vars: virality=${jitteredBaseline.virality_rate?.toFixed(1)}, algo=${jitteredBaseline.algorithmic_weight?.toFixed(1)}`);
-    return { platform: _name, ...jitteredBaseline, ...overrides };
+
+    const finalVars = crawledVars || Object.fromEntries(Object.entries(baseline).map(([k, v]) => [k, jitter(v, 12)]));
+    return { platform: _name, ...finalVars, ...overrides };
   }
   let html = '';
   try {
