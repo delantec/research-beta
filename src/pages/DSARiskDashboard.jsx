@@ -147,25 +147,21 @@ export default function DSARiskDashboard() {
         payload.crawl_url = crawlUrl;
       }
       const res = await base44.functions.invoke("runDSARiskAssessment", payload);
-      // base44.functions.invoke returns axios response: { data: { output, api_metadata, ... } }
       const body = res?.data;
       const output = body?.output;
       if (!output || typeof output.total_risk_score !== "number") {
-        throw new Error("Invalid response from assessment engine");
+        setRunError(`Response error: ${JSON.stringify(body)?.slice(0, 200)}`);
+        setLoading(false);
+        return;
       }
       setSelectedSnapshot(null);
       setLastRunResult({ ...output });
       setActiveDisplay({ ...output });
       setApiMetadata(body?.api_metadata || null);
-      // Refetch snapshots in background (don't await — avoids state race)
-      if (inputMode === "crawl") {
-        queryClient.invalidateQueries({ queryKey: ["dsa-snapshots-crawl"] });
-      } else {
-        queryClient.invalidateQueries({ queryKey: ["dsa-snapshots", platform] });
-      }
+      queryClient.invalidateQueries({ queryKey: inputMode === "crawl" ? ["dsa-snapshots-crawl"] : ["dsa-snapshots", platform] });
     } catch (e) {
-      console.error(e);
-      setRunError(e?.response?.data?.error || e?.message || "Assessment failed. Check the URL and try again.");
+      console.error("[DSA] error:", e?.message, e?.response?.data);
+      setRunError(e?.response?.data?.error || e?.message || "Assessment failed.");
     }
     setLoading(false);
   };
@@ -405,6 +401,13 @@ export default function DSARiskDashboard() {
           </div>
         </div>
       </div>
+
+      {/* Error banner — always visible */}
+      {runError && (
+        <div className="rounded-lg border border-red-600 bg-red-900/30 px-4 py-3 text-sm text-red-300">
+          ⚠ {runError}
+        </div>
+      )}
 
       {/* Variable Editor — only show in manual mode */}
       {inputMode === "manual" && (
