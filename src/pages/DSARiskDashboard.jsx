@@ -302,7 +302,13 @@ export default function DSARiskDashboard() {
             className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
-            {loading ? "Running…" : "Run Assessment"}
+            {loading 
+              ? "Running…" 
+              : inputMode === "crawl" 
+              ? "Crawl Website" 
+              : inputMode === "api" 
+              ? "Run API Assessment" 
+              : "Run Assessment"}
           </button>
         </div>
 
