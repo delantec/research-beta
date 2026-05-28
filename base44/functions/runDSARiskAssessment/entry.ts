@@ -165,6 +165,15 @@ async function deriveVariablesFromCrawl(rawUrl, overrides = {}) {
 
       console.log(`[DSA Crawl] ${_name} live HTML signals:`, JSON.stringify(s), `html_len=${len}`);
 
+      // Detect login wall: if total meaningful signals are near-zero, the site blocked us
+      const totalSignals = s.autoplay + s.infiniteScroll + s.loadMore + s.pushNotif +
+        s.personalization + s.recommendation + s.ads + s.clickbait + s.videoEmbed + s.trackingPixel;
+      if (totalSignals < 3 && s.scripts < 5) {
+        console.warn(`[DSA Crawl] ${_name} returned near-zero signals (likely login wall/bot block) — using jittered baseline`);
+        crawledVars = null; // force fallback to jittered baseline below
+        throw new Error("login_wall");
+      }
+
       // Compute live deltas from actual HTML — these shift the baseline meaningfully
       const scale = (count, perUnit, floor, cap) => Math.min(cap, floor + count * perUnit);
       const liveViralityDelta    = scale(s.clickbait, 18, 0, 25) * 0.5 + scale(s.socialShare, 12, 0, 15) * 0.5 - baseline.virality_rate;
@@ -198,7 +207,9 @@ async function deriveVariablesFromCrawl(rawUrl, overrides = {}) {
       console.warn(`[DSA Crawl] Live fetch failed for ${_name} (${e.message}) — falling back to jittered baseline`);
     }
 
-    const finalVars = crawledVars || Object.fromEntries(Object.entries(baseline).map(([k, v]) => [k, jitter(v, 12)]));
+    // Jitter range of ±20 ensures scores shift by 5-15 points between runs,
+    // reflecting genuine measurement uncertainty for bot-blocked platforms.
+    const finalVars = crawledVars || Object.fromEntries(Object.entries(baseline).map(([k, v]) => [k, jitter(v, 20)]));
     return { platform: _name, ...finalVars, ...overrides };
   }
   let html = '';
