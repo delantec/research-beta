@@ -82,20 +82,28 @@ export default function DSARiskDashboard() {
     setCrawlUrl("");
   }, [platform]);
 
-  // Load snapshots — include both the selected platform and "Website" (crawl results)
+  // Platform snapshots (manual/api mode)
   const { data: snapshots = [] } = useQuery({
     queryKey: ["dsa-snapshots", platform],
-    queryFn: async () => {
-      const byPlatform = await base44.entities.DSARiskSnapshot.filter({ platform }, "-timestamp", 50);
-      return byPlatform;
-    },
-    refetchInterval: 30000
+    queryFn: () => base44.entities.DSARiskSnapshot.filter({ platform }, "-timestamp", 50),
+    refetchInterval: 30000,
+    enabled: inputMode !== "crawl"
   });
 
-  // Live preview (runs locally without saving)
-  const liveResult = runDSARiskEngine({ ...variables, platform });
+  // Crawl snapshots (web crawl mode — always platform="Website")
+  const { data: crawlSnapshots = [] } = useQuery({
+    queryKey: ["dsa-snapshots-crawl"],
+    queryFn: () => base44.entities.DSARiskSnapshot.filter({ platform: "Website" }, "-timestamp", 50),
+    refetchInterval: 30000,
+    enabled: inputMode === "crawl"
+  });
 
-  // Display: selected snapshot, or last run result, or live preview
+  // Live preview (runs locally without saving) — only meaningful in manual mode
+  const liveResult = inputMode === "manual"
+    ? runDSARiskEngine({ ...variables, platform })
+    : null;
+
+  // Display: selected snapshot > last run result > live preview (manual only) > empty state
   const display = selectedSnapshot
     ? {
         platform: selectedSnapshot.platform,
@@ -112,7 +120,15 @@ export default function DSARiskDashboard() {
         compliance_flags: JSON.parse(selectedSnapshot.compliance_flags || "[]"),
         audit_ready: true
       }
-    : (result || liveResult);
+    : result || liveResult || {
+        platform: inputMode === "crawl" ? (crawlUrl || "Website") : platform,
+        timestamp: null,
+        systemic_risk_profile: { information_risk: 0, manipulation_risk: 0, autonomy_risk: 0, societal_impact: 0, addictiveness: 0 },
+        total_risk_score: 0,
+        risk_classification: "—",
+        compliance_flags: [],
+        audit_ready: false
+      };
 
   const riskColor = RISK_COLOR(display.total_risk_score);
 
@@ -139,9 +155,13 @@ export default function DSARiskDashboard() {
       const res = await base44.functions.invoke("runDSARiskAssessment", payload);
       setResult(res.data.output);
       setApiMetadata(res.data.api_metadata || null);
-      // Invalidate snapshot list so the new snapshot appears immediately
-      await queryClient.invalidateQueries({ queryKey: ["dsa-snapshots", platform] });
-      await queryClient.refetchQueries({ queryKey: ["dsa-snapshots", platform] });
+      if (inputMode === "crawl") {
+        await queryClient.invalidateQueries({ queryKey: ["dsa-snapshots-crawl"] });
+        await queryClient.refetchQueries({ queryKey: ["dsa-snapshots-crawl"] });
+      } else {
+        await queryClient.invalidateQueries({ queryKey: ["dsa-snapshots", platform] });
+        await queryClient.refetchQueries({ queryKey: ["dsa-snapshots", platform] });
+      }
     } catch (e) {
       console.error(e);
     }
@@ -321,36 +341,23 @@ export default function DSARiskDashboard() {
         <div>
           <label className="text-xs text-slate-400 mb-2 block font-semibold uppercase tracking-wide">Input Mode</label>
           <div className="flex gap-2 flex-wrap">
-            <button
-              onClick={() => setInputMode("manual")}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold border transition-colors ${
-                inputMode === "manual"
-                  ? "bg-indigo-700 border-indigo-500 text-white"
-                  : "bg-slate-800 border-slate-600 text-slate-300 hover:bg-slate-700"
-              }`}
-            >
-              <Cpu className="w-4 h-4" /> Manual Variables
-            </button>
-            <button
-              onClick={() => setInputMode("api")}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold border transition-colors ${
-                inputMode === "api"
-                  ? "bg-indigo-700 border-indigo-500 text-white"
-                  : "bg-slate-800 border-slate-600 text-slate-300 hover:bg-slate-700"
-              }`}
-            >
-              <Cpu className="w-4 h-4" /> Platform API
-            </button>
-            <button
-              onClick={() => setInputMode("crawl")}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold border transition-colors ${
-                inputMode === "crawl"
-                  ? "bg-indigo-700 border-indigo-500 text-white"
-                  : "bg-slate-800 border-slate-600 text-slate-300 hover:bg-slate-700"
-              }`}
-            >
-              <Globe className="w-4 h-4" /> Web Crawl
-            </button>
+            {[
+              { id: "manual", label: "Manual Variables", icon: <Cpu className="w-4 h-4" /> },
+              { id: "api",    label: "Platform API",     icon: <Cpu className="w-4 h-4" /> },
+              { id: "crawl",  label: "Web Crawl",        icon: <Globe className="w-4 h-4" /> },
+            ].map(m => (
+              <button
+                key={m.id}
+                onClick={() => { setInputMode(m.id); setResult(null); setSelectedSnapshot(null); }}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold border transition-colors ${
+                  inputMode === m.id
+                    ? "bg-indigo-700 border-indigo-500 text-white"
+                    : "bg-slate-800 border-slate-600 text-slate-300 hover:bg-slate-700"
+                }`}
+              >
+                {m.icon} {m.label}
+              </button>
+            ))}
           </div>
 
           {/* Mode description + crawl URL input */}
@@ -405,11 +412,20 @@ export default function DSARiskDashboard() {
         <div className={`rounded-xl border p-6 flex flex-col items-center justify-center gap-4 ${riskColor.bg} ${riskColor.border}`}>
           <Shield className={`w-8 h-8 ${riskColor.text}`} />
           <div className="text-center">
-            <div className={`text-6xl font-black ${riskColor.text}`}>{display.total_risk_score}</div>
-            <div className="text-sm text-slate-400 mt-1">Total Systemic Risk</div>
-            <div className={`text-sm font-bold mt-2 px-3 py-1 rounded-full border ${riskColor.bg} ${riskColor.text} ${riskColor.border}`}>
-              {display.risk_classification}
+            <div className={`text-6xl font-black ${display.total_risk_score === 0 && !result && !selectedSnapshot ? "text-slate-600" : riskColor.text}`}>
+              {display.total_risk_score === 0 && !result && !selectedSnapshot ? "—" : display.total_risk_score}
             </div>
+            <div className="text-sm text-slate-400 mt-1">Total Systemic Risk</div>
+            {display.risk_classification !== "—" && (
+              <div className={`text-sm font-bold mt-2 px-3 py-1 rounded-full border ${riskColor.bg} ${riskColor.text} ${riskColor.border}`}>
+                {display.risk_classification}
+              </div>
+            )}
+            {!result && !selectedSnapshot && inputMode !== "manual" && (
+              <div className="text-xs text-slate-500 mt-2 italic">
+                {inputMode === "crawl" ? "Enter a URL and run a crawl" : "Run an API assessment to see results"}
+              </div>
+            )}
           </div>
           {trend !== null && (
             <div className={`flex items-center gap-1 text-xs font-semibold ${trend > 0 ? "text-red-400" : trend < 0 ? "text-emerald-400" : "text-slate-400"}`}>
@@ -470,7 +486,9 @@ export default function DSARiskDashboard() {
       {/* Snapshot Timeline */}
       <div className="rounded-xl border border-slate-700 bg-slate-900/40 p-5">
         <div className="flex items-center justify-between mb-4">
-          <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide">Audit Snapshot History — {platform}</p>
+          <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide">
+            {inputMode === "crawl" ? "Web Crawl Snapshot History" : `Audit Snapshot History — ${platform}`}
+          </p>
           {selectedSnapshot && (
             <button onClick={() => setSelectedSnapshot(null)}
               className="text-xs text-indigo-400 hover:text-indigo-300">
@@ -478,7 +496,10 @@ export default function DSARiskDashboard() {
             </button>
           )}
         </div>
-        <DSASnapshotTimeline snapshots={snapshots} onSelect={setSelectedSnapshot} />
+        <DSASnapshotTimeline
+          snapshots={inputMode === "crawl" ? crawlSnapshots : snapshots}
+          onSelect={setSelectedSnapshot}
+        />
       </div>
     </div>
   );

@@ -475,10 +475,13 @@ Deno.serve(async (req) => {
       vars = deriveVariables(platform || 'Meta', normalizedData, variable_overrides);
     }
 
-    // For crawl mode, always use the user-supplied platform for snapshot persistence
-    // (deriveVariablesFromCrawl sets vars.platform = 'Website' internally, but
-    //  we want the snapshot saved under the platform the user was assessing)
-    vars.platform = platform || 'Meta';
+    // For crawl mode, always persist as "Website" — it's a web crawl, not a named platform
+    // For other modes, use the user-supplied platform
+    if (input_mode === 'crawl') {
+      vars.platform = 'Website';
+    } else {
+      vars.platform = platform || 'Meta';
+    }
 
     // Step 3: Run scoring engine
     const irs   = calcIRS(vars);
