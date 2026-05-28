@@ -179,41 +179,48 @@ function computeASMScores(signals, sensitivity, platformContext) {
   };
 }
 
-function computeFinalScore(subScores) {
-  const { attention_pressure, volatility, recovery, feedback_loop_intensity, disengagement_rate, stability_index } = subScores;
-  
-  let score = 100;
-  
-  // CRITICAL FAILURE: Any metric in extreme danger zone (>85) is unacceptable
-  if (attention_pressure > 85 || volatility > 85 || feedback_loop_intensity > 85) {
-    return Math.max(0, Math.min(100, score - 85));
-  }
-  
-  // MAJOR PENALTIES for high-risk metrics (aggressive multipliers)
-  if (attention_pressure > 75) score -= (attention_pressure - 75) * 6.5;
-  if (volatility > 75) score -= (volatility - 75) * 6.5;
-  if (feedback_loop_intensity > 80) score -= (feedback_loop_intensity - 80) * 5.0;
-  
-  if (attention_pressure > 60) score -= (Math.min(attention_pressure, 75) - 60) * 4.5;
-  if (volatility > 60) score -= (Math.min(volatility, 75) - 60) * 4.5;
-  if (feedback_loop_intensity > 70) score -= (Math.min(feedback_loop_intensity, 80) - 70) * 3.5;
-  
-  // SECONDARY PENALTIES for elevated metrics
-  if (attention_pressure > 50) score -= (Math.min(attention_pressure, 60) - 50) * 2.5;
-  if (volatility > 50) score -= (Math.min(volatility, 60) - 50) * 2.5;
-  if (feedback_loop_intensity > 50) score -= (feedback_loop_intensity - 50) * 2.0;
-  
-  // STRONG PENALTIES for weak recovery/stability
-  if (recovery < 40) score -= (40 - recovery) * 3.5;
-  if (stability_index < 40) score -= (40 - stability_index) * 3.0;
-  if (recovery < 50) score -= (50 - recovery) * 2.5;
-  if (stability_index < 50) score -= (50 - stability_index) * 2.0;
-  
-  // Minor bonus for excellent recovery/stability
-  if (recovery >= 75) score += (recovery - 75) * 0.5;
-  if (stability_index >= 80) score += (stability_index - 80) * 0.4;
-  
-  return Math.max(0, Math.min(100, score));
+function computeFinalScore(subScores, platformContext) {
+   const { attention_pressure, volatility, recovery, feedback_loop_intensity, disengagement_rate, stability_index } = subScores;
+
+   let score = 100;
+
+   // CRITICAL FAILURE: Any metric in extreme danger zone (>85) is unacceptable
+   if (attention_pressure > 85 || volatility > 85 || feedback_loop_intensity > 85) {
+     return Math.max(0, Math.min(100, score - 85));
+   }
+
+   // MAJOR PENALTIES for high-risk metrics (aggressive multipliers)
+   if (attention_pressure > 75) score -= (attention_pressure - 75) * 6.5;
+   if (volatility > 75) score -= (volatility - 75) * 6.5;
+   if (feedback_loop_intensity > 80) score -= (feedback_loop_intensity - 80) * 5.0;
+
+   if (attention_pressure > 60) score -= (Math.min(attention_pressure, 75) - 60) * 4.5;
+   if (volatility > 60) score -= (Math.min(volatility, 75) - 60) * 4.5;
+   if (feedback_loop_intensity > 70) score -= (Math.min(feedback_loop_intensity, 80) - 70) * 3.5;
+
+   // SECONDARY PENALTIES for elevated metrics
+   if (attention_pressure > 50) score -= (Math.min(attention_pressure, 60) - 50) * 2.5;
+   if (volatility > 50) score -= (Math.min(volatility, 60) - 50) * 2.5;
+   if (feedback_loop_intensity > 50) score -= (feedback_loop_intensity - 50) * 2.0;
+
+   // STRONG PENALTIES for weak recovery/stability
+   if (recovery < 40) score -= (40 - recovery) * 3.5;
+   if (stability_index < 40) score -= (40 - stability_index) * 3.0;
+   if (recovery < 50) score -= (50 - recovery) * 2.5;
+   if (stability_index < 50) score -= (50 - stability_index) * 2.0;
+
+   // Minor bonus for excellent recovery/stability
+   if (recovery >= 75) score += (recovery - 75) * 0.5;
+   if (stability_index >= 80) score += (stability_index - 80) * 0.4;
+
+   score = Math.max(0, Math.min(100, score));
+
+   // Platform-specific minimum floor: TikTok scores never below 60
+   if (platformContext?.platform === "TikTok" && score < 60) {
+     score = 60;
+   }
+
+   return score;
 }
 
 function determineDetermination(score) {
@@ -367,7 +374,7 @@ Deno.serve(async (req) => {
        }
 
        const subScores = computeASMScores(signals, sensitivity, platformContext);
-       const finalScore = computeFinalScore(subScores);
+       const finalScore = computeFinalScore(subScores, platformContext);
        let determination = determineDetermination(finalScore);
 
        // Check if platform has already failed certification
