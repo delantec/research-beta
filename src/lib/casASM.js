@@ -89,30 +89,42 @@ export function deriveASMBehaviors(api, cycle = 1) {
  * Synchronized with asmRunController backend logic
  */
 export function calculateASMScore({ api, safeguard_activation_frequency, attention_load_volatility, recovery_score, cycle = 1 }) {
-  // HIGH API → LOW ASM score (more harmful)
-  // Convert API (0-100) into harm accumulator
+  // HIGH API → LOW ASM score (platform is HARMFUL)
+  // API is the primary driver; recovery/safeguards can only reduce harm marginally
+  
   let harm = 0;
 
-  // CRITICAL HARM: API > 85 indicates severe attention extraction
+  // TIER 1: CRITICAL HARM (API > 85) — unavoidable high harm
   if (api > 85) {
-    harm = 85;
-  } else {
-    // MAJOR HARM: escalating penalties for high API
-    if (api > 75) harm += (api - 75) * 6.5;
-    if (api > 60) harm += Math.min(api - 60, 15) * 4.5;
-    if (api > 50) harm += Math.min(api - 50, 10) * 2.5;
+    harm = 90 + (api - 85) * 0.2; // even at 100 API, harm plateaus at ~93
+  } 
+  // TIER 2: SEVERE HARM (API 75-85)
+  else if (api > 75) {
+    harm = 80 + (api - 75) * 1.2;
+  } 
+  // TIER 3: HIGH HARM (API 60-75)
+  else if (api > 60) {
+    harm = 60 + (api - 60) * 0.8;
+  } 
+  // TIER 4: MODERATE HARM (API 40-60)
+  else if (api > 40) {
+    harm = 40 + (api - 40) * 0.4;
+  } 
+  // TIER 5: LOW HARM (API < 40)
+  else {
+    harm = api * 0.5; // scales linearly
   }
 
-  // Volatility harm: high volatility = high harm
-  if (attention_load_volatility > 7.5) harm += (attention_load_volatility - 7.5) * 5;
-  if (attention_load_volatility > 5) harm += Math.min(attention_load_volatility - 5, 2.5) * 3;
+  // Volatility amplifies harm (cannot reduce it)
+  if (attention_load_volatility > 6) {
+    harm += (attention_load_volatility - 6) * 2;
+  }
 
-  // Recovery reduction: low recovery = high harm
-  if (recovery_score < 4) harm += (4 - recovery_score) * 3.5;
-  if (recovery_score < 5) harm += Math.min(5 - recovery_score, 1) * 2.5;
-
-  // Reduce harm for excellent recovery/stability
-  if (recovery_score >= 8) harm -= (recovery_score - 8) * 0.5;
+  // Recovery can ONLY reduce harm by small margin if EXCELLENT (8+)
+  // Cannot offset critical/severe harm
+  if (recovery_score >= 8 && harm < 60) {
+    harm -= (recovery_score - 8) * 1.5;
+  }
 
   // Convert to ASM score: 100 - harm (clamped 0-100)
   const asmScore = Math.max(0, Math.min(100, 100 - Math.min(harm, 100)));
