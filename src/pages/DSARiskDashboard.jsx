@@ -151,7 +151,7 @@ export default function DSARiskDashboard() {
         platform,
         raw_data: {},
         variable_overrides: variables,
-        snapshot_label: snapshotLabel || `${platform} — ${moment().format("MMM D, HH:mm")}`,
+        snapshot_label: inputMode === "crawl" ? (snapshotLabel || "") : (snapshotLabel || `${platform} — ${moment().format("MMM D, HH:mm")}`),
         input_mode: inputMode,
       };
       if (inputMode === "crawl" && crawlUrl) {
