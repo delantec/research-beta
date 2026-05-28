@@ -185,22 +185,22 @@ async function deriveVariablesFromCrawl(rawUrl, overrides = {}) {
       const liveEchoDelta        = scale(s.personalization, 9, 0, 20) + scale(s.recommendation, 6, 0, 15) - baseline.echo_chamber_score;
 
       crawledVars = {
-        virality_rate:            clamp(baseline.virality_rate + liveViralityDelta * 0.4 + jitter(0, 8)),
-        amplification_bias:       clamp(baseline.amplification_bias + liveAlgoDelta * 0.3 + jitter(0, 8)),
-        exposure_skew:            clamp(baseline.exposure_skew + scale(s.ads, 6, 0, 15) * 0.3 + jitter(0, 8)),
-        algorithmic_weight:       clamp(baseline.algorithmic_weight + liveAlgoDelta * 0.35 + jitter(0, 8)),
-        engagement_loop_strength: clamp(baseline.engagement_loop_strength + liveEngageDelta * 0.3 + jitter(0, 8)),
-        recommendation_dependency:clamp(baseline.recommendation_dependency + scale(s.recommendation, 6, 0, 15) * 0.3 + jitter(0, 8)),
-        default_bias:             clamp(baseline.default_bias + liveTrackingDelta * 0.3 + jitter(0, 8)),
-        control_access:           clamp(baseline.control_access + scale(s.optOutGDPR, -4, 0, 10) + jitter(0, 8)),
-        opt_out_barriers:         clamp(baseline.opt_out_barriers + scale(s.optOutGDPR, -5, 0, 12) + jitter(0, 8)),
-        content_clustering:       clamp(baseline.content_clustering + scale(s.personalization, 8, 0, 15) * 0.3 + jitter(0, 8)),
-        echo_chamber_score:       clamp(baseline.echo_chamber_score + liveEchoDelta * 0.3 + jitter(0, 8)),
-        exposure_divergence:      clamp(baseline.exposure_divergence + scale(s.personalization, 6, 0, 12) * 0.3 + jitter(0, 8)),
-        scroll_trigger:           clamp(baseline.scroll_trigger + liveScrollDelta * 0.4 + jitter(0, 8)),
-        autoplay:                 clamp(baseline.autoplay + liveAutoplayDelta * 0.4 + jitter(0, 8)),
-        infinite_feed:            clamp(baseline.infinite_feed + scale(s.infiniteScroll, 20, 0, 20) * 0.3 + jitter(0, 8)),
-        session_duration:         clamp(baseline.session_duration + (liveScrollDelta + liveAutoplayDelta) * 0.2 + jitter(0, 8)),
+        virality_rate:            clamp(baseline.virality_rate + liveViralityDelta * 0.4 + jitter(0, 20)),
+        amplification_bias:       clamp(baseline.amplification_bias + liveAlgoDelta * 0.3 + jitter(0, 20)),
+        exposure_skew:            clamp(baseline.exposure_skew + scale(s.ads, 6, 0, 15) * 0.3 + jitter(0, 20)),
+        algorithmic_weight:       clamp(baseline.algorithmic_weight + liveAlgoDelta * 0.35 + jitter(0, 20)),
+        engagement_loop_strength: clamp(baseline.engagement_loop_strength + liveEngageDelta * 0.3 + jitter(0, 20)),
+        recommendation_dependency:clamp(baseline.recommendation_dependency + scale(s.recommendation, 6, 0, 15) * 0.3 + jitter(0, 20)),
+        default_bias:             clamp(baseline.default_bias + liveTrackingDelta * 0.3 + jitter(0, 20)),
+        control_access:           clamp(baseline.control_access + scale(s.optOutGDPR, -4, 0, 10) + jitter(0, 20)),
+        opt_out_barriers:         clamp(baseline.opt_out_barriers + scale(s.optOutGDPR, -5, 0, 12) + jitter(0, 20)),
+        content_clustering:       clamp(baseline.content_clustering + scale(s.personalization, 8, 0, 15) * 0.3 + jitter(0, 20)),
+        echo_chamber_score:       clamp(baseline.echo_chamber_score + liveEchoDelta * 0.3 + jitter(0, 20)),
+        exposure_divergence:      clamp(baseline.exposure_divergence + scale(s.personalization, 6, 0, 12) * 0.3 + jitter(0, 20)),
+        scroll_trigger:           clamp(baseline.scroll_trigger + liveScrollDelta * 0.4 + jitter(0, 20)),
+        autoplay:                 clamp(baseline.autoplay + liveAutoplayDelta * 0.4 + jitter(0, 20)),
+        infinite_feed:            clamp(baseline.infinite_feed + scale(s.infiniteScroll, 20, 0, 20) * 0.3 + jitter(0, 20)),
+        session_duration:         clamp(baseline.session_duration + (liveScrollDelta + liveAutoplayDelta) * 0.2 + jitter(0, 20)),
       };
       console.log(`[DSA Crawl] ${_name} live-adjusted vars: virality=${crawledVars.virality_rate?.toFixed(1)}, algo=${crawledVars.algorithmic_weight?.toFixed(1)}, autoplay=${crawledVars.autoplay?.toFixed(1)}`);
     } catch (e) {
