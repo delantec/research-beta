@@ -232,15 +232,15 @@ export default function DSARiskDashboard() {
           <p className="text-sm text-slate-400 mt-1">EU Digital Services Act — Algorithmic Risk Assessment Module</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <button onClick={exportJSON}
-            className="flex items-center gap-2 text-xs px-3 py-2 rounded-lg border border-slate-600 text-slate-300 hover:bg-slate-800 transition-colors">
-            <FileJson className="w-3.5 h-3.5" /> Export JSON
-          </button>
-          <button onClick={exportPDF}
-            className="flex items-center gap-2 text-xs px-3 py-2 rounded-lg border border-slate-600 text-slate-300 hover:bg-slate-800 transition-colors">
-            <Download className="w-3.5 h-3.5" /> Export PDF
-          </button>
-        </div>
+           <button onClick={exportPDF}
+             className="flex items-center gap-2 text-xs px-3 py-2 rounded-lg border border-slate-600 text-slate-300 hover:bg-slate-800 transition-colors">
+             <Download className="w-3.5 h-3.5" /> Export PDF
+           </button>
+           <button onClick={exportJSON}
+             className="flex items-center gap-2 text-xs px-3 py-2 rounded-lg border border-slate-600 text-slate-300 hover:bg-slate-800 transition-colors">
+             <FileJson className="w-3.5 h-3.5" /> Export JSON
+           </button>
+         </div>
       </div>
 
       {/* Platform selector + Run controls */}
