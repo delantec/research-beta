@@ -30,6 +30,8 @@ export default function DSARiskDashboard() {
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [selectedSnapshot, setSelectedSnapshot] = useState(null);
+  // activeDisplay is the single source of truth for what's shown — avoids setState race
+  const [activeDisplay, setActiveDisplay] = useState(null);
   const [snapshotLabel, setSnapshotLabel] = useState("");
   const [apiMetadata, setApiMetadata] = useState(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -80,6 +82,7 @@ export default function DSARiskDashboard() {
     setVariables({ ...defaults });
     setResult(null);
     setSelectedSnapshot(null);
+    setActiveDisplay(null);
     setCrawlUrl("");
   }, [platform]);
 
@@ -104,32 +107,16 @@ export default function DSARiskDashboard() {
     ? runDSARiskEngine({ ...variables, platform })
     : null;
 
-  // Display: selected snapshot > last run result > live preview (manual only) > empty state
-  const display = selectedSnapshot
-    ? {
-        platform: selectedSnapshot.platform,
-        timestamp: selectedSnapshot.timestamp,
-        systemic_risk_profile: {
-          information_risk: selectedSnapshot.information_risk,
-          manipulation_risk: selectedSnapshot.manipulation_risk,
-          autonomy_risk: selectedSnapshot.autonomy_risk,
-          societal_impact: selectedSnapshot.societal_impact,
-          addictiveness: selectedSnapshot.addictiveness_score
-        },
-        total_risk_score: selectedSnapshot.total_risk_score,
-        risk_classification: selectedSnapshot.risk_classification,
-        compliance_flags: JSON.parse(selectedSnapshot.compliance_flags || "[]"),
-        audit_ready: true
-      }
-    : result || liveResult || {
-        platform: inputMode === "crawl" ? (crawlUrl || "Website") : platform,
-        timestamp: null,
-        systemic_risk_profile: { information_risk: 0, manipulation_risk: 0, autonomy_risk: 0, societal_impact: 0, addictiveness: 0 },
-        total_risk_score: 0,
-        risk_classification: "—",
-        compliance_flags: [],
-        audit_ready: false
-      };
+  // Display: activeDisplay (set atomically after run) > live preview (manual only) > empty state
+  const display = activeDisplay || liveResult || {
+    platform: inputMode === "crawl" ? (crawlUrl || "Website") : platform,
+    timestamp: null,
+    systemic_risk_profile: { information_risk: 0, manipulation_risk: 0, autonomy_risk: 0, societal_impact: 0, addictiveness: 0 },
+    total_risk_score: 0,
+    risk_classification: "—",
+    compliance_flags: [],
+    audit_ready: false
+  };
 
   const riskColor = RISK_COLOR(display.total_risk_score);
 
@@ -162,7 +149,9 @@ export default function DSARiskDashboard() {
       if (!output || typeof output.total_risk_score !== "number") {
         throw new Error("Invalid response from assessment engine");
       }
-      setResult({ ...output }); // spread to force new object reference
+      setSelectedSnapshot(null);
+      setResult({ ...output });
+      setActiveDisplay({ ...output }); // set atomically so no race with selectedSnapshot
       setApiMetadata(body?.api_metadata || null);
       // Refetch snapshots in background (don't await — avoids state race)
       if (inputMode === "crawl") {
@@ -357,7 +346,7 @@ export default function DSARiskDashboard() {
             ].map(m => (
               <button
                 key={m.id}
-                onClick={() => { if (m.id !== inputMode) { setResult(null); setSelectedSnapshot(null); setRunError(null); } setInputMode(m.id); }}
+                onClick={() => { if (m.id !== inputMode) { setResult(null); setSelectedSnapshot(null); setActiveDisplay(null); setRunError(null); } setInputMode(m.id); }}
                 className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold border transition-colors ${
                   inputMode === m.id
                     ? "bg-indigo-700 border-indigo-500 text-white"
@@ -502,7 +491,7 @@ export default function DSARiskDashboard() {
             {inputMode === "crawl" ? "Web Crawl Snapshot History" : `Audit Snapshot History — ${platform}`}
           </p>
           {selectedSnapshot && (
-            <button onClick={() => setSelectedSnapshot(null)}
+            <button onClick={() => { setSelectedSnapshot(null); setActiveDisplay(result || liveResult || null); }}
               className="text-xs text-indigo-400 hover:text-indigo-300">
               ← Back to live view
             </button>
@@ -510,7 +499,24 @@ export default function DSARiskDashboard() {
         </div>
         <DSASnapshotTimeline
           snapshots={inputMode === "crawl" ? crawlSnapshots : snapshots}
-          onSelect={setSelectedSnapshot}
+          onSelect={(snap) => {
+            setSelectedSnapshot(snap);
+            setActiveDisplay({
+              platform: snap.platform,
+              timestamp: snap.timestamp,
+              systemic_risk_profile: {
+                information_risk: snap.information_risk,
+                manipulation_risk: snap.manipulation_risk,
+                autonomy_risk: snap.autonomy_risk,
+                societal_impact: snap.societal_impact,
+                addictiveness: snap.addictiveness_score
+              },
+              total_risk_score: snap.total_risk_score,
+              risk_classification: snap.risk_classification,
+              compliance_flags: JSON.parse(snap.compliance_flags || "[]"),
+              audit_ready: true
+            });
+          }}
         />
       </div>
     </div>
