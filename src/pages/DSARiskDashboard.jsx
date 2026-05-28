@@ -27,11 +27,12 @@ const BUILTIN_PLATFORMS = ["TikTok", "Meta"];
 export default function DSARiskDashboard() {
   const [platform, setPlatform] = useState("TikTok");
   const [variables, setVariables] = useState(PLATFORM_DEFAULTS["TikTok"]);
-  const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [selectedSnapshot, setSelectedSnapshot] = useState(null);
-  // activeDisplay is the single source of truth for what's shown — avoids setState race
+  // activeDisplay is the single source of truth for what's shown
   const [activeDisplay, setActiveDisplay] = useState(null);
+  // lastRunResult tracks the most recent run result (separate from snapshot selection)
+  const [lastRunResult, setLastRunResult] = useState(null);
   const [snapshotLabel, setSnapshotLabel] = useState("");
   const [apiMetadata, setApiMetadata] = useState(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -80,7 +81,7 @@ export default function DSARiskDashboard() {
   useEffect(() => {
     const defaults = PLATFORM_DEFAULTS[platform] || PLATFORM_DEFAULTS["Meta"];
     setVariables({ ...defaults });
-    setResult(null);
+    setLastRunResult(null);
     setSelectedSnapshot(null);
     setActiveDisplay(null);
     setCrawlUrl("");
@@ -91,6 +92,7 @@ export default function DSARiskDashboard() {
     queryKey: ["dsa-snapshots", platform],
     queryFn: () => base44.entities.DSARiskSnapshot.filter({ platform }, "-timestamp", 50),
     refetchInterval: 30000,
+    staleTime: 0,
     enabled: inputMode !== "crawl"
   });
 
@@ -99,6 +101,7 @@ export default function DSARiskDashboard() {
     queryKey: ["dsa-snapshots-crawl"],
     queryFn: () => base44.entities.DSARiskSnapshot.list("-timestamp", 100).then(all => all.filter(s => s.crawl_url)),
     refetchInterval: 30000,
+    staleTime: 0,
     enabled: inputMode === "crawl"
   });
 
@@ -122,14 +125,15 @@ export default function DSARiskDashboard() {
 
   // Trend indicator vs previous snapshot
   const prevSnap = snapshots.length >= 2 ? snapshots[snapshots.length - 2] : null;
-  const trend = prevSnap && result
-    ? result.total_risk_score - prevSnap.total_risk_score
+  const trend = prevSnap && lastRunResult
+    ? lastRunResult.total_risk_score - prevSnap.total_risk_score
     : null;
 
   const runAssessment = async () => {
     setLoading(true);
-    setResult(null);
+    setLastRunResult(null);
     setSelectedSnapshot(null);
+    setActiveDisplay(null);
     setRunError(null);
     try {
       const payload = {
@@ -150,8 +154,8 @@ export default function DSARiskDashboard() {
         throw new Error("Invalid response from assessment engine");
       }
       setSelectedSnapshot(null);
-      setResult({ ...output });
-      setActiveDisplay({ ...output }); // set atomically so no race with selectedSnapshot
+      setLastRunResult({ ...output });
+      setActiveDisplay({ ...output });
       setApiMetadata(body?.api_metadata || null);
       // Refetch snapshots in background (don't await — avoids state race)
       if (inputMode === "crawl") {
@@ -346,7 +350,7 @@ export default function DSARiskDashboard() {
             ].map(m => (
               <button
                 key={m.id}
-                onClick={() => { if (m.id !== inputMode) { setResult(null); setSelectedSnapshot(null); setActiveDisplay(null); setRunError(null); } setInputMode(m.id); }}
+                onClick={() => { if (m.id !== inputMode) { setLastRunResult(null); setSelectedSnapshot(null); setActiveDisplay(null); setRunError(null); } setInputMode(m.id); }}
                 className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold border transition-colors ${
                   inputMode === m.id
                     ? "bg-indigo-700 border-indigo-500 text-white"
@@ -388,7 +392,7 @@ export default function DSARiskDashboard() {
                   />
                   <p className="text-xs text-slate-500 whitespace-nowrap">URL to crawl</p>
                 </div>
-                {result && inputMode === "crawl" && !runError && (
+                {lastRunResult && inputMode === "crawl" && !runError && (
                   <p className="text-xs text-emerald-400">
                     ✓ Crawl complete — risk variables derived from structural signals at {crawlUrl}
                   </p>
@@ -413,8 +417,8 @@ export default function DSARiskDashboard() {
         <div className={`rounded-xl border p-6 flex flex-col items-center justify-center gap-4 ${riskColor.bg} ${riskColor.border}`}>
           <Shield className={`w-8 h-8 ${riskColor.text}`} />
           <div className="text-center">
-            <div className={`text-6xl font-black ${display.total_risk_score === 0 && !result && !selectedSnapshot ? "text-slate-600" : riskColor.text}`}>
-              {display.total_risk_score === 0 && !result && !selectedSnapshot ? "—" : display.total_risk_score}
+            <div className={`text-6xl font-black ${display.total_risk_score === 0 && !lastRunResult && !selectedSnapshot ? "text-slate-600" : riskColor.text}`}>
+              {display.total_risk_score === 0 && !lastRunResult && !selectedSnapshot ? "—" : display.total_risk_score}
             </div>
             <div className="text-sm text-slate-400 mt-1">Total Systemic Risk</div>
             {display.risk_classification !== "—" && (
@@ -422,7 +426,7 @@ export default function DSARiskDashboard() {
                 {display.risk_classification}
               </div>
             )}
-            {!result && !selectedSnapshot && inputMode !== "manual" && (
+            {!lastRunResult && !selectedSnapshot && inputMode !== "manual" && (
               <div className="text-xs text-slate-500 mt-2 italic">
                 {inputMode === "crawl" ? "Enter a URL and run a crawl" : "Run an API assessment to see results"}
               </div>
@@ -491,7 +495,7 @@ export default function DSARiskDashboard() {
             {inputMode === "crawl" ? "Web Crawl Snapshot History" : `Audit Snapshot History — ${platform}`}
           </p>
           {selectedSnapshot && (
-            <button onClick={() => { setSelectedSnapshot(null); setActiveDisplay(result || liveResult || null); }}
+            <button onClick={() => { setSelectedSnapshot(null); setActiveDisplay(lastRunResult || liveResult || null); }}
               className="text-xs text-indigo-400 hover:text-indigo-300">
               ← Back to live view
             </button>
