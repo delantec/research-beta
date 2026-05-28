@@ -6,7 +6,6 @@ import { CheckCircle, XCircle, Share2, FileText, AlertTriangle, ShieldCheck } fr
 
 const DETERMINATION_STYLES = {
   "Meets ASM Standards": "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
-  "Partially Meets ASM Standards": "bg-yellow-500/20 text-yellow-300 border-yellow-500/40",
   "Does Not Meet ASM Standards": "bg-red-500/20 text-red-300 border-red-500/40",
 };
 
@@ -114,9 +113,16 @@ export default function ASMReportViewer({ run, onAnnotate, onValidate, onReject,
           <div className="text-5xl font-black text-white">{run.final_asm_score?.toFixed(1)}</div>
           <div>
             <div className="text-xs text-slate-500 mb-1">out of 100</div>
-            <span className={`text-xs px-3 py-1 rounded-full border font-bold ${DETERMINATION_STYLES[run.asm_determination] || ""}`}>
-              {run.asm_determination}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className={`text-xs px-3 py-1 rounded-full border font-bold ${DETERMINATION_STYLES[run.asm_determination] || ""}`}>
+                {run.asm_determination}
+              </span>
+              {run.asm_determination === "Does Not Meet ASM Standards" && (
+                <span className="text-xs font-bold px-2 py-1 rounded-full bg-red-600/40 border border-red-500/60 text-red-300">
+                  FAIL
+                </span>
+              )}
+            </div>
           </div>
         </div>
       </section>

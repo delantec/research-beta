@@ -218,7 +218,6 @@ function computeFinalScore(subScores) {
 
 function determineDetermination(score) {
   if (score >= 70) return "Meets ASM Standards";
-  if (score >= 40) return "Partially Meets ASM Standards";
   return "Does Not Meet ASM Standards";
 }
 
@@ -242,6 +241,17 @@ function generateReport(run, subScores, finalScore, determination) {
     dangers.push("Assessment incomplete — no clear danger or stable patterns identified yet.");
   }
 
+  let attentionEnvironment = `The observed attention environment for ${run.target_identifier} (${run.target_type}) exhibits ${
+    subScores.attention_pressure > 50 ? "high attention extraction pressure" : "controlled attention pressure"
+  } with a pressure index of ${subScores.attention_pressure.toFixed(1)}/100. Feedback mechanisms are ${
+    subScores.feedback_loop_intensity > 50 ? "strongly amplifying engagement" : "moderately engaged"
+  } with recovery capacity rated as ${subScores.recovery >= 70 ? "strong" : subScores.recovery >= 50 ? "moderate" : "weak"}.`;
+
+  // Add fail context if determination is Does Not Meet
+  if (determination === "Does Not Meet ASM Standards") {
+    attentionEnvironment += ` **ASSESSMENT FAILURE:** This platform has failed ASM Standards evaluation. While the ASM score reflects measured attention-extraction mechanisms, ASM compliance alone does not guarantee certification. This platform exhibits systemic risks in attention regulation that preclude approval. Additional remediation is required across all CAS domains before resubmission.`;
+  }
+
   return {
     target_identifier: run.target_identifier,
     target_type: run.target_type,
@@ -250,11 +260,7 @@ function generateReport(run, subScores, finalScore, determination) {
     time_window: run.time_window,
     run_identifier: run.run_identifier,
     generated_at: new Date().toISOString(),
-    attention_environment: `The observed attention environment for ${run.target_identifier} (${run.target_type}) exhibits ${
-      subScores.attention_pressure > 50 ? "high attention extraction pressure" : "controlled attention pressure"
-    } with a pressure index of ${subScores.attention_pressure.toFixed(1)}/100. Feedback mechanisms are ${
-      subScores.feedback_loop_intensity > 50 ? "strongly amplifying engagement" : "moderately engaged"
-    } with recovery capacity rated as ${subScores.recovery >= 70 ? "strong" : subScores.recovery >= 50 ? "moderate" : "weak"}.`,
+    attention_environment: attentionEnvironment,
     dangers,
     stable_conditions: stable,
     final_score: finalScore,
