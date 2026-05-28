@@ -129,7 +129,7 @@ export default function SocialPressureDashboard() {
             <RotateCcw className="w-4 h-4 mr-1" /> Reset
           </Button>
           <Button size="sm" onClick={handleRunSimulation} className="bg-indigo-600 hover:bg-indigo-700 text-white">
-            <Play className="w-4 h-4 mr-1" /> Run CAS Simulation
+            <Play className="w-4 h-4 mr-1" /> Run ASM Models
           </Button>
           {simulationResults && (
             <Button size="sm" variant="outline" onClick={handleSave} disabled={saving}>
@@ -206,7 +206,7 @@ export default function SocialPressureDashboard() {
         <TabsContent value="inputs" className="mt-4">
           {/* Cycles selector */}
           <div className="flex items-center gap-3 mb-4">
-            <span className="text-sm text-slate-600 dark:text-slate-400">CAS Simulation Cycles:</span>
+            <span className="text-sm text-slate-600 dark:text-slate-400">ASM Model Cycles:</span>
             {[3, 5, 8, 10].map((n) => (
               <button
                 key={n}
