@@ -26,7 +26,12 @@ export default function DSASnapshotTimeline({ snapshots = [], onSelect }) {
           >
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-xs font-semibold text-slate-200">{snap.snapshot_label || snap.platform}</div>
+                <div className="text-xs font-semibold text-slate-200">
+                  {snap.snapshot_label || (snap.crawl_url ? `Web Crawl — ${snap.crawl_url}` : snap.platform)}
+                </div>
+                {snap.crawl_url && (
+                  <div className="text-xs text-indigo-400 mt-0.5 truncate max-w-xs">{snap.crawl_url}</div>
+                )}
                 <div className="text-xs text-slate-400 mt-0.5">{moment(snap.timestamp).format("MMM D YYYY, HH:mm")}</div>
               </div>
               <div className="flex items-center gap-2">

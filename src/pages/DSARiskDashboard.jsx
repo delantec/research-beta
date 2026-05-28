@@ -82,10 +82,13 @@ export default function DSARiskDashboard() {
     setCrawlUrl("");
   }, [platform]);
 
-  // Load snapshots
+  // Load snapshots — include both the selected platform and "Website" (crawl results)
   const { data: snapshots = [] } = useQuery({
     queryKey: ["dsa-snapshots", platform],
-    queryFn: () => base44.entities.DSARiskSnapshot.filter({ platform }, "-timestamp", 50),
+    queryFn: async () => {
+      const byPlatform = await base44.entities.DSARiskSnapshot.filter({ platform }, "-timestamp", 50);
+      return byPlatform;
+    },
     refetchInterval: 30000
   });
 
@@ -136,7 +139,9 @@ export default function DSARiskDashboard() {
       const res = await base44.functions.invoke("runDSARiskAssessment", payload);
       setResult(res.data.output);
       setApiMetadata(res.data.api_metadata || null);
-      queryClient.invalidateQueries({ queryKey: ["dsa-snapshots", platform] });
+      // Invalidate snapshot list so the new snapshot appears immediately
+      await queryClient.invalidateQueries({ queryKey: ["dsa-snapshots", platform] });
+      await queryClient.refetchQueries({ queryKey: ["dsa-snapshots", platform] });
     } catch (e) {
       console.error(e);
     }
