@@ -9,15 +9,11 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const { assessmentId = 'ID-1', platform = 'X' } = body;
 
-    // Fetch the newest DSA Risk Snapshot for platform X
-    const snapshots = await base44.entities.DSARiskSnapshot.filter(
-      { platform },
-      '-timestamp',
-      1
-    );
+    // Fetch the newest DSA Risk Snapshot (regardless of platform—could be crawl-based or API-based)
+    const snapshots = await base44.entities.DSARiskSnapshot.list('-timestamp', 1);
 
     if (!snapshots || snapshots.length === 0) {
-      return Response.json({ error: `No DSA Risk Snapshot found for platform ${platform}` }, { status: 404 });
+      return Response.json({ error: 'No DSA Risk Snapshots found' }, { status: 404 });
     }
 
     const newestSnapshot = snapshots[0];
