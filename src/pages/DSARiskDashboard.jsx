@@ -91,10 +91,10 @@ export default function DSARiskDashboard() {
     enabled: inputMode !== "crawl"
   });
 
-  // Crawl snapshots (web crawl mode — always platform="Website")
+  // Crawl snapshots (web crawl mode — identified by crawl_url field being present)
   const { data: crawlSnapshots = [] } = useQuery({
     queryKey: ["dsa-snapshots-crawl"],
-    queryFn: () => base44.entities.DSARiskSnapshot.filter({ platform: "Website" }, "-timestamp", 50),
+    queryFn: () => base44.entities.DSARiskSnapshot.list("-timestamp", 100).then(all => all.filter(s => s.crawl_url)),
     refetchInterval: 30000,
     enabled: inputMode === "crawl"
   });

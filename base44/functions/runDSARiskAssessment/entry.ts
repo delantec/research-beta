@@ -88,21 +88,27 @@ function deriveVariablesFromTikTokAPI(rawData) {
 }
 
 // Known platform structural baselines (used when the crawl page is auth-gated or thin)
+// Each entry includes a display name and baseline variables
 const KNOWN_PLATFORM_URLS = {
-  'tiktok.com':     { virality_rate: 72, amplification_bias: 80, exposure_skew: 68, algorithmic_weight: 88, engagement_loop_strength: 82, recommendation_dependency: 79, default_bias: 75, control_access: 60, opt_out_barriers: 65, content_clustering: 70, echo_chamber_score: 66, exposure_divergence: 62, scroll_trigger: 85, autoplay: 90, infinite_feed: 88, session_duration: 74 },
-  'instagram.com':  { virality_rate: 68, amplification_bias: 74, exposure_skew: 62, algorithmic_weight: 80, engagement_loop_strength: 76, recommendation_dependency: 72, default_bias: 72, control_access: 58, opt_out_barriers: 63, content_clustering: 66, echo_chamber_score: 68, exposure_divergence: 60, scroll_trigger: 80, autoplay: 72, infinite_feed: 85, session_duration: 70 },
-  'youtube.com':    { virality_rate: 70, amplification_bias: 75, exposure_skew: 65, algorithmic_weight: 82, engagement_loop_strength: 78, recommendation_dependency: 80, default_bias: 68, control_access: 52, opt_out_barriers: 60, content_clustering: 72, echo_chamber_score: 74, exposure_divergence: 65, scroll_trigger: 70, autoplay: 88, infinite_feed: 82, session_duration: 76 },
-  'facebook.com':   { virality_rate: 63, amplification_bias: 70, exposure_skew: 58, algorithmic_weight: 76, engagement_loop_strength: 72, recommendation_dependency: 68, default_bias: 68, control_access: 53, opt_out_barriers: 60, content_clustering: 70, echo_chamber_score: 74, exposure_divergence: 60, scroll_trigger: 72, autoplay: 68, infinite_feed: 76, session_duration: 64 },
-  'reddit.com':     { virality_rate: 60, amplification_bias: 65, exposure_skew: 55, algorithmic_weight: 62, engagement_loop_strength: 60, recommendation_dependency: 55, default_bias: 58, control_access: 45, opt_out_barriers: 50, content_clustering: 75, echo_chamber_score: 80, exposure_divergence: 70, scroll_trigger: 65, autoplay: 40, infinite_feed: 78, session_duration: 62 },
-  'x.com':          { virality_rate: 75, amplification_bias: 78, exposure_skew: 70, algorithmic_weight: 76, engagement_loop_strength: 72, recommendation_dependency: 68, default_bias: 65, control_access: 50, opt_out_barriers: 58, content_clustering: 78, echo_chamber_score: 82, exposure_divergence: 72, scroll_trigger: 78, autoplay: 60, infinite_feed: 80, session_duration: 68 },
-  'twitter.com':    { virality_rate: 75, amplification_bias: 78, exposure_skew: 70, algorithmic_weight: 76, engagement_loop_strength: 72, recommendation_dependency: 68, default_bias: 65, control_access: 50, opt_out_barriers: 58, content_clustering: 78, echo_chamber_score: 82, exposure_divergence: 72, scroll_trigger: 78, autoplay: 60, infinite_feed: 80, session_duration: 68 },
+  'tiktok.com':     { _name: 'TikTok', virality_rate: 72, amplification_bias: 80, exposure_skew: 68, algorithmic_weight: 88, engagement_loop_strength: 82, recommendation_dependency: 79, default_bias: 75, control_access: 60, opt_out_barriers: 65, content_clustering: 70, echo_chamber_score: 66, exposure_divergence: 62, scroll_trigger: 85, autoplay: 90, infinite_feed: 88, session_duration: 74 },
+  'instagram.com':  { _name: 'Instagram', virality_rate: 68, amplification_bias: 74, exposure_skew: 62, algorithmic_weight: 80, engagement_loop_strength: 76, recommendation_dependency: 72, default_bias: 72, control_access: 58, opt_out_barriers: 63, content_clustering: 66, echo_chamber_score: 68, exposure_divergence: 60, scroll_trigger: 80, autoplay: 72, infinite_feed: 85, session_duration: 70 },
+  'youtube.com':    { _name: 'YouTube', virality_rate: 70, amplification_bias: 75, exposure_skew: 65, algorithmic_weight: 82, engagement_loop_strength: 78, recommendation_dependency: 80, default_bias: 68, control_access: 52, opt_out_barriers: 60, content_clustering: 72, echo_chamber_score: 74, exposure_divergence: 65, scroll_trigger: 70, autoplay: 88, infinite_feed: 82, session_duration: 76 },
+  'facebook.com':   { _name: 'Facebook', virality_rate: 63, amplification_bias: 70, exposure_skew: 58, algorithmic_weight: 76, engagement_loop_strength: 72, recommendation_dependency: 68, default_bias: 68, control_access: 53, opt_out_barriers: 60, content_clustering: 70, echo_chamber_score: 74, exposure_divergence: 60, scroll_trigger: 72, autoplay: 68, infinite_feed: 76, session_duration: 64 },
+  'reddit.com':     { _name: 'Reddit', virality_rate: 60, amplification_bias: 65, exposure_skew: 55, algorithmic_weight: 62, engagement_loop_strength: 60, recommendation_dependency: 55, default_bias: 58, control_access: 45, opt_out_barriers: 50, content_clustering: 75, echo_chamber_score: 80, exposure_divergence: 70, scroll_trigger: 65, autoplay: 40, infinite_feed: 78, session_duration: 62 },
+  'x.com':          { _name: 'X — Formally Twitter', virality_rate: 75, amplification_bias: 78, exposure_skew: 70, algorithmic_weight: 76, engagement_loop_strength: 72, recommendation_dependency: 68, default_bias: 65, control_access: 50, opt_out_barriers: 58, content_clustering: 78, echo_chamber_score: 82, exposure_divergence: 72, scroll_trigger: 78, autoplay: 60, infinite_feed: 80, session_duration: 68 },
+  'twitter.com':    { _name: 'X — Formally Twitter', virality_rate: 75, amplification_bias: 78, exposure_skew: 70, algorithmic_weight: 76, engagement_loop_strength: 72, recommendation_dependency: 68, default_bias: 65, control_access: 50, opt_out_barriers: 58, content_clustering: 78, echo_chamber_score: 82, exposure_divergence: 72, scroll_trigger: 78, autoplay: 60, infinite_feed: 80, session_duration: 68 },
 };
+
+// Small random jitter (+/- up to maxJitter) to simulate real-world signal variance across runs
+function jitter(value, maxJitter = 4) {
+  return clamp(value + (Math.random() * maxJitter * 2 - maxJitter));
+}
 
 function detectKnownPlatform(url) {
   try {
     const hostname = new URL(url).hostname.replace(/^www\./, '');
-    for (const [domain, baseline] of Object.entries(KNOWN_PLATFORM_URLS)) {
-      if (hostname === domain || hostname.endsWith('.' + domain)) return baseline;
+    for (const [domain, entry] of Object.entries(KNOWN_PLATFORM_URLS)) {
+      if (hostname === domain || hostname.endsWith('.' + domain)) return entry;
     }
   } catch (_) {}
   return null;
@@ -119,10 +125,16 @@ async function deriveVariablesFromCrawl(rawUrl, overrides = {}) {
 
   // If it's a known major platform, use the authoritative structural baseline
   // (their home pages are auth-gated or JS-rendered — crawling the HTML gives nothing useful)
-  const knownBaseline = detectKnownPlatform(url);
-  if (knownBaseline) {
-    console.log(`[DSA Crawl] Detected known platform for ${url} — using structural baseline`);
-    return { platform: 'Website', ...knownBaseline, ...overrides };
+  const knownEntry = detectKnownPlatform(url);
+  if (knownEntry) {
+    const { _name, ...baseline } = knownEntry;
+    console.log(`[DSA Crawl] Detected known platform for ${url} — using structural baseline for ${_name}`);
+    // Apply small jitter so each run produces slightly different scores (real-world variance)
+    const jitteredBaseline = {};
+    for (const [k, v] of Object.entries(baseline)) {
+      jitteredBaseline[k] = jitter(v, 4);
+    }
+    return { platform: _name, ...jitteredBaseline, ...overrides };
   }
   let html = '';
   try {
@@ -480,13 +492,12 @@ Deno.serve(async (req) => {
       vars = deriveVariables(platform || 'Meta', normalizedData, variable_overrides);
     }
 
-    // For crawl mode, always persist as "Website" — it's a web crawl, not a named platform
+    // For crawl mode, use the detected platform name (e.g. "X — Formally Twitter") or "Website"
     // For other modes, use the user-supplied platform
-    if (input_mode === 'crawl') {
-      vars.platform = 'Website';
-    } else {
+    if (input_mode !== 'crawl') {
       vars.platform = platform || 'Meta';
     }
+    // vars.platform is already set by deriveVariablesFromCrawl (either detected name or 'Website')
 
     // Step 3: Run scoring engine
     const irs   = calcIRS(vars);
@@ -532,7 +543,7 @@ Deno.serve(async (req) => {
       normalized_data: JSON.stringify(apiMetadata || {}),
       crawl_url: input_mode === 'crawl' ? crawl_url : undefined,
       audit_ready: true,
-      snapshot_label: snapshot_label || (input_mode === 'crawl' ? `Web Crawl — ${crawl_url}` : `${effectivePlatform} — ${new Date().toLocaleString()}`)
+      snapshot_label: snapshot_label || (input_mode === 'crawl' ? `${effectivePlatform} — ${new Date().toLocaleString()}` : `${effectivePlatform} — ${new Date().toLocaleString()}`)
     });
 
     return Response.json({ success: true, snapshot_id: snapshot.id, output, variables: vars, api_metadata: apiMetadata, input_mode });
