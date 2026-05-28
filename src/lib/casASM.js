@@ -84,33 +84,39 @@ export function deriveASMBehaviors(api, cycle = 1) {
 }
 
 /**
- * ASM Score — emergent diagnostic indicator
- * Higher score = better attention regulation (NOT higher engagement)
- * Emerges from agent–system interaction: safeguard frequency, load volatility, recovery
+ * ASM Harm Score — LOW = harmful, HIGH = safe
+ * Maps API → harm → (100 - harm) = ASM score
+ * Synchronized with asmRunController backend logic
  */
 export function calculateASMScore({ api, safeguard_activation_frequency, attention_load_volatility, recovery_score, cycle = 1 }) {
-  const { behaviors, cycleDecay } = deriveASMBehaviors(api, cycle);
-  const behaviorDepth = behaviors.length; // 0-5
+  // HIGH API → LOW ASM score (more harmful)
+  // Convert API (0-100) into harm accumulator
+  let harm = 0;
 
-  // Safeguard effectiveness: more activations at high API = better regulation
-  const safeguardEffectiveness = api > 0
-    ? (safeguard_activation_frequency / 10) * (api / 100) * 20
-    : 0;
+  // CRITICAL HARM: API > 85 indicates severe attention extraction
+  if (api > 85) {
+    harm = 85;
+  } else {
+    // MAJOR HARM: escalating penalties for high API
+    if (api > 75) harm += (api - 75) * 6.5;
+    if (api > 60) harm += Math.min(api - 60, 15) * 4.5;
+    if (api > 50) harm += Math.min(api - 50, 10) * 2.5;
+  }
 
-  // Stability bonus: lower volatility = better regulation
-  const stabilityBonus = (1 - attention_load_volatility / 10) * 25;
+  // Volatility harm: high volatility = high harm
+  if (attention_load_volatility > 7.5) harm += (attention_load_volatility - 7.5) * 5;
+  if (attention_load_volatility > 5) harm += Math.min(attention_load_volatility - 5, 2.5) * 3;
 
-  // Recovery contribution: higher recovery = better score
-  const recoveryContribution = (recovery_score / 10) * 30;
+  // Recovery reduction: low recovery = high harm
+  if (recovery_score < 4) harm += (4 - recovery_score) * 3.5;
+  if (recovery_score < 5) harm += Math.min(5 - recovery_score, 1) * 2.5;
 
-  // Adaptation contribution: sustained safeguard behaviors indicate successful regulation
-  const adaptationScore = (behaviorDepth / 5) * 15 * cycleDecay;
+  // Reduce harm for excellent recovery/stability
+  if (recovery_score >= 8) harm -= (recovery_score - 8) * 0.5;
 
-  // Penalize collapse: if API is very high and recovery is low
-  const collapsePenalty = api > 80 && recovery_score < 3 ? -15 : 0;
-
-  const raw = safeguardEffectiveness + stabilityBonus + recoveryContribution + adaptationScore + collapsePenalty;
-  return Math.max(0, Math.min(100, Math.round(raw * 10) / 10));
+  // Convert to ASM score: 100 - harm (clamped 0-100)
+  const asmScore = Math.max(0, Math.min(100, 100 - Math.min(harm, 100)));
+  return Math.round(asmScore * 10) / 10;
 }
 
 /**
@@ -177,10 +183,11 @@ export const API_RISK_LEVEL = (api) => {
 };
 
 export const ASM_REGULATION_LEVEL = (score) => {
-  if (score >= 75) return { label: "Strong Regulation", color: "text-emerald-600", bg: "bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800" };
-  if (score >= 50) return { label: "Moderate Regulation", color: "text-blue-600", bg: "bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800" };
-  if (score >= 25) return { label: "Weak Regulation", color: "text-yellow-600", bg: "bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800" };
-  return { label: "Attention Collapse Risk", color: "text-red-600", bg: "bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800" };
+  // ASM score = harm (0=most harmful, 100=safest)
+  // Threshold: 70+ = Meets Standards (safe), <70 = Does Not Meet (harmful)
+  if (score >= 70) return { label: "Meets ASM Standards (Safe)", color: "text-emerald-600", bg: "bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800" };
+  if (score >= 40) return { label: "Partially Meets (Moderate Harm)", color: "text-yellow-600", bg: "bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800" };
+  return { label: "Does Not Meet (Harmful)", color: "text-red-600", bg: "bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800" };
 };
 
 export const BEHAVIOR_LABELS = {
@@ -193,10 +200,10 @@ export const BEHAVIOR_LABELS = {
 
 /**
  * CAS Certification Standard — Silver / Gold / Platinum
- * Based on final ASM score and API risk level.
+ * Based on final ASM score (harm: 0=harmful, 100=safe) and API risk level.
  */
 export function getCASStandard(asmScore, api) {
-  // Platinum: excellent regulation + low pressure
+  // Platinum: excellent safety (high ASM) + low pressure
   if (asmScore >= 75 && api < 40) {
     return {
       standard: "Platinum",
@@ -204,7 +211,7 @@ export function getCASStandard(asmScore, api) {
       bg: "bg-cyan-50 dark:bg-cyan-900/20 border-cyan-300 dark:border-cyan-700",
       badge: "bg-cyan-100 dark:bg-cyan-900/40 text-cyan-700 dark:text-cyan-300",
       icon: "🏆",
-      description: "Highest CAS attentional standard. Demonstrates exemplary attention regulation with minimal pressure exposure.",
+      description: "Highest CAS attentional standard. Demonstrates exemplary attention safety with minimal extraction pressure.",
       recommendations: [
         "Maintain current attentional safeguard architecture.",
         "Document and share design patterns as institutional best practice.",
@@ -212,31 +219,31 @@ export function getCASStandard(asmScore, api) {
       ],
     };
   }
-  // Gold: good regulation with moderate pressure
-  if (asmScore >= 55 && api < 65) {
+  // Gold: good safety with moderate pressure
+  if (asmScore >= 70 && api < 65) {
     return {
       standard: "Gold",
       color: "text-yellow-600 dark:text-yellow-400",
       bg: "bg-yellow-50 dark:bg-yellow-900/20 border-yellow-300 dark:border-yellow-700",
       badge: "bg-yellow-100 dark:bg-yellow-900/40 text-yellow-700 dark:text-yellow-300",
       icon: "🥇",
-      description: "Strong CAS attentional standard. Effective regulation present with manageable pressure levels.",
+      description: "Strong CAS attentional standard. Effective safety present with manageable pressure levels.",
       recommendations: [
         "Reduce algorithmic amplification pathways to lower API.",
-        "Strengthen feedback loop safeguards to improve recovery scores.",
+        "Strengthen feedback loop safeguards to improve safety scores.",
         "Reassess within 6 months targeting Platinum threshold.",
       ],
     };
   }
-  // Silver: basic regulation or high pressure managed
-  if (asmScore >= 35) {
+  // Silver: meets minimum safety standard
+  if (asmScore >= 40) {
     return {
       standard: "Silver",
       color: "text-slate-500 dark:text-slate-400",
       bg: "bg-slate-50 dark:bg-slate-800/60 border-slate-300 dark:border-slate-600",
       badge: "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300",
       icon: "🥈",
-      description: "Meets minimum CAS attentional standard. Some regulation detected but improvement required.",
+      description: "Meets minimum CAS attentional standard. Some harm detected but acceptable risk level.",
       recommendations: [
         "Audit high-pressure content delivery mechanisms.",
         "Implement attention safeguard controls (opt-out, pacing, cooldowns).",
@@ -245,14 +252,14 @@ export function getCASStandard(asmScore, api) {
       ],
     };
   }
-  // Does not meet standard
+  // Does not meet standard: harmful (ASM < 40)
   return {
     standard: "Does Not Meet Standard",
     color: "text-red-600 dark:text-red-400",
     bg: "bg-red-50 dark:bg-red-900/20 border-red-300 dark:border-red-700",
     badge: "bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300",
     icon: "⚠️",
-    description: "Does not meet CAS attentional standards. Significant attention regulation deficits identified.",
+    description: "Does not meet CAS attentional standards. Significant attention harm identified — platform poses regulatory risk.",
     recommendations: [
       "Immediately review and redesign high-pressure interface patterns.",
       "Implement mandatory attention safeguard architecture.",
