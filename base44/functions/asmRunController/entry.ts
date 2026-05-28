@@ -108,7 +108,13 @@ function extractSignalsFromRawData(rawData, platform, dataSource) {
 // Computes sub-scores from signals WITH PLATFORM MODIFIERS
 
 function computeASMScores(signals, sensitivity, platformContext) {
-  const s = signals || {};
+  const s = signals || {
+    content_frequency: 0,
+    algorithmic_amplification: 0,
+    emotional_salience: 0,
+    engagement_velocity: 0,
+    feedback_intensity: 0,
+  };
   const sens = sensitivity || {};
   const ctx = platformContext || {};
 
@@ -182,9 +188,9 @@ function computeASMScores(signals, sensitivity, platformContext) {
 function computeFinalScore(subScores) {
    const { attention_pressure, volatility, recovery, feedback_loop_intensity, disengagement_rate, stability_index } = subScores;
 
-   // ASM = Harm Score (0-100, where LOW = HARMFUL, HIGH = SAFE)
-   // Platform with high attention extraction = LOW score (failure)
-   // Threshold: 70+ = Pass, <70 = Fail
+   // ASM = Harm Score (0-100, where HIGH = HARMFUL, LOW = SAFE)
+   // Platform with high attention extraction = HIGH score (failure)
+   // Threshold: 70+ = FAIL, <70 = PASS
    
    let harm = 0;
 

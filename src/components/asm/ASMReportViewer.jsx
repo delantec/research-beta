@@ -110,7 +110,7 @@ export default function ASMReportViewer({ run, onAnnotate, onValidate, onReject,
       <section className="bg-slate-800/60 rounded-xl p-4 border border-slate-600/50 space-y-2">
         <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">f. Final Combined ASM Score</h3>
         <div className="flex items-center gap-4">
-          <div className="text-5xl font-black text-white">{run.final_asm_score?.toFixed(1)}</div>
+          <div className="text-5xl font-black text-white">{(run.final_asm_score ?? 0).toFixed(1)}</div>
           <div>
             <div className="text-xs text-slate-500 mb-1">out of 100</div>
             <div className="flex items-center gap-2">
