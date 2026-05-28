@@ -236,6 +236,17 @@ function generateReport(run, subScores, finalScore, determination) {
   if (subScores.attention_pressure <= 30) stable.push("Attention pressure is within safe range.");
   if (subScores.volatility <= 25) stable.push("Engagement volatility is minimal — low amplification risk.");
 
+  // Remove contradictory stable conditions based on dangers present
+  if (dangers.some(d => d.includes("Elevated attention pressure"))) {
+    stable = stable.filter(s => !s.includes("Stability index within acceptable bounds"));
+  }
+  if (dangers.some(d => d.includes("Significant engagement volatility"))) {
+    stable = stable.filter(s => !s.includes("Engagement volatility is minimal"));
+  }
+  if (dangers.some(d => d.includes("Low recovery capacity"))) {
+    stable = stable.filter(s => !s.includes("Recovery mechanisms are active"));
+  }
+
   // Only show default if truly no conditions found
   if (dangers.length === 0 && stable.length === 0) {
     dangers.push("Assessment incomplete — no clear danger or stable patterns identified yet.");
