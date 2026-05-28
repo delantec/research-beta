@@ -87,6 +87,73 @@ function deriveVariablesFromTikTokAPI(rawData) {
   };
 }
 
+// ─── Web Crawl Risk Derivation ───────────────────────────────────────────────
+async function deriveVariablesFromCrawl(url, overrides = {}) {
+  let html = '';
+  try {
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; CAS-DSA-Bot/1.0)' },
+      signal: AbortSignal.timeout(15000)
+    });
+    html = await res.text();
+  } catch (e) {
+    console.warn(`[DSA Crawl] Fetch failed for ${url}: ${e.message}`);
+  }
+
+  const lower = html.toLowerCase();
+  const len = html.length || 1;
+
+  // Structural signals derived from HTML content
+  const hasAutoplay       = (lower.match(/autoplay/g)        || []).length;
+  const hasInfinitScroll  = (lower.match(/infinite[-_]scroll|load.?more|pagination/g) || []).length;
+  const hasNotifications  = (lower.match(/notification|push.?alert|subscribe/g) || []).length;
+  const hasVideoCount     = (lower.match(/<video|video\.js|videojs/g) || []).length;
+  const hasAds            = (lower.match(/advertisement|google.*ad|dfp|gpt\.js|adsbygoogle/g) || []).length;
+  const hasSocialEmbed    = (lower.match(/facebook|twitter|instagram|tiktok|youtube/g) || []).length;
+  const hasComments       = (lower.match(/comment|disqus|livefyre/g) || []).length;
+  const hasPersonalization= (lower.match(/personali[sz]|recommend|for.?you|because.?you/g) || []).length;
+  const hasOptOut         = (lower.match(/opt.?out|unsubscribe|privacy.?settings|cookie.?settings/g) || []).length;
+  const hasClickbait      = (lower.match(/you.?won.?t.?believe|shocking|viral|trending|must.?see/g) || []).length;
+  const scriptCount       = (lower.match(/<script/g) || []).length;
+  const linkDensity       = Math.min(100, ((lower.match(/<a /g) || []).length / (len / 5000)) * 10);
+
+  // Normalize signals to 0-100 variables
+  const autoplayScore      = Math.min(100, hasAutoplay * 25 + 40);
+  const scrollScore        = Math.min(100, hasInfinitScroll * 30 + 35);
+  const notifScore         = Math.min(100, hasNotifications * 15 + 30);
+  const viralityScore      = Math.min(100, hasClickbait * 15 + hasSocialEmbed * 5 + 30);
+  const adScore            = Math.min(100, hasAds * 10 + 20);
+  const algoScore          = Math.min(100, hasPersonalization * 20 + scriptCount * 1.5 + 30);
+  const controlScore       = Math.max(0, 70 - hasOptOut * 15);  // more opt-outs = lower (better) barrier
+  const engagementLoopScore= Math.min(100, hasComments * 8 + hasVideoCount * 10 + 35);
+  const sessionScore       = Math.min(100, scrollScore * 0.5 + autoplayScore * 0.3 + notifScore * 0.2);
+
+  console.log(`[DSA Crawl] URL: ${url}, autoplay:${hasAutoplay}, infiniteScroll:${hasInfinitScroll}, personalization:${hasPersonalization}, clickbait:${hasClickbait}, scripts:${scriptCount}`);
+
+  const vars = {
+    platform: 'Website',
+    virality_rate:             clamp(viralityScore),
+    amplification_bias:        clamp(algoScore),
+    exposure_skew:             clamp(adScore + linkDensity * 0.3),
+    algorithmic_weight:        clamp(algoScore + hasPersonalization * 5),
+    engagement_loop_strength:  clamp(engagementLoopScore),
+    recommendation_dependency: clamp(algoScore * 0.8),
+    default_bias:              clamp(controlScore),
+    control_access:            clamp(controlScore * 0.8),
+    opt_out_barriers:          clamp(controlScore),
+    content_clustering:        clamp(viralityScore * 0.7 + algoScore * 0.3),
+    echo_chamber_score:        clamp(algoScore * 0.6 + viralityScore * 0.4),
+    exposure_divergence:       clamp(50 + (hasPersonalization - hasOptOut) * 5),
+    scroll_trigger:            clamp(scrollScore),
+    autoplay:                  clamp(autoplayScore),
+    infinite_feed:             clamp(scrollScore * 0.9 + notifScore * 0.1),
+    session_duration:          clamp(sessionScore),
+    ...overrides
+  };
+
+  return vars;
+}
+
 // ─── DSA Risk Engine (inlined — no local imports allowed) ────────────────────
 function clamp(v, min = 0, max = 100) { return Math.min(max, Math.max(min, v)); }
 function round1(v) { return Math.round(v * 10) / 10; }
@@ -215,27 +282,29 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
-    const { platform = 'TikTok', raw_data = {}, variable_overrides = {}, snapshot_label = '', input_mode = 'manual' } = body;
-
-    if (!['Meta', 'TikTok'].includes(platform)) {
-      return Response.json({ error: 'Unsupported platform. Use Meta or TikTok.' }, { status: 400 });
-    }
+    const { platform = 'TikTok', raw_data = {}, variable_overrides = {}, snapshot_label = '', input_mode = 'manual', crawl_url = '' } = body;
 
     let vars;
     let apiMetadata = null;
 
     if (input_mode === 'api' && platform === 'TikTok') {
-      // Step 1 (API mode): Fetch live TikTok data and derive variables from real signals
+      // API mode: Fetch live TikTok data and derive variables from real signals
       const tikTokRaw = await fetchTikTokDSAData();
       vars = deriveVariablesFromTikTokAPI(tikTokRaw);
       apiMetadata = vars._api_metadata;
       delete vars._api_metadata;
       console.log(`[DSA API mode] Derived vars from ${apiMetadata.videos_sampled} TikTok videos`);
+    } else if (input_mode === 'crawl' && crawl_url) {
+      // Crawl mode: fetch the website and derive risk variables from its structure/content
+      vars = await deriveVariablesFromCrawl(crawl_url, variable_overrides);
     } else {
-      // Step 1 (manual/crawl mode): Use normalized data + manual overrides
-      const normalizedData = normalizePlatformData(platform, raw_data);
-      vars = deriveVariables(platform, normalizedData, variable_overrides);
+      // Manual mode: Use normalized data + manual overrides
+      const normalizedData = normalizePlatformData(platform || 'Meta', raw_data);
+      vars = deriveVariables(platform || 'Meta', normalizedData, variable_overrides);
     }
+
+    // Ensure platform is set on vars
+    if (!vars.platform) vars.platform = platform || 'Meta';
 
     // Step 3: Run scoring engine
     const irs   = calcIRS(vars);
@@ -248,7 +317,7 @@ Deno.serve(async (req) => {
     const flags = generateFlags(irs, mrs, uars, sirs, total);
 
     const output = {
-      platform,
+      platform: effectivePlatform,
       timestamp: new Date().toISOString(),
       systemic_risk_profile: {
         information_risk: irs,
@@ -263,9 +332,11 @@ Deno.serve(async (req) => {
       audit_ready: true
     };
 
+    const effectivePlatform = vars.platform || platform || 'Meta';
+
     // Step 4: Persist snapshot
     const snapshot = await base44.asServiceRole.entities.DSARiskSnapshot.create({
-      platform,
+      platform: effectivePlatform,
       timestamp: output.timestamp,
       information_risk: irs,
       manipulation_risk: mrs,
@@ -277,8 +348,9 @@ Deno.serve(async (req) => {
       compliance_flags: JSON.stringify(flags),
       raw_variables: JSON.stringify(vars),
       normalized_data: JSON.stringify(apiMetadata || {}),
+      crawl_url: input_mode === 'crawl' ? crawl_url : undefined,
       audit_ready: true,
-      snapshot_label: snapshot_label || `${platform} — ${new Date().toLocaleString()}`
+      snapshot_label: snapshot_label || (input_mode === 'crawl' ? `Web Crawl — ${crawl_url}` : `${effectivePlatform} — ${new Date().toLocaleString()}`)
     });
 
     return Response.json({ success: true, snapshot_id: snapshot.id, output, variables: vars, api_metadata: apiMetadata, input_mode });

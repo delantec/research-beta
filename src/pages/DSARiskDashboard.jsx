@@ -361,15 +361,22 @@ export default function DSARiskDashboard() {
               </div>
             )}
             {inputMode === "crawl" && (
-              <div className="mt-2 flex gap-2 items-center">
-                <Globe className="w-4 h-4 text-slate-400 flex-shrink-0" />
-                <input
-                  value={crawlUrl}
-                  onChange={e => setCrawlUrl(e.target.value)}
-                  placeholder={`https://www.${platform.toLowerCase()}.com`}
-                  className="flex-1 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
-                />
-                <p className="text-xs text-slate-500 whitespace-nowrap">URL to crawl</p>
+              <div className="space-y-2">
+                <div className="mt-2 flex gap-2 items-center">
+                  <Globe className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                  <input
+                    value={crawlUrl}
+                    onChange={e => setCrawlUrl(e.target.value)}
+                    placeholder="https://example.com"
+                    className="flex-1 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                  />
+                  <p className="text-xs text-slate-500 whitespace-nowrap">URL to crawl</p>
+                </div>
+                {result && inputMode === "crawl" && (
+                  <p className="text-xs text-emerald-400">
+                    ✓ Crawl complete — risk variables derived from structural signals at {crawlUrl}
+                  </p>
+                )}
               </div>
             )}
           </div>

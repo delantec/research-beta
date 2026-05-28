@@ -6,7 +6,9 @@
       "type": "string",
       "enum": [
         "Meta",
-        "TikTok"
+        "TikTok",
+        "Website",
+        "Other"
       ],
       "description": "Platform assessed"
     },
@@ -53,6 +55,10 @@
     "normalized_data": {
       "type": "string",
       "description": "JSON of normalized platform data"
+    },
+    "crawl_url": {
+      "type": "string",
+      "description": "URL that was crawled (for web crawl mode)"
     },
     "audit_ready": {
       "type": "boolean",
