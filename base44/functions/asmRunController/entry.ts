@@ -192,30 +192,28 @@ function computeFinalScore(subScores) {
    // Platform with high attention extraction = HIGH score (failure)
    // Threshold: 70+ = FAIL, <70 = PASS
    
-   let harm = 0;
+   // Ensure minimum baseline harm from any non-zero signal
+   const maxSignal = Math.max(attention_pressure, volatility, feedback_loop_intensity);
+   let harm = maxSignal * 0.7; // Baseline harm proportional to highest risk signal
 
    // TIER 1: CRITICAL HARM (attention_pressure > 85 or volatility > 85)
    if (attention_pressure > 85 || volatility > 85) {
-     harm = 90 + Math.max(attention_pressure, volatility, feedback_loop_intensity - 75) * 0.1;
+     harm = Math.max(harm, 90 + Math.max(attention_pressure, volatility, feedback_loop_intensity - 75) * 0.1);
    } 
    // TIER 2: SEVERE HARM (75-85 range)
    else if (attention_pressure > 75 || volatility > 75 || feedback_loop_intensity > 80) {
      const highestRisk = Math.max(attention_pressure, volatility, feedback_loop_intensity);
-     harm = 80 + (highestRisk - 75) * 1.2;
+     harm = Math.max(harm, 80 + (highestRisk - 75) * 1.2);
    } 
    // TIER 3: HIGH HARM (60-75 range)
    else if (attention_pressure > 60 || volatility > 60 || feedback_loop_intensity > 70) {
      const risk = Math.max(attention_pressure, volatility, feedback_loop_intensity);
-     harm = 60 + (risk - 60) * 0.8;
+     harm = Math.max(harm, 60 + (risk - 60) * 0.8);
    } 
    // TIER 4: MODERATE HARM (40-60 range)
    else if (attention_pressure > 40 || volatility > 40) {
      const risk = Math.max(attention_pressure, volatility);
-     harm = 40 + (risk - 40) * 0.4;
-   } 
-   // TIER 5: LOW HARM (<40)
-   else {
-     harm = Math.max(attention_pressure, volatility) * 0.5;
+     harm = Math.max(harm, 40 + (risk - 40) * 0.4);
    }
 
    // Feedback loop intensity amplifies harm (cannot reduce it)
