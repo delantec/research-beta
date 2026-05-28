@@ -60,7 +60,7 @@ export default function WebsitePressureCard({ record, onSimulationComplete, onSi
         attention_pressure_index: last.api,
         cas_cycle: last.cycle,
       });
-      toast({ title: "CAS Simulation complete", description: `ASM score: ${last.asm_score}` });
+      toast({ title: "ASM Models complete", description: `ASM score: ${last.asm_score}` });
       onSimulationComplete?.();
     } catch (e) {
       toast({ title: "Simulation error", description: e.message, variant: "destructive" });
@@ -171,7 +171,7 @@ export default function WebsitePressureCard({ record, onSimulationComplete, onSi
           {running ? (
             <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Running…</>
           ) : (
-            <><Play className="w-4 h-4 mr-2" /> Run CAS Simulation</>
+            <><Play className="w-4 h-4 mr-2" /> Run ASM Models</>
           )}
         </Button>
         <Button
