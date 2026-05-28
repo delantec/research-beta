@@ -148,7 +148,7 @@ function CustomPlatformCard({ record, onSaved }) {
         attention_pressure_index: last.api,
         cas_cycle: last.cycle,
       });
-      toast({ title: "ASM Models complete", description: `ASM score: ${last.asm_score}` });
+      toast({ title: "Simulation complete", description: `ASM score: ${last.asm_score}` });
     } catch (e) {
       toast({ title: "Simulation error", description: e.message, variant: "destructive" });
     }
@@ -284,7 +284,7 @@ function CustomPlatformCard({ record, onSaved }) {
           onClick={handleRunSimulation}
           disabled={running}
         >
-          {running ? <><Loader2 className="w-4 h-4 mr-1 animate-spin" /> Running…</> : <><Play className="w-4 h-4 mr-1" /> Run ASM Models</>}
+          {running ? <><Loader2 className="w-4 h-4 mr-1 animate-spin" /> Running…</> : <><Play className="w-4 h-4 mr-1" /> Simulate</>}
         </Button>
         <Button size="sm" variant="outline" onClick={handleSave} disabled={saving}>
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}

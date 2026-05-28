@@ -55,7 +55,7 @@ export default function AssessmentPlatformCard({ record, onSaved }) {
         attention_pressure_index: last.api,
         cas_cycle: last.cycle,
       });
-      toast({ title: "ASM Models complete", description: `ASM score: ${last.asm_score}` });
+      toast({ title: "CAS Simulation complete", description: `ASM score: ${last.asm_score}` });
       onSaved?.();
     } catch (e) {
       toast({ title: "Simulation error", description: e.message, variant: "destructive" });
@@ -212,7 +212,7 @@ export default function AssessmentPlatformCard({ record, onSaved }) {
           onClick={handleRunSimulation}
           disabled={running}
         >
-          {running ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Running…</> : <><Play className="w-4 h-4 mr-2" /> Run ASM Models</>}
+          {running ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Running…</> : <><Play className="w-4 h-4 mr-2" /> Run CAS Simulation</>}
         </Button>
         <Button
           size="sm" variant="outline"
