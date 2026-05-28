@@ -108,23 +108,29 @@ export default function ASMReportViewer({ run, onAnnotate, onValidate, onReject,
 
       {/* f. Final Score */}
       <section className="bg-slate-800/60 rounded-xl p-4 border border-slate-600/50 space-y-2">
-        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">f. Final Combined ASM Score</h3>
-        <div className="flex items-center gap-4">
-          <div className="text-5xl font-black text-white">{(run.final_asm_score ?? 0).toFixed(1)}</div>
-          <div>
-            <div className="text-xs text-slate-500 mb-1">out of 100</div>
-            <div className="flex items-center gap-2">
+        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">f. Final Combined ASM Determination</h3>
+        {run.asm_determination === "Does Not Meet ASM Standards" ? (
+          <div className="flex items-center gap-4">
+            <div>
+              <span className={`text-sm px-4 py-2 rounded-full border font-bold ${DETERMINATION_STYLES[run.asm_determination] || ""}`}>
+                {run.asm_determination}
+              </span>
+              <span className="text-xs font-bold px-3 py-1.5 rounded-full bg-red-600/40 border border-red-500/60 text-red-300 ml-2">
+                FAIL
+              </span>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center gap-4">
+            <div className="text-5xl font-black text-white">{(run.final_asm_score ?? 0).toFixed(1)}</div>
+            <div>
+              <div className="text-xs text-slate-500 mb-1">out of 100</div>
               <span className={`text-xs px-3 py-1 rounded-full border font-bold ${DETERMINATION_STYLES[run.asm_determination] || ""}`}>
                 {run.asm_determination}
               </span>
-              {run.asm_determination === "Does Not Meet ASM Standards" && (
-                <span className="text-xs font-bold px-2 py-1 rounded-full bg-red-600/40 border border-red-500/60 text-red-300">
-                  FAIL
-                </span>
-              )}
             </div>
           </div>
-        </div>
+        )}
       </section>
 
       {/* Scorer Annotations */}

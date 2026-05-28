@@ -345,6 +345,24 @@ Deno.serve(async (req) => {
         signals = run.collected_signals ? JSON.parse(run.collected_signals) : {};
       }
 
+      // Pull SIA findings from social pressure inputs for this platform
+      try {
+        const siFindings = await base44.asServiceRole.entities.SocialPressureInput.filter({ 
+          platform: run.target_identifier 
+        }, "-created_date", 1);
+        if (siFindings.length > 0) {
+          const siData = siFindings[0];
+          // Merge SIA-derived signals into collected signals
+          if (siData.content_frequency) signals.content_frequency = Math.max(signals.content_frequency || 0, siData.content_frequency);
+          if (siData.algorithmic_amplification) signals.algorithmic_amplification = Math.max(signals.algorithmic_amplification || 0, siData.algorithmic_amplification);
+          if (siData.emotional_salience) signals.emotional_salience = Math.max(signals.emotional_salience || 0, siData.emotional_salience);
+          if (siData.engagement_velocity) signals.engagement_velocity = Math.max(signals.engagement_velocity || 0, siData.engagement_velocity);
+          if (siData.feedback_intensity) signals.feedback_intensity = Math.max(signals.feedback_intensity || 0, siData.feedback_intensity);
+        }
+      } catch (e) {
+        console.warn("Could not fetch SIA findings:", e.message);
+      }
+
       const sensitivity = {};
       if (run.sensitivity_parameters) {
         run.sensitivity_parameters.split(",").forEach((p) => {
@@ -392,6 +410,24 @@ Deno.serve(async (req) => {
        // Fallback to collected signals
        if (!signals) {
          signals = run.collected_signals ? JSON.parse(run.collected_signals) : {};
+       }
+
+       // Pull SIA findings from social pressure inputs for this platform
+       try {
+         const siFindings = await base44.asServiceRole.entities.SocialPressureInput.filter({ 
+           platform: run.target_identifier 
+         }, "-created_date", 1);
+         if (siFindings.length > 0) {
+           const siData = siFindings[0];
+           // Merge SIA-derived signals into collected signals
+           if (siData.content_frequency) signals.content_frequency = Math.max(signals.content_frequency || 0, siData.content_frequency);
+           if (siData.algorithmic_amplification) signals.algorithmic_amplification = Math.max(signals.algorithmic_amplification || 0, siData.algorithmic_amplification);
+           if (siData.emotional_salience) signals.emotional_salience = Math.max(signals.emotional_salience || 0, siData.emotional_salience);
+           if (siData.engagement_velocity) signals.engagement_velocity = Math.max(signals.engagement_velocity || 0, siData.engagement_velocity);
+           if (siData.feedback_intensity) signals.feedback_intensity = Math.max(signals.feedback_intensity || 0, siData.feedback_intensity);
+         }
+       } catch (e) {
+         console.warn("Could not fetch SIA findings:", e.message);
        }
 
        const sensitivity = {};
