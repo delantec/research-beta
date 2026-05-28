@@ -223,16 +223,17 @@ function computeFinalScore(subScores) {
      harm -= 5;
    }
 
-   // Convert harm to ASM score: 100 - harm (clamped 0-100)
-   // High harm → low score (platform fails)
-   return Math.max(0, Math.min(100, 100 - Math.min(harm, 100)));
+   // Convert harm directly to ASM score (NO inversion)
+   // High harm = high score (FAIL), Low harm = low score (PASS)
+   // Score >= 70 = FAIL (harmful), Score < 70 = PASS (safe)
+   return Math.max(0, Math.min(100, harm));
 }
 
 function determineDetermination(score) {
-  // ASM scores are harm scores: LOW = HARMFUL, HIGH = SAFE
-  // Pass only if score >= 70 (platform is safe/low-harm)
-  if (score >= 70) return "Meets ASM Standards";
-  return "Does Not Meet ASM Standards";
+   // ASM scores are HARM scores: HIGH = HARMFUL, LOW = SAFE
+   // PASS only if score < 70 (platform is safe/low-harm)
+   if (score < 70) return "Meets ASM Standards";
+   return "Does Not Meet ASM Standards";
 }
 
 function generateReport(run, subScores, finalScore, determination) {
