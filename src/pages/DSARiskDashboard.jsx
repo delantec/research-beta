@@ -256,24 +256,12 @@ export default function DSARiskDashboard() {
   const exportPDF = async () => {
     setLoading(true);
     try {
-      const { serverUrl, appId, token } = appParams;
-      const url = `${serverUrl}/api/apps/${appId}/functions/exportDSARiskPDF`;
-      const res = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify({ report: display })
-      });
-      if (res.ok) {
-        const blob = await res.blob();
-        triggerDownload(blob, `DSA_Risk_${platform}_${moment().format("YYYYMMDD_HHmm")}.pdf`);
-      } else {
-        console.error("PDF export failed:", res.statusText);
-      }
+      const res = await base44.functions.invoke("exportDSARiskPDF", { report: display });
+      const blob = new Blob([res.data], { type: "application/pdf" });
+      triggerDownload(blob, `DSA_Risk_${platform}_${moment().format("YYYYMMDD_HHmm")}.pdf`);
     } catch (e) {
       console.error("PDF export failed:", e);
+      exportHTML();
     }
     setLoading(false);
   };
