@@ -276,7 +276,7 @@ Deno.serve(async (req) => {
       risk_classification: classification,
       compliance_flags: JSON.stringify(flags),
       raw_variables: JSON.stringify(vars),
-      normalized_data: JSON.stringify(normalizedData),
+      normalized_data: JSON.stringify(apiMetadata || {}),
       audit_ready: true,
       snapshot_label: snapshot_label || `${platform} — ${new Date().toLocaleString()}`
     });
