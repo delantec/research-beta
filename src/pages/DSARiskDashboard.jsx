@@ -37,7 +37,6 @@ export default function DSARiskDashboard() {
   const [crawlUrl, setCrawlUrl] = useState("");
   const [runError, setRunError] = useState(null);
   const dropdownRef = useRef(null);
-  const resultRef = useRef(null);
   const queryClient = useQueryClient();
 
   // Fetch assessments to list unique platforms that have been assessed
@@ -105,8 +104,7 @@ export default function DSARiskDashboard() {
     ? runDSARiskEngine({ ...variables, platform })
     : null;
 
-  // Display: selected snapshot > last run result (or ref) > live preview (manual only) > empty state
-  const activeResult = result || resultRef.current;
+  // Display: selected snapshot > last run result > live preview (manual only) > empty state
   const display = selectedSnapshot
     ? {
         platform: selectedSnapshot.platform,
@@ -123,7 +121,7 @@ export default function DSARiskDashboard() {
         compliance_flags: JSON.parse(selectedSnapshot.compliance_flags || "[]"),
         audit_ready: true
       }
-    : activeResult || liveResult || {
+    : result || liveResult || {
         platform: inputMode === "crawl" ? (crawlUrl || "Website") : platform,
         timestamp: null,
         systemic_risk_profile: { information_risk: 0, manipulation_risk: 0, autonomy_risk: 0, societal_impact: 0, addictiveness: 0 },
@@ -137,14 +135,13 @@ export default function DSARiskDashboard() {
 
   // Trend indicator vs previous snapshot
   const prevSnap = snapshots.length >= 2 ? snapshots[snapshots.length - 2] : null;
-  const trend = prevSnap && activeResult
-    ? activeResult.total_risk_score - prevSnap.total_risk_score
+  const trend = prevSnap && result
+    ? result.total_risk_score - prevSnap.total_risk_score
     : null;
 
   const runAssessment = async () => {
     setLoading(true);
     setResult(null);
-    resultRef.current = null;
     setSelectedSnapshot(null);
     setRunError(null);
     try {
@@ -161,7 +158,6 @@ export default function DSARiskDashboard() {
       const res = await base44.functions.invoke("runDSARiskAssessment", payload);
       const body = res?.data ?? res;
       const output = body?.output ?? body;
-      resultRef.current = output;
       setResult(output);
       setApiMetadata(body?.api_metadata || null);
       // Refetch snapshots in background (don't await — avoids state race)
@@ -399,7 +395,7 @@ export default function DSARiskDashboard() {
                   />
                   <p className="text-xs text-slate-500 whitespace-nowrap">URL to crawl</p>
                 </div>
-                {activeResult && inputMode === "crawl" && !runError && (
+                {result && inputMode === "crawl" && !runError && (
                   <p className="text-xs text-emerald-400">
                     ✓ Crawl complete — risk variables derived from structural signals at {crawlUrl}
                   </p>
@@ -424,8 +420,8 @@ export default function DSARiskDashboard() {
         <div className={`rounded-xl border p-6 flex flex-col items-center justify-center gap-4 ${riskColor.bg} ${riskColor.border}`}>
           <Shield className={`w-8 h-8 ${riskColor.text}`} />
           <div className="text-center">
-            <div className={`text-6xl font-black ${display.total_risk_score === 0 && !activeResult && !selectedSnapshot ? "text-slate-600" : riskColor.text}`}>
-              {display.total_risk_score === 0 && !activeResult && !selectedSnapshot ? "—" : display.total_risk_score}
+            <div className={`text-6xl font-black ${display.total_risk_score === 0 && !result && !selectedSnapshot ? "text-slate-600" : riskColor.text}`}>
+              {display.total_risk_score === 0 && !result && !selectedSnapshot ? "—" : display.total_risk_score}
             </div>
             <div className="text-sm text-slate-400 mt-1">Total Systemic Risk</div>
             {display.risk_classification !== "—" && (
@@ -433,7 +429,7 @@ export default function DSARiskDashboard() {
                 {display.risk_classification}
               </div>
             )}
-            {!activeResult && !selectedSnapshot && inputMode !== "manual" && (
+            {!result && !selectedSnapshot && inputMode !== "manual" && (
               <div className="text-xs text-slate-500 mt-2 italic">
                 {inputMode === "crawl" ? "Enter a URL and run a crawl" : "Run an API assessment to see results"}
               </div>
