@@ -356,7 +356,7 @@ export default function DSARiskDashboard() {
             ].map(m => (
               <button
                 key={m.id}
-                onClick={() => { setInputMode(m.id); setResult(null); setSelectedSnapshot(null); setRunError(null); }}
+                onClick={() => { if (m.id !== inputMode) { setResult(null); setSelectedSnapshot(null); setRunError(null); } setInputMode(m.id); }}
                 className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold border transition-colors ${
                   inputMode === m.id
                     ? "bg-indigo-700 border-indigo-500 text-white"
