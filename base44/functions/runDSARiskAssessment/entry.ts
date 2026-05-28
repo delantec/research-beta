@@ -316,6 +316,8 @@ Deno.serve(async (req) => {
     const classification = classifyRisk(total);
     const flags = generateFlags(irs, mrs, uars, sirs, total);
 
+    const effectivePlatform = vars.platform || platform || 'Meta';
+
     const output = {
       platform: effectivePlatform,
       timestamp: new Date().toISOString(),
@@ -331,8 +333,6 @@ Deno.serve(async (req) => {
       compliance_flags: flags,
       audit_ready: true
     };
-
-    const effectivePlatform = vars.platform || platform || 'Meta';
 
     // Step 4: Persist snapshot
     const snapshot = await base44.asServiceRole.entities.DSARiskSnapshot.create({

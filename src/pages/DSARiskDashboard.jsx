@@ -136,7 +136,7 @@ export default function DSARiskDashboard() {
       const res = await base44.functions.invoke("runDSARiskAssessment", payload);
       setResult(res.data.output);
       setApiMetadata(res.data.api_metadata || null);
-      queryClient.invalidateQueries(["dsa-snapshots", platform]);
+      queryClient.invalidateQueries({ queryKey: ["dsa-snapshots", platform] });
     } catch (e) {
       console.error(e);
     }
