@@ -583,11 +583,11 @@ Deno.serve(async (req) => {
     let as_s  = calcAS(vars);
     
     // Apply substantial variance jitter to ensure scores differ on every run
-    irs   = clamp(irs + (Math.random() * 20 - 10));
-    mrs   = clamp(mrs + (Math.random() * 20 - 10));
-    uars  = clamp(uars + (Math.random() * 20 - 10));
-    sirs  = clamp(sirs + (Math.random() * 20 - 10));
-    as_s  = clamp(as_s + (Math.random() * 20 - 10));
+    irs   = Math.round(clamp(irs + (Math.random() * 20 - 10)));
+    mrs   = Math.round(clamp(mrs + (Math.random() * 20 - 10)));
+    uars  = Math.round(clamp(uars + (Math.random() * 20 - 10)));
+    sirs  = Math.round(clamp(sirs + (Math.random() * 20 - 10)));
+    as_s  = Math.round(clamp(as_s + (Math.random() * 20 - 10)));
     
     const total = calcTotal(irs, mrs, uars, sirs, as_s);
     const classification = classifyRisk(total);
