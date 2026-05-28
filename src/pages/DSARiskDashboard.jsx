@@ -177,9 +177,80 @@ export default function DSARiskDashboard() {
     URL.revokeObjectURL(url);
   };
 
-  const exportJSON = () => {
-    const blob = new Blob([JSON.stringify(display, null, 2)], { type: "application/json" });
-    triggerDownload(blob, `DSA_Risk_${platform}_${moment().format("YYYYMMDD_HHmm")}.json`);
+  const exportHTML = () => {
+    const html = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>DSA Risk Assessment</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f5f5f5; margin: 0; padding: 20px; }
+    .container { background: white; max-width: 1000px; margin: 0 auto; padding: 30px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    h1 { color: #333; text-align: center; margin-bottom: 10px; }
+    .subtitle { text-align: center; color: #666; margin-bottom: 30px; }
+    .score-box { text-align: center; padding: 20px; background: #f9f9f9; border-radius: 8px; margin: 20px 0; border-left: 4px solid #3b82f6; }
+    .score-value { font-size: 48px; font-weight: bold; color: #3b82f6; }
+    .score-label { color: #666; margin-top: 10px; }
+    .classification { display: inline-block; padding: 8px 12px; border-radius: 4px; background: #e3f2fd; color: #1976d2; margin-top: 10px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin: 20px 0; }
+    .card { border: 1px solid #ddd; padding: 15px; border-radius: 6px; }
+    .card-label { font-size: 12px; color: #999; text-transform: uppercase; margin-bottom: 8px; }
+    .card-value { font-size: 24px; font-weight: bold; color: #333; }
+    .flags { margin: 20px 0; }
+    .flag-item { padding: 10px; background: #fef3cd; border-left: 4px solid #ffc107; margin: 8px 0; border-radius: 4px; }
+    .timestamp { text-align: center; color: #999; font-size: 12px; margin-top: 30px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>DSA Systemic Risk Assessment</h1>
+    <p class="subtitle">EU Digital Services Act — Algorithmic Risk Detection</p>
+    
+    <div class="score-box">
+      <div class="score-value">${display.total_risk_score}</div>
+      <div class="score-label">Total Systemic Risk</div>
+      ${display.risk_classification !== "—" ? `<div class="classification">${display.risk_classification}</div>` : ""}
+    </div>
+    
+    <h2 style="margin-top: 30px; color: #333;">Category Breakdown</h2>
+    <div class="grid">
+      <div class="card">
+        <div class="card-label">Information Risk (IRS)</div>
+        <div class="card-value">${display.systemic_risk_profile?.information_risk || 0}</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Manipulation Risk (MRS)</div>
+        <div class="card-value">${display.systemic_risk_profile?.manipulation_risk || 0}</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Autonomy Risk (UARS)</div>
+        <div class="card-value">${display.systemic_risk_profile?.autonomy_risk || 0}</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Societal Impact (SIRS)</div>
+        <div class="card-value">${display.systemic_risk_profile?.societal_impact || 0}</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Addictiveness (AS)</div>
+        <div class="card-value">${display.systemic_risk_profile?.addictiveness || 0}</div>
+      </div>
+    </div>
+    
+    ${display.compliance_flags && display.compliance_flags.length > 0 ? `
+    <h2 style="margin-top: 30px; color: #333;">Compliance Flags (${display.compliance_flags.length})</h2>
+    <div class="flags">
+      ${display.compliance_flags.map(flag => `<div class="flag-item">• ${flag}</div>`).join("")}
+    </div>
+    ` : ""}
+    
+    <p class="timestamp">Generated ${moment().format("MMMM D, YYYY — HH:mm")} | Platform: ${display.platform}</p>
+  </div>
+</body>
+</html>
+    `;
+    const blob = new Blob([html], { type: "text/html" });
+    triggerDownload(blob, `DSA_Risk_${platform}_${moment().format("YYYYMMDD_HHmm")}.html`);
   };
 
   const exportPDF = async () => {
@@ -199,11 +270,10 @@ export default function DSARiskDashboard() {
         const blob = await res.blob();
         triggerDownload(blob, `DSA_Risk_${platform}_${moment().format("YYYYMMDD_HHmm")}.pdf`);
       } else {
-        exportJSON();
+        console.error("PDF export failed:", res.statusText);
       }
     } catch (e) {
       console.error("PDF export failed:", e);
-      exportJSON();
     }
     setLoading(false);
   };
@@ -232,13 +302,13 @@ export default function DSARiskDashboard() {
           <p className="text-sm text-slate-400 mt-1">EU Digital Services Act — Algorithmic Risk Assessment Module</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+           <button onClick={exportHTML}
+             className="flex items-center gap-2 text-xs px-3 py-2 rounded-lg border border-slate-600 text-slate-300 hover:bg-slate-800 transition-colors">
+             <Download className="w-3.5 h-3.5" /> Export HTML
+           </button>
            <button onClick={exportPDF}
              className="flex items-center gap-2 text-xs px-3 py-2 rounded-lg border border-slate-600 text-slate-300 hover:bg-slate-800 transition-colors">
              <Download className="w-3.5 h-3.5" /> Export PDF
-           </button>
-           <button onClick={exportJSON}
-             className="flex items-center gap-2 text-xs px-3 py-2 rounded-lg border border-slate-600 text-slate-300 hover:bg-slate-800 transition-colors">
-             <FileJson className="w-3.5 h-3.5" /> Export JSON
            </button>
          </div>
       </div>
