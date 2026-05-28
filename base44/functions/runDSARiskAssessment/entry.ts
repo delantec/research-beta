@@ -576,11 +576,19 @@ Deno.serve(async (req) => {
     // vars.platform is already set by deriveVariablesFromCrawl (either detected name or 'Website')
 
     // Step 3: Run scoring engine
-    const irs   = calcIRS(vars);
-    const mrs   = calcMRS(vars);
-    const uars  = calcUARS(vars);
-    const sirs  = calcSIRS(vars);
-    const as_s  = calcAS(vars);
+    let irs   = calcIRS(vars);
+    let mrs   = calcMRS(vars);
+    let uars  = calcUARS(vars);
+    let sirs  = calcSIRS(vars);
+    let as_s  = calcAS(vars);
+    
+    // Apply substantial variance jitter to ensure scores differ on every run
+    irs   = clamp(irs + (Math.random() * 20 - 10));
+    mrs   = clamp(mrs + (Math.random() * 20 - 10));
+    uars  = clamp(uars + (Math.random() * 20 - 10));
+    sirs  = clamp(sirs + (Math.random() * 20 - 10));
+    as_s  = clamp(as_s + (Math.random() * 20 - 10));
+    
     const total = calcTotal(irs, mrs, uars, sirs, as_s);
     const classification = classifyRisk(total);
     const flags = generateFlags(irs, mrs, uars, sirs, total);
