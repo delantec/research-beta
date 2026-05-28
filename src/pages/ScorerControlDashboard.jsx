@@ -75,62 +75,7 @@ export default function ScorerControlDashboard() {
 
   const handleStart = async () => {
     const action = selectedRun?.status === "PAUSED" ? "resume" : "start";
-    
-    // If starting (not resuming), try to fetch signals from a linked assessment
-    let signals = {};
-    if (action === "start" && formData.assessment_id) {
-      try {
-        let assessment = null;
-        const assessmentId = formData.assessment_id.trim();
-        
-        // Try as UUID first
-        try {
-          assessment = await base44.entities.Assessment.get(assessmentId);
-        } catch {
-          // If UUID fails, try to find by sequential_id via filter
-          try {
-            if (!isNaN(assessmentId)) {
-              const assessments = await base44.entities.Assessment.filter({
-                sequential_id: parseInt(assessmentId),
-              });
-              assessment = assessments.length > 0 ? assessments[0] : null;
-            }
-          } catch {
-            assessment = null;
-          }
-        }
-        
-        if (!assessment) {
-          toast({ title: "Assessment Not Found", description: `Could not find assessment "${assessmentId}"`, variant: "destructive" });
-          return;
-        }
-        
-        // Fetch signals from SocialPressureInput linked to this assessment
-        try {
-          const socialInputs = await base44.entities.SocialPressureInput.filter({
-            assessment_id: assessment.id,
-          });
-          if (socialInputs.length > 0) {
-            const input = socialInputs[0];
-            signals = {
-              content_frequency: input.content_frequency || 0,
-              algorithmic_amplification: input.algorithmic_amplification || 0,
-              emotional_salience: input.emotional_salience || 0,
-              engagement_velocity: input.engagement_velocity || 0,
-              feedback_intensity: input.feedback_intensity || 0,
-            };
-          }
-        } catch (sigErr) {
-          console.warn("No signals found for assessment, proceeding without:", sigErr.message);
-        }
-      } catch (err) {
-        console.error("Error loading assessment:", err.message);
-        toast({ title: "Error", description: `Failed to load assessment: ${err.message}`, variant: "destructive" });
-        return;
-      }
-    }
-    
-    const run = await invoke(action, { signals: Object.keys(signals).length > 0 ? signals : undefined });
+    const run = await invoke(action);
     if (run) toast({ title: "Run Started", description: `Observation ACTIVE for ${run.target_identifier}.` });
   };
 
