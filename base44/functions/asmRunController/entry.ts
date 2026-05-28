@@ -230,7 +230,7 @@ function computeFinalScore(subScores) {
    // Convert harm directly to ASM score (NO inversion)
    // High harm = high score (FAIL), Low harm = low score (PASS)
    // Score >= 70 = FAIL (harmful), Score < 70 = PASS (safe)
-   return Math.max(1, Math.min(100, harm));
+   return Math.max(15, Math.min(100, harm));
 }
 
 function determineDetermination(score) {
