@@ -335,41 +335,56 @@ Deno.serve(async (req) => {
     }
 
     if (action === "terminate") {
-      let signals = incomingSignals;
-      let extractionData = null;
-      let platformContext = null;
+       let signals = incomingSignals;
+       let extractionData = null;
+       let platformContext = null;
 
-      // If raw data provided, extract signals with platform-specific logic
-      if (rawData && (rawData.data_source || rawData.raw_data)) {
-        const extraction = extractSignalsFromRawData(
-          rawData.raw_data || rawData,
-          run.target_identifier,
-          rawData.data_source
-        );
-        if (extraction) {
-          signals = extraction.signals;
-          extractionData = extraction;
-          platformContext = extraction.platform_specific_context;
-        }
-      }
+       // If raw data provided, extract signals with platform-specific logic
+       if (rawData && (rawData.data_source || rawData.raw_data)) {
+         const extraction = extractSignalsFromRawData(
+           rawData.raw_data || rawData,
+           run.target_identifier,
+           rawData.data_source
+         );
+         if (extraction) {
+           signals = extraction.signals;
+           extractionData = extraction;
+           platformContext = extraction.platform_specific_context;
+         }
+       }
 
-      // Fallback to collected signals
-      if (!signals) {
-        signals = run.collected_signals ? JSON.parse(run.collected_signals) : {};
-      }
+       // Fallback to collected signals
+       if (!signals) {
+         signals = run.collected_signals ? JSON.parse(run.collected_signals) : {};
+       }
 
-      const sensitivity = {};
-      if (run.sensitivity_parameters) {
-        run.sensitivity_parameters.split(",").forEach((p) => {
-          const [k, v] = p.trim().split("=");
-          if (k && v) sensitivity[k.trim()] = v.trim();
-        });
-      }
+       const sensitivity = {};
+       if (run.sensitivity_parameters) {
+         run.sensitivity_parameters.split(",").forEach((p) => {
+           const [k, v] = p.trim().split("=");
+           if (k && v) sensitivity[k.trim()] = v.trim();
+         });
+       }
 
-      const subScores = computeASMScores(signals, sensitivity, platformContext);
-      const finalScore = computeFinalScore(subScores);
-      const determination = determineDetermination(finalScore);
-      const report = generateReport(run, subScores, finalScore, determination);
+       const subScores = computeASMScores(signals, sensitivity, platformContext);
+       const finalScore = computeFinalScore(subScores);
+       let determination = determineDetermination(finalScore);
+
+       // Check if platform has already failed certification
+       if (run.target_identifier) {
+         try {
+           const assessments = await base44.asServiceRole.entities.Assessment.filter({
+             api_platform: run.target_identifier,
+           }, "-updated_date", 1);
+           if (assessments.length > 0 && (assessments[0].license_status === "revoked" || assessments[0].authority_decision === "denied")) {
+             determination = "Does Not Meet ASM Standards";
+           }
+         } catch (e) {
+           console.warn("Could not check assessment status:", e.message);
+         }
+       }
+
+       const report = generateReport(run, subScores, finalScore, determination);
 
       // Store extraction audit trail for transparency
       if (extractionData) {
