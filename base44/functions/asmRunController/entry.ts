@@ -182,40 +182,49 @@ function computeASMScores(signals, sensitivity, platformContext) {
 function computeFinalScore(subScores) {
    const { attention_pressure, volatility, recovery, feedback_loop_intensity, disengagement_rate, stability_index } = subScores;
 
-   // ASM = Harm Score (0-100, where LOW = MORE harmful, HIGH = SAFE)
-   // Computed as: 100 - weighted_harm
+   // ASM = Harm Score (0-100, where LOW = HARMFUL, HIGH = SAFE)
+   // Platform with high attention extraction = LOW score (failure)
+   // Threshold: 70+ = Pass, <70 = Fail
+   
    let harm = 0;
 
-   // CRITICAL HARM: Any metric in extreme danger zone (>85) = severe harm
-   if (attention_pressure > 85 || volatility > 85 || feedback_loop_intensity > 85) {
-     harm += 85;
-   } else {
-     // MAJOR HARM for high-risk metrics
-     if (attention_pressure > 75) harm += (attention_pressure - 75) * 6.5;
-     if (volatility > 75) harm += (volatility - 75) * 6.5;
-     if (feedback_loop_intensity > 80) harm += (feedback_loop_intensity - 80) * 5.0;
-
-     if (attention_pressure > 60) harm += (Math.min(attention_pressure, 75) - 60) * 4.5;
-     if (volatility > 60) harm += (Math.min(volatility, 75) - 60) * 4.5;
-     if (feedback_loop_intensity > 70) harm += (Math.min(feedback_loop_intensity, 80) - 70) * 3.5;
-
-     // SECONDARY HARM for elevated metrics
-     if (attention_pressure > 50) harm += (Math.min(attention_pressure, 60) - 50) * 2.5;
-     if (volatility > 50) harm += (Math.min(volatility, 60) - 50) * 2.5;
-     if (feedback_loop_intensity > 50) harm += (feedback_loop_intensity - 50) * 2.0;
+   // TIER 1: CRITICAL HARM (attention_pressure > 85 or volatility > 85)
+   if (attention_pressure > 85 || volatility > 85) {
+     harm = 90 + Math.max(attention_pressure, volatility, feedback_loop_intensity - 75) * 0.1;
+   } 
+   // TIER 2: SEVERE HARM (75-85 range)
+   else if (attention_pressure > 75 || volatility > 75 || feedback_loop_intensity > 80) {
+     const highestRisk = Math.max(attention_pressure, volatility, feedback_loop_intensity);
+     harm = 80 + (highestRisk - 75) * 1.2;
+   } 
+   // TIER 3: HIGH HARM (60-75 range)
+   else if (attention_pressure > 60 || volatility > 60 || feedback_loop_intensity > 70) {
+     const risk = Math.max(attention_pressure, volatility, feedback_loop_intensity);
+     harm = 60 + (risk - 60) * 0.8;
+   } 
+   // TIER 4: MODERATE HARM (40-60 range)
+   else if (attention_pressure > 40 || volatility > 40) {
+     const risk = Math.max(attention_pressure, volatility);
+     harm = 40 + (risk - 40) * 0.4;
+   } 
+   // TIER 5: LOW HARM (<40)
+   else {
+     harm = Math.max(attention_pressure, volatility) * 0.5;
    }
 
-   // STRONG HARM from weak recovery/stability
-   if (recovery < 40) harm += (40 - recovery) * 3.5;
-   if (stability_index < 40) harm += (40 - stability_index) * 3.0;
-   if (recovery < 50) harm += (50 - recovery) * 2.5;
-   if (stability_index < 50) harm += (50 - stability_index) * 2.0;
+   // Feedback loop intensity amplifies harm (cannot reduce it)
+   if (feedback_loop_intensity > 60) {
+     harm += (feedback_loop_intensity - 60) * 1.5;
+   }
 
-   // Reduce harm for excellent recovery/stability
-   if (recovery >= 75) harm -= (recovery - 75) * 0.5;
-   if (stability_index >= 80) harm -= (stability_index - 80) * 0.4;
+   // Stability/Recovery can ONLY marginally reduce harm if excellent
+   // Cannot offset high-tier harms
+   if (recovery >= 80 && stability_index >= 80 && harm < 60) {
+     harm -= 5;
+   }
 
-   // Convert harm to ASM score (lower = more harmful)
+   // Convert harm to ASM score: 100 - harm (clamped 0-100)
+   // High harm → low score (platform fails)
    return Math.max(0, Math.min(100, 100 - Math.min(harm, 100)));
 }
 
