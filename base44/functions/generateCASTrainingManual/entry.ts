@@ -274,30 +274,169 @@ API Risk Levels:
     // SECTION 8: PLATFORM ASSESSMENT GUIDE
     addPage();
     addHeading('8. Platform Assessment Guide');
+    addText('Complete step-by-step instructions for running a full assessment from intake through certification.');
 
-    addSubheading('Step 1: Intake & Scope Definition');
-    addText('• Define assessment type (Pilot, Certification, Reassessment, Research)');
-    addText('• Identify system components in and out of scope');
-    addText('• Assign qualified assessor');
-    addText('• Establish assessment timeline');
+    addSubheading('PHASE 1: INTAKE & PLANNING');
+    addText('Step 1.1 - Create New Assessment');
+    addText('  1. Navigate to "New Assessment" page');
+    addText('  2. Enter organization name and system/product name');
+    addText('  3. Select system type (Website, App, Platform, Portal, or Other)');
+    addText('  4. Enter primary URL of the system being assessed');
+    addText('  5. Choose assessment type:');
+    addText('     • Pilot: Preliminary evaluation of new platforms');
+    addText('     • Certification: Full comprehensive evaluation');
+    addText('     • Reassessment: Follow-up on previously certified platforms');
+    addText('     • Research: Academic/investigative assessment');
+    addText('  6. Select API platform if native integration available (TikTok, Instagram, YouTube, etc.)');
 
-    addSubheading('Step 2: Evidence Collection');
-    addText('• Upload policy documentation');
-    addText('• Provide UX/interaction evidence');
-    addText('• Include governance and structural documentation');
-    addText('• Submit design and technical specifications');
+    addText('Step 1.2 - Define Scope');
+    addText('  1. Write detailed scope description explaining what is being assessed');
+    addText('  2. List all included components (specific features, algorithms, UX elements)');
+    addText('  3. List all excluded components (out-of-scope areas)');
+    addText('  4. Provide institutional liaison name and email');
+    addText('  5. (Research only) Enter researcher full name, institution, and school email');
 
-    addSubheading('Step 3: Scoring');
-    addText('• Complete AEA assessment (8-10 questions)');
-    addText('• Complete AIS assessment (7 questions per affected group)');
-    addText('• Complete SPI assessment (3-4 questions)');
-    addText('• Identify all harm pathways for SIA');
+    addText('Step 1.3 - Assign Assessor');
+    addText('  1. Assign qualified CAS assessor to the assessment');
+    addText('  2. Assessor receives notification and gains full access');
+    addText('  3. Assessment moves to "intake_complete" status');
 
-    addSubheading('Step 4: SIA Analysis');
-    addText('• Document AIO, DDIO, and RSIO findings');
-    addText('• Map harms to design mechanisms (HPA)');
-    addText('• Assign remediation pathways (TRE L1/L2/L3)');
-    addText('• Generate technical remediation recommendations');
+    addSubheading('PHASE 2: EVIDENCE COLLECTION');
+    addText('Step 2.1 - Upload Supporting Documentation');
+    addText('  1. Navigate to Assessment Detail page');
+    addText('  2. Go to "Evidence" section');
+    addText('  3. Upload policy documents (Privacy Policy, Terms of Service, Community Guidelines)');
+    addText('  4. Upload UX/interaction evidence (screenshots, user flows, design patterns)');
+    addText('  5. Upload governance documentation (organization structure, decision-making processes)');
+    addText('  6. Upload design specifications (technical architecture, algorithm descriptions)');
+    addText('  7. Tag each evidence with type and relevant CAS domain (AEA, AIS, or SPI)');
+
+    addText('Step 2.2 - Conduct Website Crawl (if applicable)');
+    addText('  1. Use website crawler to automatically detect design patterns');
+    addText('  2. Crawler generates raw metrics on content frequency, notification patterns, engagement loops');
+    addText('  3. Review crawler results for accuracy against actual platform behavior');
+    addText('  4. Document any discrepancies between crawler findings and actual experience');
+
+    addSubheading('PHASE 3: SCORING & ASSESSMENT');
+    addText('Step 3.1 - Complete AEA (Attention Extraction Assessment)');
+    addText('  1. Navigate to Assessment Detail → Scoring tab');
+    addText('  2. Click "Score AEA Form"');
+    addText('  3. Answer 8-10 questions on a 0-5 scale covering:');
+    addText('     • Content frequency and volume of updates');
+    addText('     • Algorithmic amplification of engagement-seeking content');
+    addText('     • Emotional salience and sensationalism of content');
+    addText('     • Notification and interrupt mechanisms');
+    addText('     • Infinite scroll and auto-play features');
+    addText('     • Variable reward schedules');
+    addText('     • Social feedback mechanisms (likes, comments, shares)');
+    addText('     • Recommendation algorithm strength');
+    addText('  4. Record evidence references for each score');
+    addText('  5. Save form - automatically calculates dimension averages');
+
+    addText('Step 3.2 - Complete AIS (Attention Impact on Structural Inequities)');
+    addText('  1. Click "Score AIS Form"');
+    addText('  2. Identify highest-burden population group (age, race, gender, disability, SES)');
+    addText('  3. Answer 7 questions on 0-5 scale for that group:');
+    addText('     • Disparate exposure to attention-extraction mechanisms');
+    addText('     • Amplification of hate speech or discrimination targeting group');
+    addText('     • Economic exploitation or predatory targeting');
+    addText('     • Digital access barriers or usability gaps');
+    addText('     • Misinformation susceptibility or disinformation targeting');
+    addText('     • Mental health and wellbeing impacts');
+    addText('     • Opportunity/equity impacts (employment, education, voice)');
+    addText('  4. If multiple groups equally affected, repeat scoring for each');
+    addText('  5. Save form - calculates highest burden group overall');
+
+    addText('Step 3.3 - Complete SPI (Safeguard Presence Index)');
+    addText('  1. Click "Score SPI Form"');
+    addText('  2. Answer 3-4 questions on 0-5 scale:');
+    addText('     • Presence and enforcement of rate limiting');
+    addText('     • Cooling-off periods and attention breaks');
+    addText('     • Attention awareness tools and transparency');
+    addText('     • User control granularity and effectiveness');
+    addText('  3. Save form - calculates total safeguard score');
+
+    addSubheading('PHASE 4: SOCIAL IMPACT ASSESSMENT (SIA)');
+    addText('Step 4.1 - Choose SIA Mode');
+    addText('  1. Navigate to SIA section on Assessment Detail');
+    addText('  2. Decision: Mode A (Full SIA) or Mode B (Exempt SIA)?');
+    addText('     • Use Mode A for most assessments');
+    addText('     • Use Mode B only for very low-risk platforms with documented AER');
+
+    addText('Step 4.2 - Mode A: Full SIA Workflow');
+    addText('  1. System auto-detects potential AIO, DDIO, RSIO flags from scores');
+    addText('  2. Review each flagged finding:');
+    addText('     • AIO (Attention-Impacting Outcomes): Effects on child development, ADHD risks');
+    addText('     • DDIO (Digital Divide Impacts): Unequal access, affordability harms');
+    addText('     • RSIO (Racialized Structural Impacts): Racial discrimination, hate amplification');
+    addText('  3. For each finding, document:');
+    addText('     • Specific harm pathway (design mechanism causing harm)');
+    addText('     • Likely Harm Outcome (LHO) severity');
+    addText('     • Affected population segment');
+    addText('     • Evidence references');
+    addText('  4. Assign remediation pathway:');
+    addText('     • L1: Technical fixes (algorithm changes, UI redesigns)');
+    addText('     • L2: Structural changes (business model, governance)');
+    addText('     • L3: Institutional changes (policy, regulation)');
+    addText('  5. Mark SIA as complete when all findings resolved');
+
+    addText('Step 4.3 - Mode B: Exemption Workflow');
+    addText('  1. Document Attestation of Equivalence Review (AER)');
+    addText('  2. Provide evidence that platform poses minimal SIA risk:');
+    addText('     • Very low traffic or usage');
+    addText('     • Not designed for vulnerable populations');
+    addText('     • Minimal algorithmic content curation');
+    addText('     • Strong built-in safeguards');
+    addText('  3. Get Authority approval for exemption');
+    addText('  4. Mark SIA mode as B_exempt');
+
+    addSubheading('PHASE 5: REVIEW & APPROVAL');
+    addText('Step 5.1 - Authority Review');
+    addText('  1. Assessment moves to "pending_approval" status');
+    addText('  2. Go to Approval Queue (admin/authority only)');
+    addText('  3. Review all scores, SIA findings, and remediation recommendations');
+    addText('  4. Check for policy violations or unusual patterns');
+    addText('  5. Decision options:');
+    addText('     • Approve: Assessment eligible for certification');
+    addText('     • Return: Request clarification or additional evidence');
+    addText('     • Deny: Platform does not meet standards');
+
+    addText('Step 5.2 - Handle Return Requests');
+    addText('  1. Assessor receives notification of returned assessment');
+    addText('  2. Review authority comments on deficiencies');
+    addText('  3. Provide additional evidence or revise scores');
+    addText('  4. Resubmit for authority review');
+
+    addSubheading('PHASE 6: CERTIFICATION & ISSUANCE');
+    addText('Step 6.1 - Determine Certification Tier');
+    addText('  1. System automatically calculates achievable tier based on scores');
+    addText('  2. Tiers determined by rules:');
+    addText('     • Platinum: AEA ≤3.5, AIS ≥22, SPI ≥13');
+    addText('     • Gold: AEA ≤2.5, AIS ≥18, SPI ≥10');
+    addText('     • Silver: AEA ≤1.5, AIS ≥10, SPI ≥7');
+    addText('     • Does Not Meet: Fails any of above (requires remediation)');
+    addText('  3. Authority issues certification at achieved tier');
+
+    addText('Step 6.2 - Download Certification Documents');
+    addText('  1. Assessment moves to "certified" status');
+    addText('  2. Go to Export Center');
+    addText('  3. Generate and download:');
+    addText('     • Certification Statement (official certification document)');
+    addText('     • Full Assessment Report (all findings and scores)');
+    addText('     • Remediation Roadmap (prioritized fixes needed)');
+    addText('  4. Certification valid for 12-24 months (platform dependent)');
+
+    addSubheading('PHASE 7: POST-CERTIFICATION');
+    addText('Step 7.1 - Monitor Platform Changes');
+    addText('  1. Certified platforms are monitored for substantive changes');
+    addText('  2. If major algorithm or UI changes detected, reassessment triggered');
+    addText('  3. Platform maintains current certification until reassessment complete');
+
+    addText('Step 7.2 - Schedule Reassessment');
+    addText('  1. After 12-24 months, initiate reassessment');
+    addText('  2. Same process as certification (Phases 1-6)');
+    addText('  3. Focuses on whether improvements implemented');
+    addText('  4. Documents degradation or enhancement since last assessment');
 
     // SECTION 9: REMEDIATION
     addPage();
