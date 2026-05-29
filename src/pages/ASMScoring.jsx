@@ -30,18 +30,64 @@ export default function ASMScoring() {
   const [websiteSimResults, setWebsiteSimResults] = useState({});
   const [assessmentImports, setAssessmentImports] = useState([]);
   const [allScores, setAllScores] = useState([]);
+  const [assessmentSignals, setAssessmentSignals] = useState({}); // keyed by assessment_id
 
   const loadData = async () => {
     try {
-      const [allRecords, scores] = await Promise.all([
+      const [allRecords, scores, casScores, siaRecords] = await Promise.all([
         base44.entities.SocialPressureInput.list(),
         base44.entities.ASMScore.list("-created_date", 200),
+        base44.entities.Score.list("-created_date", 500),
+        base44.entities.SIARecord.list("-created_date", 200),
       ]);
       const records = allRecords || [];
       setWebsiteRecords(records.filter((r) => r.platform === "Website" && r.snapshot_label !== "manual-import" && r.snapshot_label !== "assessment-import"));
       setCustomRecords(records.filter((r) => r.snapshot_label === "manual-import"));
-      setAssessmentImports(records.filter((r) => r.snapshot_label === "assessment-import"));
+      const imports = records.filter((r) => r.snapshot_label === "assessment-import");
+      setAssessmentImports(imports);
       setAllScores(scores || []);
+
+      // Build signals map keyed by assessment_id
+      const signals = {};
+      imports.forEach((record) => {
+        const aId = record.assessment_id;
+        if (!aId) return;
+
+        // Get CAS form scores for this assessment
+        const formScores = (casScores || []).filter((s) => s.assessment_id === aId);
+        const aeaScore = formScores.find((s) => s.form_type === "AEA");
+        const aisScore = formScores.find((s) => s.form_type === "AIS");
+        const spiScore = formScores.find((s) => s.form_type === "SPI");
+
+        // Count confirmed SIA flags from SIARecord
+        const siaRecord = (siaRecords || []).find((s) => s.assessment_id === aId);
+        let signalsDetected = null;
+        if (siaRecord) {
+          let count = 0;
+          try {
+            const aio = siaRecord.aio_findings ? JSON.parse(siaRecord.aio_findings) : null;
+            const triggers = aio?.triggers || [];
+            count += triggers.filter((t) => t.triggered).length;
+          } catch {}
+          try {
+            const ddio = siaRecord.ddio_flags ? JSON.parse(siaRecord.ddio_flags) : [];
+            count += ddio.filter((f) => f.triggered).length;
+          } catch {}
+          try {
+            const rsio = siaRecord.rsio_flags ? JSON.parse(siaRecord.rsio_flags) : [];
+            count += rsio.filter((f) => f.triggered).length;
+          } catch {}
+          signalsDetected = count;
+        }
+
+        signals[aId] = {
+          aea_signals: aeaScore?.total ?? null,
+          ais_signals: aisScore?.total ?? null,
+          spi_signals: spiScore?.total ?? null,
+          signals_detected: signalsDetected,
+        };
+      });
+      setAssessmentSignals(signals);
     } catch (e) {
       console.error("Failed to load data", e);
     }
@@ -291,7 +337,13 @@ export default function ASMScoring() {
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {assessmentImports.map((record) => (
-                   <AssessmentPlatformCard key={record.id} record={record} onSaved={loadData} platformInputValues={platformValues} />
+                   <AssessmentPlatformCard
+                     key={record.id}
+                     record={record}
+                     onSaved={loadData}
+                     platformInputValues={platformValues}
+                     signalData={assessmentSignals[record.assessment_id]}
+                   />
                 ))}
               </div>
             </div>

@@ -14,7 +14,7 @@ const PLATFORM_ICONS = {
   YouTube: "▶️", Facebook: "👥", Threads: "🧵", Bluesky: "🦋", Twitch: "📺",
 };
 
-export default function AssessmentPlatformCard({ record, onSaved, platformInputValues }) {
+export default function AssessmentPlatformCard({ record, onSaved, platformInputValues, signalData }) {
   const { toast } = useToast();
   const [running, setRunning] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -127,16 +127,18 @@ export default function AssessmentPlatformCard({ record, onSaved, platformInputV
             </div>
             <div className="bg-white/60 dark:bg-slate-800/60 rounded-lg p-2">
               <p className="text-xs text-slate-500 dark:text-slate-400">Signals Detected</p>
-              <p className="text-sm font-bold text-slate-800 dark:text-slate-100">{metrics.total_signals ?? "—"}</p>
+              <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                {signalData?.signals_detected ?? metrics.total_signals ?? "—"}
+              </p>
             </div>
           </div>
 
           {/* AEA / AIS / SPI signal breakdown */}
           <div className="grid grid-cols-3 gap-2 text-center">
             {[
-              { label: "AEA Signals", value: metrics.aea_signals, color: "text-amber-700 dark:text-amber-400" },
-              { label: "AIS Signals", value: metrics.ais_signals, color: "text-violet-700 dark:text-violet-400" },
-              { label: "SPI Signals", value: metrics.spi_signals, color: "text-emerald-700 dark:text-emerald-400" },
+              { label: "AEA Signals", value: signalData?.aea_signals ?? metrics.aea_signals, color: "text-amber-700 dark:text-amber-400" },
+              { label: "AIS Signals", value: signalData?.ais_signals ?? metrics.ais_signals, color: "text-violet-700 dark:text-violet-400" },
+              { label: "SPI Signals", value: signalData?.spi_signals ?? metrics.spi_signals, color: "text-emerald-700 dark:text-emerald-400" },
             ].map(({ label, value, color }) => (
               <div key={label} className="bg-white/60 dark:bg-slate-800/60 rounded-lg p-2">
                 <p className={`text-xs font-semibold ${color}`}>{label}</p>
