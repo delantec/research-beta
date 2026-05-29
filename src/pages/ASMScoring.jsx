@@ -59,31 +59,33 @@ export default function ASMScoring() {
         const aisScore = formScores.find((s) => s.form_type === "AIS");
         const spiScore = formScores.find((s) => s.form_type === "SPI");
 
-        // Count confirmed SIA flags from SIARecord
+        // Count triggered SIA flags from SIARecord
         const siaRecord = (siaRecords || []).find((s) => s.assessment_id === aId);
-        let signalsDetected = null;
+        let aioCount = null, ddioCount = null, rsioCount = null;
         if (siaRecord) {
-          let count = 0;
           try {
             const aio = siaRecord.aio_findings ? JSON.parse(siaRecord.aio_findings) : null;
-            const triggers = aio?.triggers || [];
-            count += triggers.filter((t) => t.triggered).length;
+            const triggers = aio?.triggers || (Array.isArray(aio) ? aio : []);
+            aioCount = triggers.filter((t) => t.triggered).length;
           } catch {}
           try {
             const ddio = siaRecord.ddio_flags ? JSON.parse(siaRecord.ddio_flags) : [];
-            count += ddio.filter((f) => f.triggered).length;
+            ddioCount = (Array.isArray(ddio) ? ddio : []).filter((f) => f.triggered).length;
           } catch {}
           try {
             const rsio = siaRecord.rsio_flags ? JSON.parse(siaRecord.rsio_flags) : [];
-            count += rsio.filter((f) => f.triggered).length;
+            rsioCount = (Array.isArray(rsio) ? rsio : []).filter((f) => f.triggered).length;
           } catch {}
-          signalsDetected = count;
         }
 
+        const signalsDetected = (aioCount !== null || ddioCount !== null || rsioCount !== null)
+          ? (aioCount ?? 0) + (ddioCount ?? 0) + (rsioCount ?? 0)
+          : null;
+
         signals[aId] = {
-          aea_signals: aeaScore?.total ?? null,
-          ais_signals: aisScore?.total ?? null,
-          spi_signals: spiScore?.total ?? null,
+          aio_signals: aioCount,
+          ddio_signals: ddioCount,
+          rsio_signals: rsioCount,
           signals_detected: signalsDetected,
         };
       });

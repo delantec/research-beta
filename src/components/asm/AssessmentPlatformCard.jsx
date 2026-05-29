@@ -133,12 +133,12 @@ export default function AssessmentPlatformCard({ record, onSaved, platformInputV
             </div>
           </div>
 
-          {/* AEA / AIS / SPI signal breakdown */}
+          {/* AIO / DDIO / RSIO signal breakdown */}
           <div className="grid grid-cols-3 gap-2 text-center">
             {[
-              { label: "AEA Signals", value: signalData?.aea_signals ?? metrics.aea_signals, color: "text-amber-700 dark:text-amber-400" },
-              { label: "AIS Signals", value: signalData?.ais_signals ?? metrics.ais_signals, color: "text-violet-700 dark:text-violet-400" },
-              { label: "SPI Signals", value: signalData?.spi_signals ?? metrics.spi_signals, color: "text-emerald-700 dark:text-emerald-400" },
+              { label: "AIO Signals", value: signalData?.aio_signals, color: "text-amber-700 dark:text-amber-400" },
+              { label: "DDIO Signals", value: signalData?.ddio_signals, color: "text-violet-700 dark:text-violet-400" },
+              { label: "RSIO Signals", value: signalData?.rsio_signals, color: "text-emerald-700 dark:text-emerald-400" },
             ].map(({ label, value, color }) => (
               <div key={label} className="bg-white/60 dark:bg-slate-800/60 rounded-lg p-2">
                 <p className={`text-xs font-semibold ${color}`}>{label}</p>
