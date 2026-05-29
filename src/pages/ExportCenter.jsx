@@ -3,7 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import {
   Download, Upload, FileText, Building2, Settings,
-  CheckCircle, Loader2, X, ImageIcon, MessageSquare, FlaskConical, Lock, User, Search
+  CheckCircle, Loader2, X, ImageIcon, MessageSquare, FlaskConical, Lock, User
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,7 +24,6 @@ export default function ExportCenter() {
   const [exportComments, setExportComments] = useState("");
   const [showVerifyDialog, setShowVerifyDialog] = useState(false);
   const [pendingExportFn, setPendingExportFn] = useState(null);
-  const [filterText, setFilterText] = useState("");
   const fileInputRef = useRef(null);
   const { toast } = useToast();
 
@@ -48,17 +47,7 @@ export default function ExportCenter() {
     );
   }, [allAssessments, user, isAdmin]);
 
-  const filteredAssessments = useMemo(() => {
-    if (!filterText.trim()) return visibleAssessments;
-    const q = filterText.toLowerCase();
-    return visibleAssessments.filter(
-      (a) =>
-        a.organization_name?.toLowerCase().includes(q) ||
-        a.system_product_name?.toLowerCase().includes(q) ||
-        a.primary_url?.toLowerCase().includes(q) ||
-        a.assessor_email?.toLowerCase().includes(q)
-    );
-  }, [visibleAssessments, filterText]);
+
 
   const doExport = async (assessment) => {
     setExporting(true);
@@ -173,18 +162,6 @@ export default function ExportCenter() {
         {/* EXPORT TAB */}
         {tab === "export" && (
           <div className="space-y-4">
-            {/* Search/filter */}
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <Input
-                value={filterText}
-                onChange={(e) => setFilterText(e.target.value)}
-                placeholder="Filter assessments by name, org, URL, or assessor…"
-                className="pl-9 dark:bg-slate-800 dark:border-slate-600 dark:text-slate-200"
-                autoComplete="off"
-              />
-            </div>
-
             {/* Optional comments */}
             <Card className="border border-slate-200 dark:border-slate-700/50 shadow-none dark:bg-slate-900/60">
               <CardHeader className="pb-2 pt-4">
@@ -212,18 +189,18 @@ export default function ExportCenter() {
                     {isAdmin ? "All Assessments" : "My Assessments"}
                   </CardTitle>
                   <span className="text-xs bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 px-2 py-1 rounded-full font-semibold">
-                    {filteredAssessments.length} assessment{filteredAssessments.length !== 1 ? "s" : ""}
+                    {visibleAssessments.length} assessment{visibleAssessments.length !== 1 ? "s" : ""}
                   </span>
                 </div>
               </CardHeader>
               <CardContent className="p-0">
-                {filteredAssessments.length === 0 ? (
+                {visibleAssessments.length === 0 ? (
                   <p className="text-sm text-slate-500 dark:text-slate-400 py-8 text-center">
-                    {visibleAssessments.length === 0 ? "No assessments found." : "No assessments match your filter."}
+                    No assessments found.
                   </p>
                 ) : (
                   <div className="divide-y divide-slate-100 dark:divide-slate-700/50">
-                    {filteredAssessments.map((a) => {
+                    {visibleAssessments.map((a) => {
                       const isResearch = a.assessment_type === "Research";
                       const canDownload = isResearch
                         ? a.status === "research_approved" || a.status === "certified"
