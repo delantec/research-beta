@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import {
   ShieldCheck, Microscope, Building2, Eye,
   ClipboardList, FileCheck2, Clock, AlertCircle,
-  ArrowRight, PlusCircle, RotateCcw, BadgeCheck, CalendarClock
+  ArrowRight, PlusCircle, RotateCcw, BadgeCheck, CalendarClock, BookOpen, Loader2
 } from "lucide-react";
 import { capitalizeName } from "@/lib/platformId";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,6 +18,7 @@ export default function CasDashboard() {
   const [user, setUser] = useState(null);
   const [loginTime] = useState(() => new Date());
   const [now, setNow] = useState(new Date());
+  const [generatingManual, setGeneratingManual] = useState(false);
 
   useEffect(() => {
     const tick = setInterval(() => setNow(new Date()), 1000);
@@ -64,6 +65,26 @@ export default function CasDashboard() {
 
   const recent = assessments.slice(0, 5);
 
+  const handleGenerateManual = async () => {
+    setGeneratingManual(true);
+    try {
+      const response = await base44.functions.invoke('generateCASTrainingManual', {});
+      const blob = new Blob([response.data], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'CAS_Training_Manual.pdf';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Error generating manual:', error);
+    } finally {
+      setGeneratingManual(false);
+    }
+  };
+
   if (!user) return (
     <div className="flex items-center justify-center min-h-screen">
       <div className="w-8 h-8 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin" />
@@ -82,14 +103,33 @@ export default function CasDashboard() {
               Welcome, {capitalizeName(user.full_name?.split(" ")[0] || user.email)}
             </p>
           </div>
-          {canCreateAssessments(user.role) && (
-            <Link to="/new-assessment">
-              <Button className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-lg">
-                <PlusCircle className="w-4 h-4 mr-2" />
-                New Assessment
-              </Button>
-            </Link>
-          )}
+          <div className="flex gap-3">
+            <Button
+              onClick={handleGenerateManual}
+              disabled={generatingManual}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg"
+            >
+              {generatingManual ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Generating...
+                </>
+              ) : (
+                <>
+                  <BookOpen className="w-4 h-4 mr-2" />
+                  Training Manual
+                </>
+              )}
+            </Button>
+            {canCreateAssessments(user.role) && (
+              <Link to="/new-assessment">
+                <Button className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-lg">
+                  <PlusCircle className="w-4 h-4 mr-2" />
+                  New Assessment
+                </Button>
+              </Link>
+            )}
+          </div>
         </div>
 
         {/* Identity & Time Panel */}
