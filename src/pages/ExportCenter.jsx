@@ -379,7 +379,7 @@ export default function ExportCenter() {
                     <Input
                      value={search}
                      onChange={(e) => { setSearch(e.target.value); setShowDropdown(true); }}
-                     onFocus={() => setShowDropdown(true)}
+                     onFocus={() => { if (search.trim()) setShowDropdown(true); }}
                      onBlur={() => setTimeout(() => setShowDropdown(false), 150)}
                      onKeyDown={(e) => { if (e.key === "Enter") { handleSearch(); setShowDropdown(false); } if (e.key === "Escape") setShowDropdown(false); }}
                      placeholder="Select or type a company name, website, or system…"
