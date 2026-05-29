@@ -165,7 +165,7 @@ function HarmCard({ flag, domain, confirmed, score, severity, onToggle }) {
 }
 
 // ── Main exported component ───────────────────────────────────────────────────
-export default function SIAPanelFindings({ platform, apiScore, asmScore, behaviors, crawlerMetrics, assessmentId, onChange }) {
+export default function SIAPanelFindings({ platform, apiScore, asmScore, behaviors, crawlerMetrics, assessmentId, onChange, onSIAScored }) {
   const [open, setOpen] = useState(false);
   const [aerMode, setAerMode] = useState(false);
   const [aerJustification, setAerJustification] = useState("");
@@ -198,6 +198,15 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, behavio
       e.preventDefault();
       e.stopPropagation();
     }
+
+    const olderPlatformsLocal = ["Facebook", "YouTube", "X"];
+    let aioRelevantCohortsLocal = ["working_age_adults", "young_adults"];
+    if (SOCIAL_PLATFORMS.includes(platform)) aioRelevantCohortsLocal = [...aioRelevantCohortsLocal, "children", "adolescents"];
+    if (olderPlatformsLocal.includes(platform)) aioRelevantCohortsLocal = [...aioRelevantCohortsLocal, "older_adults"];
+    if (platform === "Reddit") aioRelevantCohortsLocal = [...aioRelevantCohortsLocal, "adolescents", "older_adults"];
+    if (platform === "Website") aioRelevantCohortsLocal = ["children", "adolescents", "working_age_adults", "young_adults", "older_adults"];
+    const aioFlags = AIO_TRIGGERS.filter((t) => t.cohorts.some((c) => aioRelevantCohortsLocal.includes(c)));
+
     const result = scoreSIAFlags({
       platform,
       api: apiScore ?? 0,
@@ -210,7 +219,15 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, behavio
     setScorerOverrides({});
     setHasRun(true);
     setOpen(true);
-  }, [platform, apiScore, asmScore, behaviors, crawlerMetrics, assessmentScores]);
+
+    // Report per-domain confirmed counts to parent
+    if (onSIAScored) {
+      const aioCount = aioFlags.filter((f) => result.confirmed[f.id]).length;
+      const ddioCount = DDIO_FLAGS.filter((f) => result.confirmed[f.id]).length;
+      const rsioCount = RSIO_FLAGS.filter((f) => result.confirmed[f.id]).length;
+      onSIAScored({ aio: aioCount, ddio: ddioCount, rsio: rsioCount });
+    }
+  }, [platform, apiScore, asmScore, behaviors, crawlerMetrics, assessmentScores, onSIAScored]);
 
   // Effective confirmed = algorithm result + scorer overrides
   const effectiveConfirmed = (flagId) => {
@@ -233,6 +250,16 @@ export default function SIAPanelFindings({ platform, apiScore, asmScore, behavio
         aer_justification: aerJustification,
         aer_category: aerCategory,
       });
+
+      // Re-report updated counts to parent
+      if (onSIAScored) {
+        const effectiveFn = (fId) => (fId in next ? next[fId] : (scoring.confirmed[fId] ?? false));
+        const aioCount = AIO_TRIGGERS.filter((f) => effectiveFn(f.id)).length;
+        const ddioCount = DDIO_FLAGS.filter((f) => effectiveFn(f.id)).length;
+        const rsioCount = RSIO_FLAGS.filter((f) => effectiveFn(f.id)).length;
+        onSIAScored({ aio: aioCount, ddio: ddioCount, rsio: rsioCount });
+      }
+
       return next;
     });
   };

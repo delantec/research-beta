@@ -19,6 +19,7 @@ export default function AssessmentPlatformCard({ record, onSaved, platformInputV
   const [running, setRunning] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [simulationResults, setSimulationResults] = useState(null);
+  const [liveSignals, setLiveSignals] = useState(null);
 
   const metrics = (() => {
     try { return record.crawler_metrics ? JSON.parse(record.crawler_metrics) : null; } catch { return null; }
@@ -128,7 +129,9 @@ export default function AssessmentPlatformCard({ record, onSaved, platformInputV
             <div className="bg-white/60 dark:bg-slate-800/60 rounded-lg p-2">
               <p className="text-xs text-slate-500 dark:text-slate-400">Signals Detected</p>
               <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                {signalData?.signals_detected ?? metrics.total_signals ?? "—"}
+                {liveSignals != null
+                  ? (liveSignals.aio + liveSignals.ddio + liveSignals.rsio)
+                  : (signalData?.signals_detected ?? metrics.total_signals ?? "—")}
               </p>
             </div>
           </div>
@@ -136,9 +139,9 @@ export default function AssessmentPlatformCard({ record, onSaved, platformInputV
           {/* AIO / DDIO / RSIO signal breakdown */}
           <div className="grid grid-cols-3 gap-2 text-center">
             {[
-              { label: "AIO Signals", value: signalData?.aio_signals, color: "text-amber-700 dark:text-amber-400" },
-              { label: "DDIO Signals", value: signalData?.ddio_signals, color: "text-violet-700 dark:text-violet-400" },
-              { label: "RSIO Signals", value: signalData?.rsio_signals, color: "text-emerald-700 dark:text-emerald-400" },
+              { label: "AIO Signals", value: liveSignals?.aio ?? signalData?.aio_signals, color: "text-violet-700 dark:text-violet-400" },
+              { label: "DDIO Signals", value: liveSignals?.ddio ?? signalData?.ddio_signals, color: "text-orange-700 dark:text-orange-400" },
+              { label: "RSIO Signals", value: liveSignals?.rsio ?? signalData?.rsio_signals, color: "text-rose-700 dark:text-rose-400" },
             ].map(({ label, value, color }) => (
               <div key={label} className="bg-white/60 dark:bg-slate-800/60 rounded-lg p-2">
                 <p className={`text-xs font-semibold ${color}`}>{label}</p>
@@ -236,6 +239,7 @@ export default function AssessmentPlatformCard({ record, onSaved, platformInputV
         behaviors={lastSimCycle?.behaviors ?? []}
         crawlerMetrics={metrics}
         assessmentId={record.assessment_id}
+        onSIAScored={setLiveSignals}
       />
 
       {/* Simulation results */}
