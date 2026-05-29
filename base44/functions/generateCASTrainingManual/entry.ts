@@ -157,14 +157,29 @@ Deno.serve(async (req) => {
       ['Gold', '≤2.5', '≥18', '≥10'],
       ['Platinum', '≤3.5', '≥22', '≥13']
     ];
-    doc.autoTable({
-      startY: yPosition,
-      head: [tierData[0]],
-      body: tierData.slice(1),
-      margin: { left: 20, right: 20 },
-      styles: { fontSize: 10, cellPadding: 3 }
+    const colWidths = [40, 40, 40, 40];
+    let tableX = 20;
+    tierData.forEach((row, rowIdx) => {
+      const isBold = rowIdx === 0;
+      doc.setFont('helvetica', isBold ? 'bold' : 'normal');
+      if (isBold) {
+        doc.setFillColor(50, 50, 100);
+        doc.setTextColor(255, 255, 255);
+      } else {
+        doc.setFillColor(240, 240, 240);
+        doc.setTextColor(0, 0, 0);
+      }
+      let colX = tableX;
+      row.forEach((cell, colIdx) => {
+        if (isBold) {
+          doc.rect(colX, yPosition, colWidths[colIdx], 8, 'F');
+        }
+        doc.text(cell, colX + 2, yPosition + 5, { maxWidth: colWidths[colIdx] - 4 });
+        colX += colWidths[colIdx];
+      });
+      yPosition += 8;
     });
-    yPosition = doc.lastAutoTable.finalY + 10;
+    yPosition += 5;
 
     // SECTION 5: CERTIFICATION TIERS
     addPage();
@@ -231,14 +246,30 @@ API Risk Levels:
       ['Reddit', '60', '5', '6', '6', '7.5'],
       ['YouTube', '20', '7', '5.5', '5', '6'],
     ];
-    doc.autoTable({
-      startY: yPosition,
-      head: [platformMetrics[0]],
-      body: platformMetrics.slice(1),
-      margin: { left: 20, right: 20 },
-      styles: { fontSize: 9, cellPadding: 2 }
+    const platformColWidths = [30, 28, 28, 28, 28, 28];
+    let platformTableX = 20;
+    platformMetrics.forEach((row, rowIdx) => {
+      const isBold = rowIdx === 0;
+      doc.setFont('helvetica', isBold ? 'bold' : 'normal');
+      doc.setFontSize(9);
+      if (isBold) {
+        doc.setFillColor(50, 50, 100);
+        doc.setTextColor(255, 255, 255);
+      } else {
+        doc.setFillColor(240, 240, 240);
+        doc.setTextColor(0, 0, 0);
+      }
+      let colX = platformTableX;
+      row.forEach((cell, colIdx) => {
+        if (isBold) {
+          doc.rect(colX, yPosition, platformColWidths[colIdx], 7, 'F');
+        }
+        doc.text(cell, colX + 1, yPosition + 4, { maxWidth: platformColWidths[colIdx] - 2 });
+        colX += platformColWidths[colIdx];
+      });
+      yPosition += 7;
     });
-    yPosition = doc.lastAutoTable.finalY + 10;
+    yPosition += 5;
 
     // SECTION 8: PLATFORM ASSESSMENT GUIDE
     addPage();
