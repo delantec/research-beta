@@ -68,11 +68,8 @@ export default function CasDashboard() {
   const handleGenerateManual = async () => {
     setGeneratingManual(true);
     try {
-      const response = await fetch('/api/functions/generateCASTrainingManual', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      });
-      const blob = await response.blob();
+      const response = await base44.functions.invoke('generateCASTrainingManual', {}, { responseType: 'arraybuffer' });
+      const blob = new Blob([response.data], { type: 'application/pdf' });
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
