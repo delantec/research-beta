@@ -68,15 +68,16 @@ export default function CasDashboard() {
   const handleGenerateManual = async () => {
     setGeneratingManual(true);
     try {
-      const response = await base44.functions.invoke('generateCASTrainingManual', {});
-      const blob = new Blob([response.data], { type: 'application/pdf' });
+      const response = await fetch('/api/functions/generateCASTrainingManual', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
       link.download = 'CAS_Training_Manual.pdf';
-      document.body.appendChild(link);
       link.click();
-      document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
     } catch (error) {
       console.error('Error generating manual:', error);
