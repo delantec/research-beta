@@ -377,13 +377,15 @@ export default function ExportCenter() {
                 <div className="flex gap-2">
                   <div className="relative flex-1" ref={dropdownRef}>
                     <Input
-                      value={search}
-                      onChange={(e) => { setSearch(e.target.value); setShowDropdown(true); }}
-                      onFocus={() => setShowDropdown(true)}
-                      onBlur={() => setTimeout(() => setShowDropdown(false), 150)}
-                      onKeyDown={(e) => { if (e.key === "Enter") { handleSearch(); setShowDropdown(false); } if (e.key === "Escape") setShowDropdown(false); }}
-                      placeholder="Select or type a company name, website, or system…"
-                      className="dark:bg-slate-800 dark:border-slate-600 dark:text-slate-200 pr-8"
+                     value={search}
+                     onChange={(e) => { setSearch(e.target.value); setShowDropdown(true); }}
+                     onFocus={() => setShowDropdown(true)}
+                     onBlur={() => setTimeout(() => setShowDropdown(false), 150)}
+                     onKeyDown={(e) => { if (e.key === "Enter") { handleSearch(); setShowDropdown(false); } if (e.key === "Escape") setShowDropdown(false); }}
+                     placeholder="Select or type a company name, website, or system…"
+                     className="dark:bg-slate-800 dark:border-slate-600 dark:text-slate-200 pr-8"
+                     autoComplete="off"
+                     name="export-search-field"
                     />
                     <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
                     {showDropdown && filteredOptions.length > 0 && (
