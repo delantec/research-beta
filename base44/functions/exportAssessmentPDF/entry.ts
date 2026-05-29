@@ -73,17 +73,14 @@ Deno.serve(async (req) => {
     let signals = null;
     try { if (assessment.detected_signals) signals = JSON.parse(assessment.detected_signals); } catch (_) { /* skip */ }
 
-    // Fetch ASM runs
-    let asmRuns = [];
+    // Fetch ASM Scores from the ASM Scoring dashboard linked to this assessment
+    let asmScores = [];
+    let asmPressureInputs = [];
     try {
-      const allRuns = await base44.entities.ASMRun.list('-started_at', 50);
-      const orgName = (assessment.organization_name || '').toLowerCase();
-      const sysName = (assessment.system_product_name || '').toLowerCase();
-      const url = (assessment.primary_url || '').toLowerCase().replace(/^https?:\/\//, '').split('/')[0];
-      asmRuns = allRuns.filter((r) => {
-        const target = (r.target_identifier || '').toLowerCase();
-        return target.includes(orgName) || target.includes(sysName) || (url && target.includes(url));
-      });
+      asmScores = await base44.entities.ASMScore.filter({ assessment_id: assessmentId }, '-created_date', 50);
+    } catch (_) { /* skip */ }
+    try {
+      asmPressureInputs = await base44.entities.SocialPressureInput.filter({ assessment_id: assessmentId }, '-created_date', 50);
     } catch (_) { /* skip */ }
 
     const doc = new jsPDF();
@@ -522,40 +519,71 @@ Deno.serve(async (req) => {
     }
     y += 4;
 
-    // ── 6. ASM SCORER ──
-    addSectionHeader('6. ASM Scorer Results');
-    if (asmRuns.length > 0) {
-      asmRuns.forEach((run) => {
-        checkNewPage(20);
+    // ── 6. ASM SCORING (from ASM Scoring Dashboard) ──
+    addSectionHeader('6. ASM Scoring (from ASM Scoring Dashboard)');
+    if (asmScores.length > 0) {
+      // Source note
+      doc.setFontSize(8); doc.setFont(undefined, 'italic'); doc.setTextColor(100, 100, 100);
+      doc.text('Source: ASM Scoring Dashboard — platform pressure inputs & simulation scores linked to this assessment.', margin, y); y += 6;
+      doc.setTextColor(0, 0, 0); doc.setFont(undefined, 'normal');
+
+      asmScores.forEach((score) => {
+        checkNewPage(28);
+        // Platform header
+        doc.setFillColor(242, 244, 255);
+        doc.rect(margin, y - 2, contentWidth, 10, 'F');
         doc.setFontSize(10); doc.setFont(undefined, 'bold');
-        doc.text(`Run: ${run.run_identifier}`, margin, y); y += 6;
-        addField('Target', run.target_identifier);
-        addField('Category / Type', `${run.target_category} / ${run.target_type}`);
-        addField('Status', run.status);
-        if (run.final_asm_score != null) {
-          const asmRGB = run.final_asm_score >= 70 ? [28, 140, 78] : run.final_asm_score >= 50 ? [185, 125, 28] : [185, 45, 40];
-          checkNewPage();
-          doc.setFontSize(9); doc.setFont(undefined, 'bold');
-          doc.setTextColor(...asmRGB);
-          doc.text(`Final ASM Score: ${run.final_asm_score} / 100`, margin + 45, y); y += 6;
-          doc.setTextColor(0, 0, 0);
-        }
-        if (run.asm_determination) addField('Determination', run.asm_determination);
-        addField('Report Status', run.report_status);
-        if (run.started_at) addField('Started', new Date(run.started_at).toLocaleString());
-        if (run.terminated_at) addField('Terminated', new Date(run.terminated_at).toLocaleString());
-        if (run.scorer_annotations) {
-          doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Scorer Annotations:', margin, y); y += 5;
-          addTextBlock(run.scorer_annotations, true);
-        }
+        doc.text(`Platform: ${score.platform}${score.snapshot_label ? '  |  ' + score.snapshot_label : ''}`, margin + 3, y + 5);
+        y += 13;
+
+        // ASM Score with color
+        const asmRGB = score.asm_score >= 70 ? [28, 140, 78] : score.asm_score >= 40 ? [185, 125, 28] : [185, 45, 40];
+        const determination = score.asm_score >= 70 ? 'Meets ASM Standards' : score.asm_score >= 40 ? 'Partially Meets ASM Standards' : 'Does Not Meet ASM Standards';
+        checkNewPage(12);
+        doc.setFontSize(9); doc.setFont(undefined, 'bold');
+        doc.setTextColor(...asmRGB);
+        doc.text(`ASM Score: ${(score.asm_score || 0).toFixed(1)} / 100  —  ${determination}`, margin + 5, y); y += 6;
+        doc.setTextColor(0, 0, 0);
+
+        addField('API Pressure', `${(score.attention_pressure_index || 0).toFixed(1)} / 100`);
+        addField('Safeguard Activation Frequency', `${(score.safeguard_activation_frequency || 0).toFixed(1)} / 10`);
+        addField('Attention Load Volatility', `${(score.attention_load_volatility || 0).toFixed(1)} / 10`);
+        addField('Recovery Score', `${(score.recovery_score || 0).toFixed(1)} / 10`);
+        if (score.cas_cycle) addField('CAS Cycle', String(score.cas_cycle));
+
+        try {
+          const behaviors = score.asm_behaviors ? JSON.parse(score.asm_behaviors) : [];
+          if (behaviors.length > 0) {
+            addField('Activated ASM Behaviors', behaviors.map(b => b.replace(/_/g, ' ')).join(', '));
+          }
+        } catch (_) { /* skip */ }
+
+        if (score.created_date) addField('Scored At', new Date(score.created_date).toLocaleString());
         y += 4;
       });
+
+      // Pressure inputs summary
+      if (asmPressureInputs.length > 0) {
+        checkNewPage(14);
+        doc.setFontSize(9); doc.setFont(undefined, 'bold');
+        doc.text(`Linked Social Pressure Inputs (${asmPressureInputs.length}):`, margin, y); y += 5;
+        asmPressureInputs.forEach((inp) => {
+          checkNewPage(10);
+          doc.setFontSize(8.5); doc.setFont(undefined, 'normal');
+          const label = `${inp.platform}${inp.website_label ? ' — ' + inp.website_label : ''}`;
+          const apiVal = `API: ${(inp.attention_pressure_index || 0).toFixed(1)}`;
+          const snap = inp.snapshot_label ? `  [${inp.snapshot_label}]` : '';
+          doc.text(`• ${label}  |  ${apiVal}${snap}`, margin + 5, y); y += 5;
+        });
+      }
+
       if (outputDocs?.compliance_report?.asm_section) {
+        checkNewPage();
         doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('ASM Narrative:', margin, y); y += 5;
         addTextBlock(outputDocs.compliance_report.asm_section, true);
       }
     } else {
-      addTextBlock('No ASM Scorer runs linked to this assessment target.');
+      addTextBlock('No ASM scores linked to this assessment. Run ASM Models on the ASM Scoring dashboard and link them to this assessment.');
     }
     y += 4;
 
