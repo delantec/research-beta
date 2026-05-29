@@ -13,7 +13,6 @@ const navItems = [
   { icon: "👥", label: "User Management", url: "/user-management" },
   { icon: "📜", label: "Audit Log", url: "/audit-log" },
   { icon: "📡", label: "ASM Scoring", url: "/asm-scoring" },
-  { icon: "🛡️", label: "Scorer Control", url: "/scorer-control" },
   { icon: "📥", label: "Export Center", url: "/export" },
   { icon: "🔍", label: "Algorithm Detection", url: "/algorithm-detection" },
   { icon: "📊", label: "SIA Dashboard", url: "/sia-dashboard" },

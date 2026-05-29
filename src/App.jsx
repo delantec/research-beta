@@ -19,7 +19,6 @@ import UserManagement from './pages/UserManagement';
 import AuditLogPage from './pages/AuditLogPage';
 import Layout from './Layout.jsx';
 import SocialPressureDashboard from './pages/SocialPressureDashboard';
-import ScorerControlDashboard from './pages/ScorerControlDashboard';
 import ExportCenter from './pages/ExportCenter';
 import AlgorithmDetection from './pages/AlgorithmDetection';
 import SIADashboard from './pages/SIADashboard';
@@ -72,7 +71,6 @@ const AuthenticatedApp = () => {
       <Route path="/user-management" element={<LayoutWrapper currentPageName="UserManagement"><UserManagement /></LayoutWrapper>} />
       <Route path="/audit-log" element={<LayoutWrapper currentPageName="AuditLogPage"><AuditLogPage /></LayoutWrapper>} />
       <Route path="/social-pressure" element={<LayoutWrapper currentPageName="SocialPressureDashboard"><SocialPressureDashboard /></LayoutWrapper>} />
-      <Route path="/scorer-control" element={<LayoutWrapper currentPageName="ScorerControlDashboard"><ScorerControlDashboard /></LayoutWrapper>} />
       <Route path="/export" element={<LayoutWrapper currentPageName="ExportCenter"><ExportCenter /></LayoutWrapper>} />
       <Route path="/algorithm-detection" element={<LayoutWrapper currentPageName="AlgorithmDetection"><AlgorithmDetection /></LayoutWrapper>} />
       <Route path="/sia-dashboard" element={<LayoutWrapper currentPageName="SIADashboard"><SIADashboard /></LayoutWrapper>} />
