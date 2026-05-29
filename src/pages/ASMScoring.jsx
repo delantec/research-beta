@@ -291,7 +291,7 @@ export default function ASMScoring() {
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {assessmentImports.map((record) => (
-                  <AssessmentPlatformCard key={record.id} record={record} onSaved={loadData} />
+                   <AssessmentPlatformCard key={record.id} record={record} onSaved={loadData} platformInputValues={platformValues} />
                 ))}
               </div>
             </div>

@@ -126,8 +126,8 @@ export function calculateASMScore({ api, safeguard_activation_frequency, attenti
     harm -= (recovery_score - 8) * 1.5;
   }
 
-  // Convert to ASM score: 100 - harm (clamped 0-100)
-  const asmScore = Math.max(0, Math.min(100, 100 - Math.min(harm, 100)));
+  // ASM score = harm directly (higher = worse, 0=safe, 100=harmful)
+  const asmScore = Math.max(0, Math.min(100, harm));
   return Math.round(asmScore * 10) / 10;
 }
 
@@ -195,11 +195,10 @@ export const API_RISK_LEVEL = (api) => {
 };
 
 export const ASM_REGULATION_LEVEL = (score) => {
-  // ASM score = harm (0=most harmful, 100=safest)
-  // Threshold: 70+ = Meets Standards (safe), <70 = Does Not Meet (harmful)
-  if (score >= 70) return { label: "Meets ASM Standards (Safe)", color: "text-emerald-600", bg: "bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800" };
-  if (score >= 40) return { label: "Partially Meets (Moderate Harm)", color: "text-yellow-600", bg: "bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800" };
-  return { label: "Does Not Meet (Harmful)", color: "text-red-600", bg: "bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800" };
+  // ASM score = harm (0=safest, 100=most harmful) — HIGHER IS WORSE
+  if (score <= 30) return { label: "Safe", color: "text-emerald-600", bg: "bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800" };
+  if (score <= 70) return { label: "Moderate", color: "text-yellow-600", bg: "bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800" };
+  return { label: "Warning", color: "text-red-600", bg: "bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800" };
 };
 
 export const BEHAVIOR_LABELS = {
@@ -215,8 +214,8 @@ export const BEHAVIOR_LABELS = {
  * Based on final ASM score (harm: 0=harmful, 100=safe) and API risk level.
  */
 export function getCASStandard(asmScore, api) {
-  // Platinum: excellent safety (high ASM) + low pressure
-  if (asmScore >= 75 && api < 40) {
+  // Platinum: excellent safety (low ASM harm score) + low pressure
+  if (asmScore <= 20 && api < 40) {
     return {
       standard: "Platinum",
       color: "text-cyan-600 dark:text-cyan-400",
@@ -232,7 +231,7 @@ export function getCASStandard(asmScore, api) {
     };
   }
   // Gold: good safety with moderate pressure
-  if (asmScore >= 70 && api < 65) {
+  if (asmScore <= 40 && api < 65) {
     return {
       standard: "Gold",
       color: "text-yellow-600 dark:text-yellow-400",
@@ -248,7 +247,7 @@ export function getCASStandard(asmScore, api) {
     };
   }
   // Silver: meets minimum safety standard
-  if (asmScore >= 40) {
+  if (asmScore <= 70) {
     return {
       standard: "Silver",
       color: "text-slate-500 dark:text-slate-400",

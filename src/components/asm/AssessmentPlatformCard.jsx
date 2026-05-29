@@ -14,7 +14,7 @@ const PLATFORM_ICONS = {
   YouTube: "▶️", Facebook: "👥", Threads: "🧵", Bluesky: "🦋", Twitch: "📺",
 };
 
-export default function AssessmentPlatformCard({ record, onSaved }) {
+export default function AssessmentPlatformCard({ record, onSaved, platformInputValues }) {
   const { toast } = useToast();
   const [running, setRunning] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -24,12 +24,14 @@ export default function AssessmentPlatformCard({ record, onSaved }) {
     try { return record.crawler_metrics ? JSON.parse(record.crawler_metrics) : null; } catch { return null; }
   })();
 
+  // Use Platform Inputs values if available for this platform, otherwise fall back to record values
+  const matchedInput = platformInputValues?.[record.platform];
   const values = {
-    content_frequency: record.content_frequency,
-    algorithmic_amplification: record.algorithmic_amplification,
-    emotional_salience: record.emotional_salience,
-    engagement_velocity: record.engagement_velocity,
-    feedback_intensity: record.feedback_intensity,
+    content_frequency: matchedInput?.content_frequency ?? record.content_frequency,
+    algorithmic_amplification: matchedInput?.algorithmic_amplification ?? record.algorithmic_amplification,
+    emotional_salience: matchedInput?.emotional_salience ?? record.emotional_salience,
+    engagement_velocity: matchedInput?.engagement_velocity ?? record.engagement_velocity,
+    feedback_intensity: matchedInput?.feedback_intensity ?? record.feedback_intensity,
     platform: record.platform,
   };
 
