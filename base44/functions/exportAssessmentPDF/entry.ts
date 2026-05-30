@@ -55,13 +55,28 @@ Deno.serve(async (req) => {
     }
     const contributors = Object.values(contributorMap);
 
-    // Parse output_documents for generated narrative
+    // Parse output_documents for generated narrative (support remote _docs_url format)
     let outputDocs = null;
     let rawData = null;
     try {
       if (assessment.output_documents) {
-        outputDocs = JSON.parse(assessment.output_documents);
-        rawData = outputDocs?._raw || null;
+        const meta = JSON.parse(assessment.output_documents);
+        if (meta._docs_url) {
+          // Remote file format — fetch the full document
+          const docsRes = await fetch(meta._docs_url);
+          if (docsRes.ok) {
+            const full = await docsRes.json();
+            outputDocs = full ? { ...full, generated_at: meta.generated_at } : meta;
+            rawData = full?._raw || null;
+          } else {
+            outputDocs = meta;
+            rawData = meta?._raw || null;
+          }
+        } else {
+          // Inline format
+          outputDocs = meta;
+          rawData = meta?._raw || null;
+        }
       }
     } catch (_) { /* skip */ }
 
@@ -589,16 +604,47 @@ Deno.serve(async (req) => {
 
     // ── 7. OUTPUT DOCUMENTS (Compliance Report & Roadmap) ──
     if (outputDocs) {
-      addSectionHeader('7. CAS Compliance Report');
-      addTextBlock(outputDocs.compliance_report?.summary);
-      if (outputDocs.compliance_report?.scope_limits) {
-        checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Scope Limits:', margin, y); y += 5;
-        addTextBlock(outputDocs.compliance_report.scope_limits, true);
+      // ── 7a. PRELIMINARY REPORT (from raw) ──
+      if (rawData?.preliminary_report) {
+        const pr = rawData.preliminary_report;
+        addSectionHeader('7. Preliminary Assessment Report (Full)');
+        addField('Generated', pr.generated_at ? new Date(pr.generated_at).toLocaleString() : 'N/A');
+        if (pr.pages_scanned) addField('Pages Scanned', String(pr.pages_scanned));
+        if (pr.title) { checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(10); doc.text(pr.title, margin, y); y += 6; }
+        if (pr.executive_summary) {
+          checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Executive Summary:', margin, y); y += 5;
+          addTextBlock(pr.executive_summary, true);
+        }
+        if (outputDocs.compliance_report?.preliminary_findings) {
+          checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Preliminary Findings:', margin, y); y += 5;
+          addTextBlock(outputDocs.compliance_report.preliminary_findings, true);
+        }
+        const allSignals = [
+          ...(pr.attention_exposure_signals || []).map(s => ({ ...s, domain: 'AEA' })),
+          ...(pr.attention_equity_signals || []).map(s => ({ ...s, domain: 'AIS' })),
+          ...(pr.safeguard_signals || []).map(s => ({ ...s, domain: 'SPI' })),
+        ];
+        if (allSignals.length > 0) {
+          checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text(`Detected Signals (${allSignals.length}):`, margin, y); y += 5;
+          allSignals.forEach((s) => {
+            checkNewPage();
+            doc.setFontSize(8.5); doc.setFont(undefined, 'bold');
+            doc.text(`[${s.domain}] ${s.signal}`, margin + 5, y); y += 4.5;
+            if (s.description) { doc.setFont(undefined, 'normal'); const l = doc.splitTextToSize(s.description, contentWidth - 10); doc.text(l, margin + 5, y); y += l.length * 4 + 2; }
+          });
+        }
+        if (pr.next_steps) { checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Next Steps:', margin, y); y += 5; addTextBlock(pr.next_steps, true); }
+        y += 4;
       }
-      if (outputDocs.compliance_report?.findings) {
-        checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Findings:', margin, y); y += 5;
-        addTextBlock(outputDocs.compliance_report.findings, true);
-      }
+
+      // ── 7b. COMPLIANCE REPORT (full) ──
+      addSectionHeader('8. CAS Compliance Report (Full)');
+      if (outputDocs.compliance_report?.summary) { checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Summary:', margin, y); y += 5; addTextBlock(outputDocs.compliance_report.summary, true); }
+      if (outputDocs.compliance_report?.scope_limits) { checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Scope Limits:', margin, y); y += 5; addTextBlock(outputDocs.compliance_report.scope_limits, true); }
+      if (outputDocs.compliance_report?.findings) { checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Findings:', margin, y); y += 5; addTextBlock(outputDocs.compliance_report.findings, true); }
+      if (outputDocs.compliance_report?.scores_summary) { checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Scores Summary:', margin, y); y += 5; addTextBlock(outputDocs.compliance_report.scores_summary, true); }
+      if (outputDocs.compliance_report?.sia_section) { checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('SIA Narrative:', margin, y); y += 5; addTextBlock(outputDocs.compliance_report.sia_section, true); }
+      if (outputDocs.compliance_report?.asm_section) { checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('ASM Narrative:', margin, y); y += 5; addTextBlock(outputDocs.compliance_report.asm_section, true); }
       if (outputDocs.compliance_report?.validity) addField('Validity', outputDocs.compliance_report.validity);
       if (outputDocs.compliance_report?.ethics_disclaimer) {
         checkNewPage(); doc.setFont(undefined, 'italic'); doc.setFontSize(8.5);
@@ -608,19 +654,33 @@ Deno.serve(async (req) => {
       }
       y += 4;
 
-      addSectionHeader('8. CAS Improvement Roadmap');
-      if (outputDocs.improvement_roadmap?.overview) addTextBlock(outputDocs.improvement_roadmap.overview);
+      // ── 7c. CERTIFICATION STATEMENT (full) ──
+      if (outputDocs.certification_statement) {
+        addSectionHeader('9. Formal Certification Statement');
+        if (outputDocs.certification_statement.body) addTextBlock(outputDocs.certification_statement.body, true);
+        if (outputDocs.certification_statement.ethics_disclaimer) {
+          checkNewPage(); doc.setFont(undefined, 'italic'); doc.setFontSize(8.5);
+          const eLines = doc.splitTextToSize(outputDocs.certification_statement.ethics_disclaimer, contentWidth);
+          doc.text(eLines, margin, y); y += eLines.length * 4 + 4;
+          doc.setFont(undefined, 'normal');
+        }
+        y += 4;
+      }
+
+      // ── 7d. IMPROVEMENT ROADMAP (full) ──
+      addSectionHeader('10. CAS Improvement Roadmap (Full)');
+      if (outputDocs.improvement_roadmap?.overview) { checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Overview:', margin, y); y += 5; addTextBlock(outputDocs.improvement_roadmap.overview, true); }
       const domains = [
-        { label: 'AEA', items: outputDocs.improvement_roadmap?.aea_recommendations },
-        { label: 'AIS', items: outputDocs.improvement_roadmap?.ais_recommendations },
-        { label: 'SPI', items: outputDocs.improvement_roadmap?.spi_recommendations },
-        { label: 'SIA', items: outputDocs.improvement_roadmap?.sia_recommendations },
-        { label: 'ASM', items: outputDocs.improvement_roadmap?.asm_recommendations },
+        { label: 'AEA — Attention Exposure', items: outputDocs.improvement_roadmap?.aea_recommendations },
+        { label: 'AIS — Attention Inequity', items: outputDocs.improvement_roadmap?.ais_recommendations },
+        { label: 'SPI — Safeguard & Protection', items: outputDocs.improvement_roadmap?.spi_recommendations },
+        { label: 'SIA — Sociological Impact', items: outputDocs.improvement_roadmap?.sia_recommendations },
+        { label: 'ASM — Attention Safeguard Model', items: outputDocs.improvement_roadmap?.asm_recommendations },
       ];
       domains.forEach(({ label, items }) => {
         if (!items || items.length === 0) return;
         checkNewPage();
-        doc.setFontSize(9); doc.setFont(undefined, 'bold'); doc.text(`${label} Recommendations:`, margin, y); y += 5;
+        doc.setFontSize(9); doc.setFont(undefined, 'bold'); doc.text(`${label}:`, margin, y); y += 5;
         items.forEach((item, i) => {
           checkNewPage();
           doc.setFont(undefined, 'normal'); doc.setFontSize(8.5);
@@ -629,6 +689,13 @@ Deno.serve(async (req) => {
         });
         y += 3;
       });
+      if (outputDocs.improvement_roadmap?.ethics_disclaimer) {
+        checkNewPage(); doc.setFont(undefined, 'italic'); doc.setFontSize(8.5);
+        const eLines = doc.splitTextToSize(outputDocs.improvement_roadmap.ethics_disclaimer, contentWidth);
+        doc.text(eLines, margin, y); y += eLines.length * 4 + 4;
+        doc.setFont(undefined, 'normal');
+      }
+      if (outputDocs.improvement_roadmap?.validity) addField('Validity', outputDocs.improvement_roadmap.validity);
       y += 4;
     }
 
@@ -693,9 +760,9 @@ Deno.serve(async (req) => {
       }
     }
 
-    // ── 8. EVIDENCE ──
+    // ── EVIDENCE ──
     if (evidence.length > 0) {
-      addSectionHeader(`${outputDocs ? '9' : '7'}. Evidence (${evidence.length} files)`);
+      addSectionHeader(`Evidence Log (${evidence.length} files)`);
       evidence.forEach((ev) => {
         checkNewPage();
         doc.setFontSize(9); doc.setFont(undefined, 'bold');
