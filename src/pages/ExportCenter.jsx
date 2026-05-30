@@ -59,10 +59,8 @@ export default function ExportCenter() {
         base44.entities.DSARiskSnapshot.list('-timestamp', 100).catch(() => []),
       ]);
 
-      // Only keep the single most recent DSA snapshot from today
-      const today = new Date().toDateString();
-      const todaySnapshots = dsaSnapshots.filter(s => s.timestamp && new Date(s.timestamp).toDateString() === today);
-      const latestSnapshot = todaySnapshots.length > 0 ? [todaySnapshots[0]] : [];
+      // Only keep the single most recent DSA snapshot (already sorted by -timestamp)
+      const latestSnapshot = dsaSnapshots.length > 0 ? [dsaSnapshots[0]] : [];
 
       const res = await base44.functions.invoke("exportCompanyPDF", {
         query: assessment.organization_name,
