@@ -461,8 +461,8 @@ async function buildCoverPage(builder, assessments) {
    ['Author', a.researcher_full_name || a.organization_name],
    ['School', a.researcher_school || '—'],
    ['System', 'Cognitive Attentional Standards Platform'],
-   ['Framework Originator', 'Delante Clarke'],
-   ['Framework Components', 'Attention Safeguard Models, Sociological Impact Assessment'],
+   ['System Designer', 'Delante Clark'],
+   ['System Components', 'Attention Safeguard Models, Sociological Impact Assessment'],
    ['Year', '2026'],
    ['Subject', a.system_product_name],
    ['Mode', 'Research Mode (Non-Certifying)'],
@@ -585,7 +585,7 @@ function buildAssessmentSections(builder, assessments, enrichments) {
 
   for (let i = 0; i < assessments.length; i++) {
     const a = assessments[i];
-    const { scores, evidence, siaRecords, outputDocs, prelim, signals } = enrichments[i];
+    const { scores, evidence, siaRecords, outputDocs, prelim, signals, asmScores, dsaSnapshotsLinked } = enrichments[i];
 
     builder.checkY(20, 'CAS Assessments');
     builder.recordBanner(`Assessment ${i + 1}: ${a.organization_name} — ${a.system_product_name}`, [58, 74, 185]);
@@ -997,6 +997,183 @@ function buildAssessmentSections(builder, assessments, enrichments) {
       });
     }
 
+    // ── ASM Scoring (linked to this assessment) ──
+    if (asmScores && asmScores.length > 0) {
+      builder.addPage('ASM Scoring');
+      builder.registerSection('ASM Scoring Dashboard Data', a.organization_name);
+      builder.sectionBanner('ASM Scoring — Assessment-Linked Results', [92, 45, 175]);
+      builder.spacer(3);
+
+      asmScores.forEach((score, si) => {
+        builder.checkY(22, 'ASM Scoring');
+        builder.recordBanner(`Score ${si + 1}: ${score.platform}${score.snapshot_label ? ' — ' + score.snapshot_label : ''}`, [92, 45, 175]);
+        builder.spacer(3);
+
+        const asmDetermination = score.asm_score >= 70 ? 'Meets ASM Standards' : score.asm_score >= 40 ? 'Partially Meets ASM Standards' : 'Does Not Meet ASM Standards';
+        const asmColor = score.asm_score >= 70 ? [28, 140, 78] : score.asm_score >= 40 ? [185, 125, 28] : [185, 45, 40];
+
+        builder.checkY(18, 'ASM Scoring');
+        builder.doc.setFillColor(242, 243, 253);
+        builder.doc.roundedRect(MARGIN, builder.y, 52, 18, 2, 2, 'F');
+        builder.doc.setFont('helvetica', 'bold');
+        builder.doc.setFontSize(20);
+        builder.doc.setTextColor(...asmColor);
+        builder.doc.text(String((score.asm_score || 0).toFixed(1)), MARGIN + 5, builder.y + 12);
+        builder.doc.setFont('helvetica', 'normal');
+        builder.doc.setFontSize(7.5);
+        builder.doc.setTextColor(115, 122, 150);
+        builder.doc.text('/ 100  ASM Score', MARGIN + 5, builder.y + 17);
+        builder.doc.setFont('helvetica', 'bold');
+        builder.doc.setFontSize(9.5);
+        builder.doc.setTextColor(50, 58, 100);
+        builder.doc.text(asmDetermination, MARGIN + 58, builder.y + 11);
+        builder.y += 22;
+
+        builder.labelValue('Platform', score.platform);
+        if (score.snapshot_label) builder.labelValue('Snapshot', score.snapshot_label);
+        builder.labelValue('API Pressure Score', `${(score.attention_pressure_index || 0).toFixed(1)} / 100`);
+        builder.labelValue('Safeguard Activation Freq.', `${(score.safeguard_activation_frequency || 0).toFixed(1)} / 10`);
+        builder.labelValue('Attention Load Volatility', `${(score.attention_load_volatility || 0).toFixed(1)} / 10`);
+        builder.labelValue('Recovery Score', `${(score.recovery_score || 0).toFixed(1)} / 10`);
+        if (score.cas_cycle) builder.labelValue('CAS Cycle', String(score.cas_cycle));
+        if (score.created_date) builder.labelValue('Scored At', fmtDateTime(score.created_date));
+
+        try {
+          const behaviors = score.asm_behaviors ? JSON.parse(score.asm_behaviors) : [];
+          if (behaviors.length > 0) {
+            builder.heading3('Activated ASM Behaviors');
+            builder.bulletList(behaviors.map(b => b.replace(/_/g, ' ')));
+          }
+        } catch (_) {}
+
+        if (outputDocs?.compliance_report?.asm_section) {
+          builder.heading3('ASM Narrative');
+          builder.body(outputDocs.compliance_report.asm_section, 3);
+        }
+        builder.spacer(4);
+      });
+    }
+
+    // ── DSA Risk (linked to this assessment by platform/label) ──
+    if (dsaSnapshotsLinked && dsaSnapshotsLinked.length > 0) {
+      builder.addPage('DSA Risk Assessment');
+      builder.registerSection('DSA Systemic Risk Assessment', a.organization_name);
+      builder.sectionBanner('DSA Systemic Risk Assessment — Article 34 Evaluation', [18, 85, 150]);
+      builder.spacer(3);
+
+      dsaSnapshotsLinked.forEach((snap, si) => {
+        builder.checkY(22, 'DSA Risk Assessment');
+        const snapLabel = snap.snapshot_label || `${snap.platform} — ${fmtDateTime(snap.timestamp)}`;
+        builder.recordBanner(`DSA Snapshot ${si + 1}: ${snapLabel}`, [18, 85, 150]);
+        builder.spacer(3);
+
+        const riskColor = snap.total_risk_score >= 81 ? [185, 45, 40] : snap.total_risk_score >= 61 ? [185, 125, 28] : snap.total_risk_score >= 31 ? [185, 175, 28] : [28, 140, 78];
+
+        // DSA pass/fail verdict
+        const flags = (() => { try { return JSON.parse(snap.compliance_flags || '[]'); } catch { return []; } })();
+        const cats = [snap.information_risk || 0, snap.manipulation_risk || 0, snap.autonomy_risk || 0, snap.societal_impact || 0, snap.addictiveness_score || 0];
+        const catSevere = cats.filter(s => s >= 75).length;
+        let dsaVerdict, dsaVColor;
+        if (snap.total_risk_score >= 61 || catSevere >= 1 || flags.length >= 3) { dsaVerdict = 'DOES NOT MEET DSA STANDARDS'; dsaVColor = [185, 45, 40]; }
+        else if (snap.total_risk_score >= 31 || cats.filter(s => s >= 61).length >= 1 || flags.length >= 1) { dsaVerdict = 'CONDITIONALLY MEETS DSA STANDARDS'; dsaVColor = [185, 125, 28]; }
+        else { dsaVerdict = 'MEETS DSA STANDARDS'; dsaVColor = [28, 140, 78]; }
+
+        builder.checkY(14, 'DSA Risk Assessment');
+        builder.doc.setFillColor(...dsaVColor.map(c => Math.min(255, c + 170)));
+        builder.doc.setDrawColor(...dsaVColor);
+        builder.doc.setLineWidth(0.4);
+        builder.doc.roundedRect(MARGIN, builder.y, CONTENT_W, 10, 2, 2, 'FD');
+        builder.doc.setFont('helvetica', 'bold');
+        builder.doc.setFontSize(9);
+        builder.doc.setTextColor(...dsaVColor);
+        builder.doc.text(`DSA Verdict: ${dsaVerdict}`, MARGIN + 4, builder.y + 6.5);
+        builder.y += 14;
+
+        // Total score box
+        builder.checkY(18, 'DSA Risk Assessment');
+        builder.doc.setFillColor(242, 243, 253);
+        builder.doc.roundedRect(MARGIN, builder.y, 52, 18, 2, 2, 'F');
+        builder.doc.setFont('helvetica', 'bold');
+        builder.doc.setFontSize(20);
+        builder.doc.setTextColor(...riskColor);
+        builder.doc.text(String(snap.total_risk_score), MARGIN + 5, builder.y + 12);
+        builder.doc.setFont('helvetica', 'normal');
+        builder.doc.setFontSize(7.5);
+        builder.doc.setTextColor(115, 122, 150);
+        builder.doc.text('/ 100  Total Systemic Risk', MARGIN + 5, builder.y + 17);
+        builder.doc.setFont('helvetica', 'bold');
+        builder.doc.setFontSize(9.5);
+        builder.doc.setTextColor(50, 58, 100);
+        builder.doc.text(snap.risk_classification || '—', MARGIN + 58, builder.y + 11);
+        builder.y += 22;
+
+        builder.labelValue('Platform', snap.platform);
+        builder.labelValue('Timestamp', fmtDateTime(snap.timestamp));
+        builder.labelValue('Audit Ready', snap.audit_ready ? 'Yes' : 'No');
+        builder.spacer(2);
+
+        // Category bar chart (drawn)
+        builder.heading3('Risk Category Scores');
+        const dsaCats = [
+          ['Information Risk (IRS)', snap.information_risk || 0],
+          ['Manipulation Risk (MRS)', snap.manipulation_risk || 0],
+          ['Autonomy Risk (UARS)', snap.autonomy_risk || 0],
+          ['Societal Impact (SIRS)', snap.societal_impact || 0],
+          ['Addictiveness Score (AS)', snap.addictiveness_score || 0],
+        ];
+        const barMaxW = CONTENT_W - 55;
+        dsaCats.forEach(([label, val]) => {
+          builder.checkY(8, 'DSA Risk Assessment');
+          const rgb = val >= 81 ? [185, 45, 40] : val >= 61 ? [185, 125, 28] : val >= 31 ? [185, 175, 28] : [28, 140, 78];
+          builder.doc.setFont('helvetica', 'normal');
+          builder.doc.setFontSize(8);
+          builder.doc.setTextColor(71, 85, 105);
+          builder.doc.text(label, MARGIN + 3, builder.y + 5);
+          builder.doc.setFillColor(226, 232, 240);
+          builder.doc.roundedRect(MARGIN + 55, builder.y, barMaxW, 6, 1, 1, 'F');
+          const fill = (val / 100) * barMaxW;
+          if (fill > 0) { builder.doc.setFillColor(...rgb); builder.doc.roundedRect(MARGIN + 55, builder.y, fill, 6, 1, 1, 'F'); }
+          builder.doc.setFont('helvetica', 'bold');
+          builder.doc.setFontSize(8);
+          builder.doc.setTextColor(...rgb);
+          builder.doc.text(`${val}`, MARGIN + 55 + barMaxW + 3, builder.y + 5);
+          builder.y += 9;
+        });
+        builder.spacer(2);
+
+        if (flags.length > 0) {
+          builder.heading3(`Compliance Flags (${flags.length})`);
+          flags.forEach(f => { builder.checkY(7, 'DSA Risk Assessment'); builder.body(`⚠ ${f}`, 4, [185, 45, 40]); });
+          builder.spacer(2);
+        }
+
+        // Raw variables heatmap if available
+        if (snap.raw_variables) {
+          try {
+            const rv = typeof snap.raw_variables === 'string' ? JSON.parse(snap.raw_variables) : snap.raw_variables;
+            if (Object.keys(rv).length > 0) {
+              builder.heading3('Input Variables');
+              Object.entries(rv).forEach(([k, v]) => { builder.labelValue(cap(k), String(v)); });
+            }
+          } catch (_) {}
+        }
+        builder.spacer(4);
+      });
+    }
+
+    // ── Output Documents: full compliance report & roadmap ──
+    if (outputDocs) {
+      // Full compliance report additional sections not already covered
+      if (outputDocs.compliance_report?.preliminary_findings) {
+        builder.addPage('Preliminary Findings');
+        builder.registerSection('Preliminary Findings', a.organization_name);
+        builder.sectionBanner('Preliminary Assessment Findings (Full)', [38, 90, 145]);
+        builder.spacer(3);
+        builder.body(outputDocs.compliance_report.preliminary_findings, 3);
+        builder.spacer(3);
+      }
+    }
+
     builder.attributionBlock(a.assessor_email || builder.exportedByName, a.assessor_email || builder.exportedByEmail, 'CAS Accredited Assessor');
 
     if (i < assessments.length - 1) { builder.divider([185, 192, 222]); builder.spacer(3); }
@@ -1338,18 +1515,38 @@ Deno.serve(async (req) => {
 
     // Fetch all enrichment data for each assessment in parallel
     const assessmentEnrichments = await Promise.all(assessments.map(async (a) => {
-      const [scores, evidence, siaRecords] = await Promise.all([
+      const [scores, evidence, siaRecords, asmScores, dsaSnapshotsLinked] = await Promise.all([
         base44SDK.asServiceRole.entities.Score.filter({ assessment_id: a.id }).catch(() => []),
         base44SDK.asServiceRole.entities.Evidence.filter({ assessment_id: a.id }).catch(() => []),
         base44SDK.asServiceRole.entities.SIARecord.filter({ assessment_id: a.id }).catch(() => []),
+        base44SDK.asServiceRole.entities.ASMScore.filter({ assessment_id: a.id }, '-created_date', 50).catch(() => []),
+        base44SDK.asServiceRole.entities.DSARiskSnapshot.filter({ snapshot_label: a.system_product_name }, '-timestamp', 20).catch(() => []),
       ]);
+
+      // Resolve output_documents — support remote _docs_url format
       let outputDocs = null;
-      try { if (a.output_documents) outputDocs = JSON.parse(a.output_documents); } catch (_) {}
+      try {
+        if (a.output_documents) {
+          const meta = JSON.parse(a.output_documents);
+          if (meta._docs_url) {
+            const docsRes = await fetch(meta._docs_url);
+            if (docsRes.ok) {
+              const full = await docsRes.json();
+              outputDocs = full ? { ...full, generated_at: meta.generated_at } : meta;
+            } else {
+              outputDocs = meta;
+            }
+          } else {
+            outputDocs = meta;
+          }
+        }
+      } catch (_) {}
+
       let prelim = null;
       try { if (a.preliminary_report) prelim = JSON.parse(a.preliminary_report); } catch (_) {}
       let signals = null;
       try { if (a.detected_signals) signals = JSON.parse(a.detected_signals); } catch (_) {}
-      return { scores, evidence, siaRecords, outputDocs, prelim, signals };
+      return { scores, evidence, siaRecords, outputDocs, prelim, signals, asmScores, dsaSnapshotsLinked };
     }));
 
     // Fetch & decode logo, detect real dimensions
@@ -1395,6 +1592,62 @@ Deno.serve(async (req) => {
     buildRunSections(builder, runs);
     buildAPISections(builder, pressureRecords);
     buildDSARiskSections(builder, dsaRisks);
+
+    // ── Research Reference Page (appended last for research-mode exports) ──
+    const hasResearch = assessments.some(a => a.assessment_type === 'Research');
+    if (hasResearch) {
+      builder.addPage('References');
+      builder.registerSection('References', 'Research citations');
+      builder.sectionBanner('REFERENCES', [30, 40, 90]);
+      builder.spacer(6);
+
+      builder.doc.setFont('helvetica', 'bold');
+      builder.doc.setFontSize(11);
+      builder.doc.setTextColor(28, 38, 90);
+      builder.doc.text('Primary Citation', MARGIN, builder.y);
+      builder.y += 8;
+
+      const primaryRef = 'Clark, D. (2026). Cognitive Attentional Standards (CAS): Platform level assessment system for measuring attention related risk in digital environments. Institute for Digital Equity and Attention Science.';
+      builder.doc.setFillColor(245, 247, 255);
+      builder.doc.setDrawColor(79, 70, 229);
+      builder.doc.setLineWidth(0.5);
+      const refLines = builder.doc.splitTextToSize(primaryRef, CONTENT_W - 10);
+      const boxH = refLines.length * 5.5 + 10;
+      builder.checkY(boxH + 4, 'References');
+      builder.doc.roundedRect(MARGIN, builder.y, CONTENT_W, boxH, 2, 2, 'FD');
+      builder.doc.setFillColor(79, 70, 229);
+      builder.doc.rect(MARGIN, builder.y, 3, boxH, 'F');
+      builder.doc.setFont('helvetica', 'normal');
+      builder.doc.setFontSize(9.5);
+      builder.doc.setTextColor(30, 40, 90);
+      refLines.forEach((line, idx) => {
+        builder.doc.text(line, MARGIN + 7, builder.y + 7 + idx * 5.5);
+      });
+      builder.y += boxH + 8;
+
+      builder.spacer(4);
+      builder.doc.setFont('helvetica', 'italic');
+      builder.doc.setFontSize(8.5);
+      builder.doc.setTextColor(100, 108, 138);
+      builder.body('Additional references related to Cognitive Attentional Standards theory and application:', 0, [79, 70, 229]);
+      builder.spacer(3);
+
+      const additionalRefs = [
+        'Clark, D. (2026). Attention Safeguard Models (ASM): A simulation framework for platform-level behavioral risk. Institute for Digital Equity and Attention Science.',
+        'Clark, D. (2026). Sociological Impact Assessment (SIA) Protocol: Measuring structural harm in digital attention systems. Institute for Digital Equity and Attention Science.',
+        'Clark, D. (2026). CAS Scoring Framework: AEA, AIS, and SPI domains of attention risk certification. Institute for Digital Equity and Attention Science.',
+      ];
+      additionalRefs.forEach(ref => {
+        builder.checkY(14, 'References');
+        builder.doc.setFont('helvetica', 'normal');
+        builder.doc.setFontSize(8.5);
+        builder.doc.setTextColor(55, 65, 95);
+        const rLines = builder.doc.splitTextToSize(`• ${ref}`, CONTENT_W - 8);
+        rLines.forEach(l => { builder.doc.text(l, MARGIN + 5, builder.y); builder.y += 5.2; });
+        builder.spacer(3);
+      });
+    }
+
     builder._drawFooter(); // final page footer
 
     // ── Fill in the TOC page (go back and write it) ──
