@@ -345,21 +345,6 @@ Deno.serve(async (req) => {
     doc.text(casStatement, margin + 5, y);
     y += casStatement.length * 3.8 + 2;
 
-    // ── REFERENCES (Last page) ────────────────────────────────────
-    addPage();
-    doc.setFontSize(13);
-    doc.setFont(undefined, 'bold');
-    doc.text('References', margin, y);
-    y += 8;
-
-    doc.setFontSize(9);
-    doc.setFont(undefined, 'normal');
-    const referenceText = doc.splitTextToSize(
-      'Clark, D. (2026). Cognitive Attentional Standards (CAS): An operational system for the evaluation of digital systems and measurement of attention harm. Institute for Digital Equity and Attention Science (I.D.E.A.S.).',
-      contentW
-    );
-    doc.text(referenceText, margin, y);
-
     // ── FOOTER ───────────────────────────────────────────────────
     doc.setFillColor(30, 41, 80);
     doc.rect(0, pageH - 18, pageW, 18, 'F');

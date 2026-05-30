@@ -711,6 +711,22 @@ Deno.serve(async (req) => {
       });
     }
 
+    // ── REFERENCES (Final Page) ──
+    doc.addPage();
+    y = margin;
+    doc.setFontSize(16);
+    doc.setFont(undefined, 'bold');
+    doc.setTextColor(0, 0, 0);
+    doc.text('References', margin, y);
+    y += 10;
+    doc.setFontSize(10);
+    doc.setFont(undefined, 'normal');
+    const refLine = doc.splitTextToSize(
+      'Clark, D. (2026). Cognitive Attentional Standards (CAS): An operational system for the evaluation of digital systems and measurement of attention harm. Institute for Digital Equity and Attention Science (I.D.E.A.S.).',
+      contentWidth
+    );
+    doc.text(refLine, margin, y);
+
     // ── FOOTER ──
     const totalPages = doc.internal.getNumberOfPages();
     for (let p = 1; p <= totalPages; p++) {
