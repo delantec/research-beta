@@ -194,7 +194,7 @@ Deno.serve(async (req) => {
         ['Author:', assessment.researcher_full_name || assessment.organization_name],
         ['School:', assessment.researcher_school || '—'],
         ['System:', 'Cognitive Attentional Standards Platform'],
-        ['Framework Originator:', 'Delante Clarke'],
+        ['Framework Originator:', 'Delante Clark'],
         ['Framework Components:', 'Attention Safeguard Models, Sociological Impact Assessment'],
         ['Year:', '2026'],
         ['Subject:', assessment.system_product_name],
