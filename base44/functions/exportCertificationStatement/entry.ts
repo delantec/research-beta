@@ -345,6 +345,17 @@ Deno.serve(async (req) => {
     doc.text(casStatement, margin + 5, y);
     y += casStatement.length * 3.8 + 2;
 
+    // ── METHODOLOGY DISCLAIMER ────────────────────────────────────
+    checkPage(20);
+    doc.setFontSize(8);
+    doc.setFont(undefined, 'normal');
+    const methodologyText = doc.splitTextToSize(
+      'This report was generated using the Cognitive Attentional Standards (CAS), an active, operational evaluation system implemented as software and developed by Delante Clark to measure attention harm across digital environments (Clark, 2026). All data is derived from official ASM observation runs, CAS assessments, and API evaluations conducted under the Attention Safeguard Model program.',
+      contentW - 6
+    );
+    doc.text(methodologyText, margin + 5, y);
+    y += methodologyText.length * 3.8 + 2;
+
     // ── FOOTER ───────────────────────────────────────────────────
     doc.setFillColor(30, 41, 80);
     doc.rect(0, pageH - 18, pageW, 18, 'F');
