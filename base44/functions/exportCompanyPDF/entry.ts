@@ -23,7 +23,7 @@ function fmtDate(iso) {
 
 function fmtDateTime(iso) {
   if (!iso) return '—';
-  try { return new Date(iso).toLocaleString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+  try { return new Date(iso).toLocaleString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
   catch { return iso; }
 }
 
@@ -61,7 +61,7 @@ async function getImageDimensions(base64) {
 // ─── PDF Builder ──────────────────────────────────────────────────────────────
 
 class PDFBuilder {
-  constructor(doc, logoBase64, logoDims, companyName, exportedByName, exportedByEmail, exportDate) {
+  constructor(doc, logoBase64, logoDims, companyName, exportedByName, exportedByEmail, exportDate, exportDateTime) {
     this.doc = doc;
     this.logoBase64 = logoBase64;
     this.logoDims = logoDims; // { width, height } in pixels
@@ -69,6 +69,7 @@ class PDFBuilder {
     this.exportedByName = exportedByName;
     this.exportedByEmail = exportedByEmail;
     this.exportDate = exportDate;
+    this.exportDateTime = exportDateTime;
     this.pageNum = 0;
     this.tocEntries = [];
     this.y = MARGIN;
@@ -106,7 +107,7 @@ class PDFBuilder {
     doc.setFontSize(7);
     doc.setTextColor(150, 155, 175);
     doc.text(this.companyName, MARGIN, fy + 5);
-    doc.text(this.exportDate, PAGE_W / 2, fy + 5, { align: 'center' });
+    doc.text(this.exportDateTime || this.exportDate, PAGE_W / 2, fy + 5, { align: 'center' });
     doc.text(`Page ${this.pageNum}`, PAGE_W - MARGIN, fy + 5, { align: 'right' });
 
     // Logo in footer — aspect-ratio-aware, max height 5mm
@@ -415,7 +416,7 @@ async function buildCoverPage(builder, assessments) {
      doc.setFont('helvetica', 'normal');
      doc.setFontSize(9);
      doc.setTextColor(155, 165, 210);
-     doc.text(`Export Date: ${exportDate}`, PAGE_W / 2, cy + 11, { align: 'center' });
+     doc.text(`Generated: ${builder.exportDateTime || exportDate}`, PAGE_W / 2, cy + 11, { align: 'center' });
      doc.text(`Prepared by: ${exportedByName}`, PAGE_W / 2, cy + 18, { align: 'center' });
      doc.text(exportedByEmail, PAGE_W / 2, cy + 25, { align: 'center' });
    }
@@ -1491,7 +1492,9 @@ Deno.serve(async (req) => {
       exportComments = null,
     } = await req.json();
 
-    const exportDate = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+    const now = new Date();
+    const exportDate = now.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+    const exportDateTime = now.toLocaleString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
     // Fetch records in parallel
     const [assessments, runs, pressureRecords, dsaRisks] = await Promise.all([
@@ -1577,7 +1580,7 @@ Deno.serve(async (req) => {
     const doc = new jsPDF({ unit: 'mm', format: 'a4' });
     doc.deletePage(1);
 
-    const builder = new PDFBuilder(doc, logoBase64, logoDims, query, exportedByName, exportedByEmail, exportDate);
+    const builder = new PDFBuilder(doc, logoBase64, logoDims, query, exportedByName, exportedByEmail, exportDate, exportDateTime);
 
     // Pass 1: build full content to collect TOC entries and page numbers
     doc.addPage();
@@ -1693,7 +1696,7 @@ Deno.serve(async (req) => {
     doc.setFontSize(7);
     doc.setTextColor(150, 155, 175);
     doc.text(query, MARGIN, fy + 5);
-    doc.text(exportDate, PAGE_W / 2, fy + 5, { align: 'center' });
+    doc.text(exportDateTime, PAGE_W / 2, fy + 5, { align: 'center' });
     doc.text(`Page ${tocPageIndex}`, PAGE_W - MARGIN, fy + 5, { align: 'right' });
 
     // ── Encode PDF ──
