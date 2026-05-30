@@ -153,7 +153,8 @@ Deno.serve(async (req) => {
     doc.setTextColor(148, 163, 184);
     doc.text('EU Digital Services Act — Article 34 Algorithmic Risk Evaluation', margin, 27);
     doc.setFontSize(8);
-    const generatedTime = report.timestamp ? new Date(report.timestamp).toLocaleString() : new Date().toLocaleString();
+    const fmtET = (ts) => new Date(ts || Date.now()).toLocaleString('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const generatedTime = fmtET(report.timestamp);
     doc.text(`Platform: ${report.platform}   |   Generated: ${generatedTime}   |   Audit Ready: ${report.audit_ready ? 'Yes' : 'No'}`, margin, 36);
     doc.setTextColor(0, 0, 0);
     y = 55;
@@ -203,13 +204,13 @@ Deno.serve(async (req) => {
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(100, 116, 139);
     doc.text(`Platform: ${report.platform}`, margin + 120, y + 10);
-    doc.text(`Timestamp: ${report.timestamp ? new Date(report.timestamp).toLocaleString() : 'N/A'}`, margin + 120, y + 17);
+    doc.text(`Timestamp: ${report.timestamp ? fmtET(report.timestamp) : 'N/A'}`, margin + 120, y + 17);
     doc.text(`Compliance Flags: ${flags.length}`, margin + 120, y + 24);
     y += 34;
 
     addText('Platform Details:', { bold: true, size: 9 });
     addText(`Platform assessed: ${report.platform}`, { indent: 4 });
-    addText(`Assessment timestamp: ${report.timestamp ? new Date(report.timestamp).toLocaleString() : 'N/A'}`, { indent: 4 });
+    addText(`Assessment timestamp: ${report.timestamp ? fmtET(report.timestamp) : 'N/A'}`, { indent: 4 });
     addText(`Audit ready: ${report.audit_ready ? 'Yes' : 'No'}`, { indent: 4 });
     if (report.snapshot_label) addText(`Snapshot label: ${report.snapshot_label}`, { indent: 4 });
     y += 4;
@@ -672,7 +673,7 @@ Deno.serve(async (req) => {
       doc.setFontSize(7);
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(148, 163, 184);
-      const footerDate = report.timestamp ? new Date(report.timestamp).toLocaleDateString() : new Date().toLocaleDateString();
+      const footerDate = new Date(report.timestamp || Date.now()).toLocaleDateString('en-US', { timeZone: 'America/New_York' });
       doc.text(`DSA Risk Assessment Report — ${report.platform} — ${footerDate}`, margin, pageH - 3.5);
       doc.text(`Page ${p} / ${totalPages}`, pageW - 30, pageH - 3.5);
     }
