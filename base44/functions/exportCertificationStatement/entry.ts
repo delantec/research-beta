@@ -317,7 +317,7 @@ Deno.serve(async (req) => {
     hr();
 
     // ── CLOSING STATEMENT ────────────────────────────────────────
-    checkPage(30);
+    checkPage(40);
     doc.setFontSize(13);
     doc.setFont(undefined, 'bold');
     doc.text('Certification Statement', margin, y);
@@ -327,13 +327,23 @@ Deno.serve(async (req) => {
     doc.setFont(undefined, 'italic');
     // Left bar
     doc.setFillColor(30, 41, 80);
-    doc.rect(margin, y - 1, 2, 18, 'F');
+    doc.rect(margin, y - 1, 2, 26, 'F');
     const closingText = doc.splitTextToSize(
       'This certification confirms that the assessed environment meets the requirements of the Cognitive Attentional Standard within the defined scope and timeframe. CAS certification reflects institutional design choices, not individual performance.',
       contentW - 6
     );
     doc.text(closingText, margin + 5, y);
-    y += closingText.length * 4.5 + 4;
+    y += closingText.length * 4.5 + 5;
+
+    // Add the CAS methodology statement
+    doc.setFontSize(8);
+    doc.setFont(undefined, 'normal');
+    const casStatement = doc.splitTextToSize(
+      'This report was generated using the Cognitive Attentional Standards (CAS), an active, operational evaluation system implemented as software and developed by Delante Clark to measure attention harm across digital environments (Clark, 2026). All data is derived from official ASM observation runs, CAS assessments, and API evaluations conducted under the Attention Safeguard Model program.',
+      contentW - 6
+    );
+    doc.text(casStatement, margin + 5, y);
+    y += casStatement.length * 3.8 + 2;
 
     // ── FOOTER ───────────────────────────────────────────────────
     checkPage(20);
