@@ -1515,13 +1515,15 @@ Deno.serve(async (req) => {
 
     // Fetch all enrichment data for each assessment in parallel
     const assessmentEnrichments = await Promise.all(assessments.map(async (a) => {
-      const [scores, evidence, siaRecords, asmScores, dsaSnapshotsLinked] = await Promise.all([
+      const [scores, evidence, siaRecords, asmScores] = await Promise.all([
         base44SDK.asServiceRole.entities.Score.filter({ assessment_id: a.id }).catch(() => []),
         base44SDK.asServiceRole.entities.Evidence.filter({ assessment_id: a.id }).catch(() => []),
         base44SDK.asServiceRole.entities.SIARecord.filter({ assessment_id: a.id }).catch(() => []),
         base44SDK.asServiceRole.entities.ASMScore.filter({ assessment_id: a.id }, '-created_date', 50).catch(() => []),
-        base44SDK.asServiceRole.entities.DSARiskSnapshot.filter({ snapshot_label: a.system_product_name }, '-timestamp', 20).catch(() => []),
       ]);
+      // Use the already-fetched dsaRisks (from dsaRiskIds passed by frontend)
+      // These are included in the per-assessment DSA section AND the standalone SECTION IV
+      const dsaSnapshotsLinked = []; // avoid double-printing; DSA renders once in buildDSARiskSections
 
       // Resolve output_documents — support remote _docs_url format
       let outputDocs = null;

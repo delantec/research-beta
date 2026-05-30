@@ -56,7 +56,7 @@ export default function ExportCenter() {
       const [asmRuns, pressureInputs, dsaSnapshots] = await Promise.all([
         base44.entities.ASMRun.filter({ assessment_id: assessment.id }, '-created_date', 50).catch(() => []),
         base44.entities.SocialPressureInput.filter({ assessment_id: assessment.id }, '-created_date', 50).catch(() => []),
-        base44.entities.DSARiskSnapshot.filter({ snapshot_label: assessment.system_product_name }, '-timestamp', 20).catch(() => []),
+        base44.entities.DSARiskSnapshot.list('-timestamp', 100).catch(() => []),
       ]);
 
       const res = await base44.functions.invoke("exportCompanyPDF", {
