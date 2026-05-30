@@ -82,7 +82,7 @@ export default function ExportCenter() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `ASM_Report_${assessment.system_product_name.replace(/\s+/g, "_")}_${new Date().toISOString().slice(0, 10)}.pdf`;
+      link.download = `CAS_Report_${assessment.system_product_name.replace(/\s+/g, "_")}_${new Date().toISOString().slice(0, 10)}.pdf`;
       link.click();
       URL.revokeObjectURL(url);
 
@@ -113,7 +113,7 @@ export default function ExportCenter() {
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
       setLogoUrl(file_url);
       localStorage.setItem(LOGO_STORAGE_KEY, file_url);
-      toast({ title: "Logo Uploaded", description: "ASM logo saved for all future PDF exports." });
+      toast({ title: "Logo Uploaded", description: "CAS logo saved for all future PDF exports." });
     } catch (err) {
       toast({ title: "Upload Failed", description: err.message, variant: "destructive" });
     } finally {
@@ -147,7 +147,7 @@ export default function ExportCenter() {
             <div>
               <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Export Center</h1>
               <p className="text-sm text-slate-500 dark:text-slate-400">
-                {isAdmin ? "Generate professional ASM PDF reports" : "Download your assessment reports"}
+                {isAdmin ? "Generate professional CAS PDF reports" : "Download your assessment reports"}
               </p>
             </div>
           </div>
@@ -274,17 +274,17 @@ export default function ExportCenter() {
           <Card className="border-none shadow-lg dark:bg-slate-900/60 dark:border dark:border-slate-700/50">
             <CardHeader>
               <CardTitle className="text-base text-slate-800 dark:text-slate-200 flex items-center gap-2">
-                <ImageIcon className="w-4 h-4 text-indigo-500" /> ASM Logo for PDF Reports
+                <ImageIcon className="w-4 h-4 text-indigo-500" /> CAS Logo for PDF Reports
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-5">
               <p className="text-sm text-slate-600 dark:text-slate-400">
-                Upload your ASM logo to appear on all exported PDF reports.
+                Upload your CAS logo to appear on all exported PDF reports.
               </p>
               {logoUrl ? (
                 <div className="space-y-3">
                   <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-4 flex items-center gap-4 bg-slate-50 dark:bg-slate-800/50">
-                    <img src={logoUrl} alt="ASM Logo" className="h-16 w-auto object-contain rounded-lg" />
+                    <img src={logoUrl} alt="CAS Logo" className="h-16 w-auto object-contain rounded-lg" />
                     <div className="flex-1">
                       <p className="font-semibold text-slate-800 dark:text-slate-200 text-sm flex items-center gap-2">
                         <CheckCircle className="w-4 h-4 text-emerald-500" /> Logo uploaded
@@ -302,7 +302,7 @@ export default function ExportCenter() {
               ) : (
                 <div onClick={() => fileInputRef.current?.click()} className="border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-xl p-8 text-center cursor-pointer hover:border-indigo-400 dark:hover:border-indigo-500 transition-colors">
                   {uploadingLogo ? <Loader2 className="w-8 h-8 mx-auto text-indigo-400 animate-spin mb-2" /> : <Upload className="w-8 h-8 mx-auto text-slate-400 mb-2" />}
-                  <p className="font-semibold text-slate-700 dark:text-slate-300 text-sm">{uploadingLogo ? "Uploading…" : "Click to upload ASM logo"}</p>
+                  <p className="font-semibold text-slate-700 dark:text-slate-300 text-sm">{uploadingLogo ? "Uploading…" : "Click to upload CAS logo"}</p>
                   <p className="text-xs text-slate-400 mt-1">PNG, JPG, SVG</p>
                 </div>
               )}

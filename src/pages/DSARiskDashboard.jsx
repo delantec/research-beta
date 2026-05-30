@@ -251,7 +251,7 @@ export default function DSARiskDashboard() {
 </html>
     `;
     const blob = new Blob([html], { type: "text/html" });
-    triggerDownload(blob, `DSA_Risk_${platform}_${moment().format("YYYYMMDD_HHmm")}.html`);
+    triggerDownload(blob, `CAS_DSA_Risk_${platform}_${moment().format("YYYYMMDD_HHmm")}.html`);
   };
 
   const exportPDF = async () => {
@@ -268,7 +268,7 @@ export default function DSARiskDashboard() {
       if (res?.data?.fileUrl) {
         const link = document.createElement("a");
         link.href = res.data.fileUrl;
-        link.download = `DSA_Risk_${platform}_${moment().format("YYYYMMDD_HHmm")}.pdf`;
+        link.download = `CAS_DSA_Risk_${platform}_${moment().format("YYYYMMDD_HHmm")}.pdf`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
