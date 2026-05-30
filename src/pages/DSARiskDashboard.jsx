@@ -254,81 +254,29 @@ export default function DSARiskDashboard() {
     triggerDownload(blob, `DSA_Risk_${platform}_${moment().format("YYYYMMDD_HHmm")}.html`);
   };
 
-  const exportPDF = () => {
-    const pdf = new jsPDF();
-    const pageWidth = pdf.internal.pageSize.getWidth();
-    const pageHeight = pdf.internal.pageSize.getHeight();
-    let y = 20;
-
-    pdf.setFontSize(20);
-    pdf.text("DSA Systemic Risk Assessment", 20, y);
-    y += 15;
-
-    pdf.setFontSize(11);
-    pdf.setTextColor(100);
-    pdf.text("EU Digital Services Act — Algorithmic Risk Detection", 20, y);
-    y += 20;
-
-    pdf.setFontSize(28);
-    pdf.setTextColor(0);
-    pdf.text(String(display.total_risk_score), 20, y);
-    y += 15;
-
-    pdf.setFontSize(12);
-    pdf.setTextColor(60);
-    pdf.text("Total Systemic Risk", 20, y);
-    y += 8;
-
-    if (display.risk_classification !== "—") {
-      pdf.setFontSize(10);
-      pdf.setTextColor(30, 58, 138);
-      pdf.text(display.risk_classification, 20, y);
-      y += 10;
+  const exportPDF = async () => {
+    setLoading(true);
+    try {
+      const reportPayload = {
+        ...display,
+        snapshot_label: display.snapshot_label || snapshotLabel || null,
+        raw_variables: inputMode === "manual" ? variables : (display.raw_variables || variables),
+      };
+      const res = await base44.functions.invoke("exportDSARiskPDF", { report: reportPayload });
+      if (res?.data?.error) throw new Error(res.data.error);
+      // If backend returns a file URL (uploaded PDF), download it
+      if (res?.data?.fileUrl) {
+        const link = document.createElement("a");
+        link.href = res.data.fileUrl;
+        link.download = `DSA_Risk_${platform}_${moment().format("YYYYMMDD_HHmm")}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+    } catch (e) {
+      console.error("PDF export error:", e);
+      setRunError(e?.message || "PDF export failed.");
     }
-
-    y += 10;
-    pdf.setFontSize(14);
-    pdf.setTextColor(0);
-    pdf.text("Category Breakdown", 20, y);
-    y += 10;
-
-    pdf.setFontSize(10);
-    const categories = [
-      ["Information Risk (IRS)", display.systemic_risk_profile?.information_risk || 0],
-      ["Manipulation Risk (MRS)", display.systemic_risk_profile?.manipulation_risk || 0],
-      ["Autonomy Risk (UARS)", display.systemic_risk_profile?.autonomy_risk || 0],
-      ["Societal Impact (SIRS)", display.systemic_risk_profile?.societal_impact || 0],
-      ["Addictiveness (AS)", display.systemic_risk_profile?.addictiveness || 0]
-    ];
-
-    categories.forEach(([label, score]) => {
-      pdf.text(`${label}: ${score}`, 20, y);
-      y += 7;
-    });
-
-    if (display.compliance_flags && display.compliance_flags.length > 0) {
-      y += 10;
-      pdf.setFontSize(14);
-      pdf.text(`Compliance Flags (${display.compliance_flags.length})`, 20, y);
-      y += 8;
-
-      pdf.setFontSize(10);
-      display.compliance_flags.forEach(flag => {
-        if (y > pageHeight - 20) {
-          pdf.addPage();
-          y = 20;
-        }
-        pdf.text(`• ${flag}`, 25, y);
-        y += 7;
-      });
-    }
-
-    y += 10;
-    pdf.setFontSize(9);
-    pdf.setTextColor(120);
-    pdf.text(`Generated ${moment().format("MMMM D, YYYY — HH:mm")} | Platform: ${display.platform}`, 20, y);
-
-    pdf.save(`DSA_Risk_${platform}_${moment().format("YYYYMMDD_HHmm")}.pdf`);
     setLoading(false);
   };
 
