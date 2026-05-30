@@ -9,7 +9,7 @@ import DSAFlagsPanel from "@/components/dsa/DSAFlagsPanel";
 import DSAVariableEditor from "@/components/dsa/DSAVariableEditor";
 import DSASnapshotTimeline from "@/components/dsa/DSASnapshotTimeline";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
-import { Download, RefreshCw, Shield, TrendingUp, TrendingDown, Minus, FileJson, ChevronDown, Globe, Cpu } from "lucide-react";
+import { Download, RefreshCw, Shield, TrendingUp, TrendingDown, Minus, FileJson, ChevronDown, Globe, Cpu, Trash2 } from "lucide-react";
 import moment from "moment";
 import jsPDF from "jspdf";
 
@@ -569,12 +569,28 @@ export default function DSARiskDashboard() {
           <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide">
             {inputMode === "crawl" ? "Web Crawl Snapshot History" : `Audit Snapshot History — ${platform}`}
           </p>
-          {selectedSnapshot && (
-            <button onClick={() => { setSelectedSnapshot(null); setActiveDisplay(lastRunResult || liveResult || null); }}
-              className="text-xs text-indigo-400 hover:text-indigo-300">
-              ← Back to live view
+          <div className="flex items-center gap-3">
+            {selectedSnapshot && (
+              <button onClick={() => { setSelectedSnapshot(null); setActiveDisplay(lastRunResult || liveResult || null); }}
+                className="text-xs text-indigo-400 hover:text-indigo-300">
+                ← Back to live view
+              </button>
+            )}
+            <button
+              onClick={async () => {
+                if (!window.confirm("Delete ALL DSA snapshots? This cannot be undone.")) return;
+                const all = inputMode === "crawl" ? crawlSnapshots : snapshots;
+                await Promise.all(all.map(s => base44.entities.DSARiskSnapshot.delete(s.id).catch(() => {})));
+                setSelectedSnapshot(null);
+                setActiveDisplay(null);
+                setLastRunResult(null);
+                queryClient.invalidateQueries({ queryKey: inputMode === "crawl" ? ["dsa-snapshots-crawl"] : ["dsa-snapshots", platform] });
+              }}
+              className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-red-700/50 text-red-400 hover:bg-red-900/30 transition-colors"
+            >
+              <Trash2 className="w-3.5 h-3.5" /> Delete All
             </button>
-          )}
+          </div>
         </div>
         <DSASnapshotTimeline
           snapshots={inputMode === "crawl" ? crawlSnapshots : snapshots}

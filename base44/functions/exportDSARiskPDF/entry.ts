@@ -153,7 +153,8 @@ Deno.serve(async (req) => {
     doc.setTextColor(148, 163, 184);
     doc.text('EU Digital Services Act — Article 34 Algorithmic Risk Evaluation', margin, 27);
     doc.setFontSize(8);
-    doc.text(`Platform: ${report.platform}   |   Generated: ${new Date().toLocaleString()}   |   Audit Ready: ${report.audit_ready ? 'Yes' : 'No'}`, margin, 36);
+    const generatedTime = report.timestamp ? new Date(report.timestamp).toLocaleString() : new Date().toLocaleString();
+    doc.text(`Platform: ${report.platform}   |   Generated: ${generatedTime}   |   Audit Ready: ${report.audit_ready ? 'Yes' : 'No'}`, margin, 36);
     doc.setTextColor(0, 0, 0);
     y = 55;
 
@@ -671,7 +672,8 @@ Deno.serve(async (req) => {
       doc.setFontSize(7);
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(148, 163, 184);
-      doc.text(`DSA Risk Assessment Report — ${report.platform} — ${new Date().toLocaleDateString()}`, margin, pageH - 3.5);
+      const footerDate = report.timestamp ? new Date(report.timestamp).toLocaleDateString() : new Date().toLocaleDateString();
+      doc.text(`DSA Risk Assessment Report — ${report.platform} — ${footerDate}`, margin, pageH - 3.5);
       doc.text(`Page ${p} / ${totalPages}`, pageW - 30, pageH - 3.5);
     }
 
