@@ -1521,9 +1521,8 @@ Deno.serve(async (req) => {
         base44SDK.asServiceRole.entities.SIARecord.filter({ assessment_id: a.id }).catch(() => []),
         base44SDK.asServiceRole.entities.ASMScore.filter({ assessment_id: a.id }, '-created_date', 50).catch(() => []),
       ]);
-      // Use the already-fetched dsaRisks (from dsaRiskIds passed by frontend)
-      // These are included in the per-assessment DSA section AND the standalone SECTION IV
-      const dsaSnapshotsLinked = []; // avoid double-printing; DSA renders once in buildDSARiskSections
+      // Pass the global DSA snapshots so they appear in the per-assessment DSA section
+      const dsaSnapshotsLinked = dsaRisks;
 
       // Resolve output_documents — support remote _docs_url format
       let outputDocs = null;
@@ -1593,7 +1592,6 @@ Deno.serve(async (req) => {
     buildAssessmentSections(builder, assessments, assessmentEnrichments);
     buildRunSections(builder, runs);
     buildAPISections(builder, pressureRecords);
-    buildDSARiskSections(builder, dsaRisks);
 
     // ── Research Reference Page (appended last for research-mode exports) ──
     const hasResearch = assessments.some(a => a.assessment_type === 'Research');
