@@ -4,8 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
-import { Save, Loader2, Info, Sparkles } from "lucide-react";
+import { Save, Loader2, Info, Sparkles, RotateCcw, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
+import ScoreRerunModal from "./ScoreRerunModal";
 
 const ITEMS = [
   "A plain-language summary of attentional demands is published.",
@@ -32,6 +33,11 @@ export default function SPIForm({ assessmentId, assessorEmail, existingScore, on
   const [saving, setSaving] = useState(false);
   const [autoScoring, setAutoScoring] = useState(false);
   const [autoRationale, setAutoRationale] = useState(null);
+  const [showRerunModal, setShowRerunModal] = useState(false);
+
+  const isPendingRerun = existingScore?.rerun_status === 'pending_approval';
+  const isRejectedRerun = existingScore?.rerun_status === 'rejected_rerun';
+  const isApprovedRerun = existingScore?.rerun_status === 'approved_rerun';
 
   useEffect(() => {
     if (existingScore?.scores && !initialized.current) {
@@ -72,6 +78,7 @@ export default function SPIForm({ assessmentId, assessorEmail, existingScore, on
         scores: JSON.stringify(scores),
         total: total ?? 0,
         saved_at: new Date().toISOString(),
+        rerun_status: 'none',
       };
       if (existingScore?.id) {
         await base44.entities.Score.update(existingScore.id, payload);
@@ -82,11 +89,8 @@ export default function SPIForm({ assessmentId, assessorEmail, existingScore, on
           await base44.entities.Assessment.update(assessmentId, { status: "scoring" });
         }
       }
-      await base44.functions.invoke("logAction", {
-        action: "saved_spi_scores",
-        entity_type: "Score",
-        entity_id: assessmentId,
-      });
+      await base44.functions.invoke("logAction", { action: "saved_spi_scores", entity_type: "Score", entity_id: assessmentId });
+      await base44.functions.invoke("handleScoreRerun", { action: "check_and_submit_to_approval", assessmentId });
       toast({ title: "SPI scores saved" });
       onSaved?.();
     } catch (err) {
@@ -155,6 +159,32 @@ export default function SPIForm({ assessmentId, assessorEmail, existingScore, on
         </CardContent>
       </Card>
 
+      {/* Rerun status banners */}
+      {isPendingRerun && (
+        <div className="flex items-start gap-2 p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-600 rounded-lg text-sm text-amber-800 dark:text-amber-300">
+          <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+          <div>
+            <p className="font-semibold">Rerun Pending Admin Approval</p>
+            <p className="text-xs mt-0.5">Scores are locked until an admin reviews this rerun request. Reason: <em>"{existingScore.rerun_reason}"</em></p>
+          </div>
+        </div>
+      )}
+      {isRejectedRerun && (
+        <div className="flex items-start gap-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-300 dark:border-red-600 rounded-lg text-sm text-red-800 dark:text-red-300">
+          <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+          <div>
+            <p className="font-semibold">Rerun Rejected</p>
+            <p className="text-xs mt-0.5">Scores reverted to previous values. {existingScore.admin_rerun_notes && <span>Admin notes: <em>"{existingScore.admin_rerun_notes}"</em></span>}</p>
+          </div>
+        </div>
+      )}
+      {isApprovedRerun && (
+        <div className="flex items-start gap-2 p-3 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-300 dark:border-emerald-600 rounded-lg text-sm text-emerald-800 dark:text-emerald-300">
+          <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5" />
+          <p className="font-semibold">Rerun Approved by Admin</p>
+        </div>
+      )}
+
       {/* Totals */}
       <Card className="border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20">
         <CardContent className="pt-5 pb-5">
@@ -164,14 +194,34 @@ export default function SPIForm({ assessmentId, assessorEmail, existingScore, on
               <p className="text-3xl font-bold text-emerald-900 dark:text-emerald-100">{total ?? "—"} <span className="text-base font-medium text-emerald-400 dark:text-emerald-500">/ 28</span></p>
               <p className="text-xs text-emerald-500 dark:text-emerald-400 mt-1">{allAnswered ? "All items scored" : `${ITEMS.filter((_, i) => scores[i] !== null && scores[i] !== undefined).length} / ${ITEMS.length} scored`}</p>
             </div>
-            <Button onClick={handleSave} disabled={saving || !allAnswered}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-md">
-              {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-              Save SPI Scores
-            </Button>
+            <div className="flex gap-2 flex-wrap">
+              {existingScore?.id && !isPendingRerun && (
+                <Button onClick={() => setShowRerunModal(true)} disabled={!allAnswered} variant="outline"
+                  className="border-amber-400 text-amber-700 hover:bg-amber-50 dark:border-amber-600 dark:text-amber-400 dark:hover:bg-amber-900/20 gap-2">
+                  <RotateCcw className="w-4 h-4" /> Request Rerun
+                </Button>
+              )}
+              {!isPendingRerun && (
+                <Button onClick={handleSave} disabled={saving || !allAnswered}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-md">
+                  {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
+                  Save SPI Scores
+                </Button>
+              )}
+            </div>
           </div>
         </CardContent>
       </Card>
+
+      <ScoreRerunModal
+        open={showRerunModal}
+        onClose={() => setShowRerunModal(false)}
+        existingScore={existingScore}
+        formType="SPI"
+        newScores={JSON.stringify(scores)}
+        newTotal={total ?? 0}
+        onSubmitted={onSaved}
+      />
     </div>
   );
 }

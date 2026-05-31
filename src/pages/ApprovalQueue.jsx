@@ -23,6 +23,8 @@ export default function ApprovalQueue() {
   const [compareIds, setCompareIds] = useState({ left: null, right: null });
   const [showCompare, setShowCompare] = useState(false);
   const [currentUser, setCurrentUser] = React.useState(null);
+  const [rerunActionId, setRerunActionId] = useState(null);
+  const [rerunAdminNotes, setRerunAdminNotes] = useState({});
 
   React.useEffect(() => {
     base44.auth.me().then(setCurrentUser).catch(() => {});
@@ -56,6 +58,13 @@ export default function ApprovalQueue() {
     queryKey: ["approval-queue-sia"],
     queryFn: () => base44.entities.SIARecord.filter({ mode: "B_exempt", status: "in_progress" }, "-created_date", 50),
   });
+
+  const { data: allScores = [], isLoading: loadingScores, refetch: refetchScores } = useQuery({
+    queryKey: ["approval-queue-scores"],
+    queryFn: () => base44.entities.Score.list("-updated_date", 200),
+  });
+
+  const pendingRerunScores = allScores.filter(s => s.rerun_status === 'pending_approval');
 
   const { data: users = [] } = useQuery({
     queryKey: ["all-users"],
@@ -103,10 +112,30 @@ export default function ApprovalQueue() {
     return { ...s, _assessment: linked };
   });
 
-  const isLoading = loadingAssessments || loadingSIA;
+  const isLoading = loadingAssessments || loadingSIA || loadingScores;
+
+  const handleRerunDecision = async (scoreId, action, assessmentId) => {
+    setRerunActionId(scoreId + action);
+    try {
+      const notes = rerunAdminNotes[scoreId] || '';
+      await base44.functions.invoke("handleScoreRerun", {
+        action,
+        scoreId,
+        assessmentId,
+        adminNotes: notes,
+      });
+      toast({ title: action === 'approve_rerun' ? 'Rerun Approved' : 'Rerun Rejected', description: action === 'approve_rerun' ? 'Scores updated and assessment progressed.' : 'Scores reverted to previous values.' });
+      queryClient.invalidateQueries({ queryKey: ["approval-queue-scores"] });
+      queryClient.invalidateQueries({ queryKey: ["approval-queue-assessments"] });
+    } catch (err) {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    } finally {
+      setRerunActionId(null);
+    }
+  };
 
   const [approvingResearch, setApprovingResearch] = useState(null);
-  const totalPending = pendingAssessments.length + pendingResearch.length + siaHoldsEnriched.length;
+  const totalPending = pendingAssessments.length + pendingResearch.length + siaHoldsEnriched.length + pendingRerunScores.length;
 
   const handleApproveResearch = async (assessment) => {
     setApprovingResearch(assessment.id);
@@ -165,7 +194,7 @@ export default function ApprovalQueue() {
         </div>
 
         {/* Summary cards */}
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-4 gap-4">
           <Card className="border-none shadow-md overflow-hidden">
             <CardContent className="p-0">
               <div className="bg-gradient-to-br from-amber-500 to-orange-600 p-4 text-white flex items-center justify-between">
@@ -199,6 +228,17 @@ export default function ApprovalQueue() {
               </div>
             </CardContent>
           </Card>
+          <Card className="border-none shadow-md overflow-hidden">
+            <CardContent className="p-0">
+              <div className="bg-gradient-to-br from-purple-500 to-violet-600 p-4 text-white flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-medium opacity-80 mb-1">Score Reruns</p>
+                  <p className="text-3xl font-bold">{pendingRerunScores.length}</p>
+                </div>
+                <RotateCcw className="w-8 h-8 opacity-60" />
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         {/* Compare Panel */}
@@ -215,10 +255,11 @@ export default function ApprovalQueue() {
         )}
 
         {/* Filter tabs */}
-        <div className="flex gap-2 items-center">
+        <div className="flex gap-2 items-center flex-wrap">
           {[
             { key: "all", label: "All" },
             { key: "certification", label: "Certification Approvals" },
+            { key: "reruns", label: `Score Reruns${pendingRerunScores.length > 0 ? ` (${pendingRerunScores.length})` : ""}` },
             { key: "aer", label: "AER Holds" },
           ].map((f) => (
             <button
@@ -436,6 +477,122 @@ export default function ApprovalQueue() {
               </section>
             )}
 
+            {/* === Score Reruns === */}
+            {(filter === "all" || filter === "reruns") && (
+              <section className="space-y-3">
+                <h2 className="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                  <RotateCcw className="w-4 h-4 text-purple-500" />
+                  Score Reruns — Pending Admin Approval
+                </h2>
+                {pendingRerunScores.length === 0 ? (
+                  <Card className="border-dashed border-slate-200 dark:border-slate-700">
+                    <CardContent className="py-8 text-center text-slate-400 dark:text-slate-500 text-sm">
+                      No score reruns currently awaiting approval.
+                    </CardContent>
+                  </Card>
+                ) : (
+                  pendingRerunScores.map((score) => {
+                    const linkedAssessment = assessments.find(a => a.id === score.assessment_id);
+                    let original = {};
+                    try { original = JSON.parse(score.original_score_snapshot || '{}'); } catch (_) {}
+                    const isHigher = score.total > (original.total ?? score.total);
+                    const isLower = score.total < (original.total ?? score.total);
+                    return (
+                      <Card key={score.id} className="border border-purple-200 dark:border-purple-800 bg-purple-50/50 dark:bg-purple-900/10 shadow-sm">
+                        <CardContent className="p-4 space-y-3">
+                          <div className="flex items-start justify-between gap-4">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 mb-1 flex-wrap">
+                                <RotateCcw className="w-4 h-4 text-purple-500 flex-shrink-0" />
+                                <span className="font-semibold text-slate-900 dark:text-slate-100">
+                                  {score.form_type} Score Rerun
+                                </span>
+                                <Badge className="bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300 text-xs border-0">Pending</Badge>
+                                {isHigher && <Badge className="bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300 text-xs border-0">Score Increased ↑</Badge>}
+                                {isLower && <Badge className="bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 text-xs border-0">Score Decreased ↓</Badge>}
+                              </div>
+                              {linkedAssessment && (
+                                <p className="text-sm text-slate-500 dark:text-slate-400">
+                                  {linkedAssessment.system_product_name} — {linkedAssessment.organization_name}
+                                </p>
+                              )}
+                              <div className="flex items-center gap-4 mt-2">
+                                <div className="text-center">
+                                  <p className="text-xs text-slate-400 dark:text-slate-500">Previous</p>
+                                  <p className="text-xl font-bold text-slate-600 dark:text-slate-300">{original.total ?? "—"}</p>
+                                </div>
+                                <span className="text-slate-400">→</span>
+                                <div className="text-center">
+                                  <p className="text-xs text-slate-400 dark:text-slate-500">New</p>
+                                  <p className={`text-xl font-bold ${isHigher ? 'text-red-600 dark:text-red-400' : isLower ? 'text-blue-600 dark:text-blue-400' : 'text-slate-600 dark:text-slate-300'}`}>{score.total ?? "—"}</p>
+                                </div>
+                              </div>
+                              <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">
+                                <span className="font-semibold">Submitted by:</span> {score.rerun_submitted_by_email}
+                                {score.rerun_submitted_at && <span> · {new Date(score.rerun_submitted_at).toLocaleDateString()}</span>}
+                              </p>
+                              {score.rerun_reason && (
+                                <div className="mt-2 p-2 bg-white dark:bg-slate-800 rounded border border-purple-200 dark:border-purple-700">
+                                  <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-0.5">Assessor's Reason:</p>
+                                  <p className="text-xs text-slate-500 dark:text-slate-400 italic">"{score.rerun_reason}"</p>
+                                </div>
+                              )}
+                            </div>
+                            {linkedAssessment && (
+                              <Link to={`/assessment/${score.assessment_id}`} className="flex-shrink-0">
+                                <Button size="sm" variant="outline" className="gap-1 text-xs">
+                                  View <ArrowRight className="w-3 h-3" />
+                                </Button>
+                              </Link>
+                            )}
+                          </div>
+
+                          {isAdmin && (
+                            <div className="border-t border-purple-200 dark:border-purple-700 pt-3 space-y-2">
+                              <label className="text-xs text-slate-500 dark:text-slate-400">Admin Notes (optional)</label>
+                              <Textarea
+                                rows={2}
+                                placeholder="Add notes for the assessor about your decision…"
+                                value={rerunAdminNotes[score.id] || ''}
+                                onChange={(e) => setRerunAdminNotes(prev => ({ ...prev, [score.id]: e.target.value }))}
+                                className="text-sm"
+                              />
+                              <div className="flex gap-2">
+                                <Button
+                                  size="sm"
+                                  className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1 flex-1"
+                                  disabled={rerunActionId === score.id + 'approve_rerun'}
+                                  onClick={() => handleRerunDecision(score.id, 'approve_rerun', score.assessment_id)}
+                                >
+                                  {rerunActionId === score.id + 'approve_rerun' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+                                  Approve Rerun
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="border-red-400 text-red-600 hover:bg-red-50 dark:border-red-600 dark:text-red-400 dark:hover:bg-red-900/20 gap-1 flex-1"
+                                  disabled={rerunActionId === score.id + 'reject_rerun'}
+                                  onClick={() => handleRerunDecision(score.id, 'reject_rerun', score.assessment_id)}
+                                >
+                                  {rerunActionId === score.id + 'reject_rerun' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <XCircle className="w-3.5 h-3.5" />}
+                                  Reject & Revert
+                                </Button>
+                              </div>
+                            </div>
+                          )}
+                          {!isAdmin && (
+                            <p className="text-xs text-slate-400 dark:text-slate-500 italic flex items-center gap-1 pt-1 border-t border-purple-200 dark:border-purple-700">
+                              <Lock className="w-3 h-3" /> Only admins can approve or reject score reruns.
+                            </p>
+                          )}
+                        </CardContent>
+                      </Card>
+                    );
+                  })
+                )}
+              </section>
+            )}
+
             {/* === AER Holds === */}
             {(filter === "all" || filter === "aer") && (
               <section className="space-y-3">
@@ -504,7 +661,7 @@ export default function ApprovalQueue() {
               </section>
             )}
 
-            {totalPending === 0 && (
+            {totalPending === 0 && filter === "all" && (
               <div className="text-center py-16 text-slate-400 dark:text-slate-500">
                 <CheckCircle2 className="w-12 h-12 mx-auto mb-3 text-emerald-400" />
                 <p className="font-semibold text-slate-600 dark:text-slate-300">All clear!</p>
