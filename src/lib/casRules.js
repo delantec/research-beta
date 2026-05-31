@@ -112,12 +112,15 @@ export function getEligibleTier(aeaTotal, aisTotal, spiTotal) {
   const allScored = aeaTotal !== null && aisTotal !== null && spiTotal !== null;
   if (!allScored) return null;
 
-  // Find highest passing tier
+  // Tier eligibility:
+  // - AEA and AIS are already handled by getBlockedTiers (cap-based, lower is better)
+  // - SPI is the only positive minimum threshold (higher is better)
+  // So here we only check the SPI minimum; AEA/AIS caps are enforced via blocked set.
   let best = null;
   for (const tier of TIERS) {
     if (blocked.has(tier)) continue;
     const t = TIER_THRESHOLDS[tier];
-    if (aeaTotal >= t.aea && aisTotal >= t.ais && spiTotal >= t.spi) {
+    if (spiTotal >= t.spi) {
       best = tier;
     }
   }
