@@ -105,10 +105,14 @@ export default function AssessmentDetail() {
     setExporting(true);
     try {
       const response = await base44.functions.invoke('exportAssessmentPDF', { assessmentId: id });
+      const fileUrl = response.data.fileUrl;
       const link = document.createElement('a');
-      link.href = response.data.fileUrl;
+      link.href = fileUrl;
       link.download = `${assessment.system_product_name}-CAS-Assessment.pdf`;
+      link.target = '_blank';
+      document.body.appendChild(link);
       link.click();
+      document.body.removeChild(link);
     } catch (error) {
       console.error('Export failed:', error);
       alert('Failed to export PDF');
