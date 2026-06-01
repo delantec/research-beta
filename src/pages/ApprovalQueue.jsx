@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import AssessmentStatusBadge from "@/components/cas/AssessmentStatusBadge";
 import AssessmentComparePanel from "@/components/cas/AssessmentComparePanel";
+import OverrideApprovalCard from "@/components/cas/OverrideApprovalCard";
 import { useToast } from "@/components/ui/use-toast";
 
 export default function ApprovalQueue() {
@@ -77,6 +78,7 @@ export default function ApprovalQueue() {
 
   const pendingAssessments = assessments.filter((a) => a.status === "pending_approval" && a.assessment_type !== "Research");
   const pendingResearch = assessments.filter((a) => a.status === "pending_approval" && a.assessment_type === "Research");
+  const pendingOverrides = assessments.filter((a) => a.variance_override_status === "requested");
 
   const handleReturn = async (assessmentId) => {
     const { email, reason } = returnTarget[assessmentId] || {};
@@ -135,7 +137,7 @@ export default function ApprovalQueue() {
   };
 
   const [approvingResearch, setApprovingResearch] = useState(null);
-  const totalPending = pendingAssessments.length + pendingResearch.length + siaHoldsEnriched.length + pendingRerunScores.length;
+  const totalPending = pendingAssessments.length + pendingResearch.length + siaHoldsEnriched.length + pendingRerunScores.length + pendingOverrides.length;
 
   const handleApproveResearch = async (assessment) => {
     setApprovingResearch(assessment.id);
@@ -194,7 +196,7 @@ export default function ApprovalQueue() {
         </div>
 
         {/* Summary cards */}
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
           <Card className="border-none shadow-md overflow-hidden">
             <CardContent className="p-0">
               <div className="bg-gradient-to-br from-amber-500 to-orange-600 p-4 text-white flex items-center justify-between">
@@ -239,6 +241,17 @@ export default function ApprovalQueue() {
               </div>
             </CardContent>
           </Card>
+          <Card className="border-none shadow-md overflow-hidden">
+            <CardContent className="p-0">
+              <div className="bg-gradient-to-br from-amber-500 to-yellow-600 p-4 text-white flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-medium opacity-80 mb-1">Stability Overrides</p>
+                  <p className="text-3xl font-bold">{pendingOverrides.length}</p>
+                </div>
+                <AlertCircle className="w-8 h-8 opacity-60" />
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         {/* Compare Panel */}
@@ -259,6 +272,7 @@ export default function ApprovalQueue() {
           {[
             { key: "all", label: "All" },
             { key: "certification", label: "Certification Approvals" },
+            { key: "overrides", label: `Stability Overrides${pendingOverrides.length > 0 ? ` (${pendingOverrides.length})` : ""}` },
             { key: "reruns", label: `Score Reruns${pendingRerunScores.length > 0 ? ` (${pendingRerunScores.length})` : ""}` },
             { key: "aer", label: "AER Holds" },
           ].map((f) => (
@@ -475,6 +489,32 @@ export default function ApprovalQueue() {
                   </Card>
                 ))}
               </section>
+            )}
+
+            {/* === Stability Safeguard Override Requests === */}
+            {(filter === "all" || filter === "overrides") && pendingOverrides.length > 0 && (
+              <section className="space-y-3">
+                <h2 className="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-amber-500" />
+                  Stability Safeguard Override Requests
+                </h2>
+                {pendingOverrides.map((a) => (
+                  <OverrideApprovalCard
+                    key={a.id}
+                    assessment={a}
+                    userMap={userMap}
+                    currentUser={currentUser}
+                    onDecided={() => queryClient.invalidateQueries({ queryKey: ["approval-queue-assessments"] })}
+                  />
+                ))}
+              </section>
+            )}
+            {filter === "overrides" && pendingOverrides.length === 0 && (
+              <Card className="border-dashed border-slate-200 dark:border-slate-700">
+                <CardContent className="py-8 text-center text-slate-400 dark:text-slate-500 text-sm">
+                  No stability safeguard override requests pending.
+                </CardContent>
+              </Card>
             )}
 
             {/* === Score Reruns === */}

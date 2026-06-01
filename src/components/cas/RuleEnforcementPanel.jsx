@@ -90,8 +90,8 @@ export default function RuleEnforcementPanel({ aeaScore, aisScore, spiScore, ass
         </div>
       )}
 
-      {/* Stability Safeguard Override workflow (only when safeguard triggers) */}
-      {varianceFlag && assessment && user && (
+      {/* Stability Safeguard Override workflow — visible if safeguard triggers OR an override is already in motion */}
+      {assessment && user && (varianceFlag || (assessment.variance_override_status && assessment.variance_override_status !== "none")) && (
         <StabilitySafeguardOverride assessment={assessment} user={user} onRefresh={onRefresh} />
       )}
 
