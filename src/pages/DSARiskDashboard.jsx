@@ -26,8 +26,8 @@ const PLATFORM_ICONS = {
 const BUILTIN_PLATFORMS = ["TikTok", "Meta"];
 
 export default function DSARiskDashboard() {
-  const [platform, setPlatform] = useState("TikTok");
-  const [variables, setVariables] = useState(PLATFORM_DEFAULTS["TikTok"]);
+  const [platform, setPlatform] = useState("");
+  const [variables, setVariables] = useState({});
   const [loading, setLoading] = useState(false);
   const [selectedSnapshot, setSelectedSnapshot] = useState(null);
   // activeDisplay is the single source of truth for what's shown
@@ -78,10 +78,15 @@ export default function DSARiskDashboard() {
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
-  // Reset variables when platform changes
+  // Reset variables, snapshot label, and run state when platform changes
   useEffect(() => {
-    const defaults = PLATFORM_DEFAULTS[platform] || PLATFORM_DEFAULTS["Meta"];
-    setVariables({ ...defaults });
+    if (!platform) {
+      setVariables({});
+      setSnapshotLabel("");
+    } else {
+      const defaults = PLATFORM_DEFAULTS[platform] || PLATFORM_DEFAULTS["Meta"];
+      setVariables({ ...defaults });
+    }
     setLastRunResult(null);
     setSelectedSnapshot(null);
     setActiveDisplay(null);
@@ -326,13 +331,17 @@ export default function DSARiskDashboard() {
                 onClick={() => setDropdownOpen(!dropdownOpen)}
                 className="w-full flex items-center justify-between gap-2 px-4 py-2.5 bg-slate-800 border border-slate-600 rounded-lg text-sm font-medium text-slate-100 hover:bg-slate-700 transition-colors"
               >
-                <span className="flex items-center gap-2">
-                  <span className="text-base">{PLATFORM_ICONS[platform] || "🌐"}</span>
-                  <span>{selectedPlatformObj.label}</span>
-                  {selectedPlatformObj.fromAssessment && (
-                    <span className="text-xs bg-indigo-900/60 text-indigo-300 px-1.5 py-0.5 rounded">From Assessment</span>
-                  )}
-                </span>
+                {platform ? (
+                  <span className="flex items-center gap-2">
+                    <span className="text-base">{PLATFORM_ICONS[platform] || "🌐"}</span>
+                    <span>{selectedPlatformObj.label}</span>
+                    {selectedPlatformObj.fromAssessment && (
+                      <span className="text-xs bg-indigo-900/60 text-indigo-300 px-1.5 py-0.5 rounded">From Assessment</span>
+                    )}
+                  </span>
+                ) : (
+                  <span className="text-slate-400">Select a platform…</span>
+                )}
                 <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${dropdownOpen ? "rotate-180" : ""}`} />
               </button>
 
@@ -393,7 +402,7 @@ export default function DSARiskDashboard() {
           {/* Run Button */}
           <button
             onClick={runAssessment}
-            disabled={loading || (inputMode === "crawl" && !crawlUrl)}
+            disabled={loading || !platform || (inputMode === "crawl" && !crawlUrl)}
             className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
