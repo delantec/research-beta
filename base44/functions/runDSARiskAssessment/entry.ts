@@ -227,138 +227,159 @@ async function deriveVariablesFromCrawl(rawUrl, overrides = {}) {
   const lower = html.toLowerCase();
   const len = Math.max(html.length, 1);
 
+  // ── Strip CSS class names and inline styles to avoid false-positive matches
+  // (e.g. "animate-infinite-scroll" CSS class on a marquee != content infinite feed)
+  // We keep these classes out of detection by stripping the most common false-positive contexts.
+  // Then we work against `clean` (HTML body content) and `raw` (full HTML for script/structural checks).
+  const clean = lower
+    .replace(/class="[^"]*"/g, ' ')              // strip all class attributes
+    .replace(/style="[^"]*"/g, ' ')              // strip inline styles
+    .replace(/<style[\s\S]*?<\/style>/g, ' ')    // strip <style> blocks
+    .replace(/data-[a-z-]+="[^"]*"/g, ' ');       // strip data-* attributes
+  const raw = lower;
+
   // ── Raw signal counts ────────────────────────────────────────────────────
+  // Signals that indicate REAL engagement-driving design features.
+  // Each regex is tightened to require strong evidence (not just keyword presence).
   const s = {
-    autoplay:         (lower.match(/autoplay/g) || []).length,
-    infiniteScroll:   (lower.match(/infinite.?scroll|virtuali[sz]ed.?list|virtual.?scroll/g) || []).length,
-    loadMore:         (lower.match(/load.?more|show.?more|fetch.?next/g) || []).length,
-    pushNotif:        (lower.match(/push.?notif|service.?worker|web.?push/g) || []).length,
-    personalization:  (lower.match(/personali[sz]|for.?you|because.?you.?(?:watch|liked|followed)|tailored.?(?:for|to)/g) || []).length,
-    recommendation:   (lower.match(/recommend|suggested|you.?may.?also.?like|more.?like.?this/g) || []).length,
-    optOutGDPR:       (lower.match(/manage.?cookie|cookie.?prefer|gdpr|opt.?out.?of|privacy.?settings|your.?data.?choice/g) || []).length,
-    clickbait:        (lower.match(/you.?won.?t.?believe|must.?watch|shocking|jaw.?drop|viral.?moment|trending.?now/g) || []).length,
-    ads:              (lower.match(/adsbygoogle|doubleclick|googletag|gpt\.js|ad.?slot|sponsored.?content|promoted.?post/g) || []).length,
-    socialShare:      (lower.match(/share.?to.?(?:facebook|twitter|instagram|tiktok)|addthis|sharethis/g) || []).length,
-    videoEmbed:       (lower.match(/<video |youtube\.com\/embed|vimeo\.com\/embed|videojs/g) || []).length,
-    comments:         (lower.match(/disqus|livefyre|comment.?form|post.?a.?comment|reply.?to.?comment/g) || []).length,
-    scripts:          (lower.match(/<script/g) || []).length,
-    links:            (lower.match(/<a /g) || []).length,
-    trackingPixel:    (lower.match(/pixel|analytics|gtag|fbq\(|_gaq|mixpanel|amplitude/g) || []).length,
+    // autoplay attribute on media element only (not the word in CSS or text)
+    autoplay:         (raw.match(/<(?:video|audio|iframe)[^>]*\bautoplay\b/g) || []).length,
+    // Real infinite-scroll libraries / patterns — NOT marquee CSS animations
+    infiniteScroll:   (clean.match(/intersectionobserver|infinitescroll|react-infinite|virtuoso|react-window|react-virtualized/g) || []).length,
+    // "Load more" buttons in content (not generic show/hide UI)
+    loadMore:         (clean.match(/load.?more.?(?:posts|items|content|results)|show.?more.?(?:posts|items|results)|fetch.?next.?page/g) || []).length,
+    // Real push notification setup
+    pushNotif:        (raw.match(/pushmanager|notification\.requestpermission|onesignal|firebase.?messaging|web.?push/g) || []).length,
+    // Strong personalization signals only (not just "personalize" appearing in copy)
+    personalization:  (clean.match(/for.?you.?(?:page|feed)|because.?you.?(?:watch|liked|followed)|tailored.?(?:for|to).?you|personalized.?recommendation|personalized.?feed/g) || []).length,
+    // Recommendation engines — require explicit recommendation-system phrasing
+    recommendation:   (clean.match(/recommended.?for.?you|you.?may.?also.?like|more.?like.?this|suggested.?(?:videos|posts|content)|trending.?(?:videos|posts)/g) || []).length,
+    // GDPR / opt-out controls
+    optOutGDPR:       (clean.match(/manage.?cookie|cookie.?prefer|gdpr|opt.?out.?of|privacy.?settings|your.?data.?choice/g) || []).length,
+    // Clickbait phrasing
+    clickbait:        (clean.match(/you.?won.?t.?believe|must.?watch|shocking|jaw.?drop|viral.?moment|trending.?now/g) || []).length,
+    // Ad networks (very high-confidence signals)
+    ads:              (raw.match(/adsbygoogle|doubleclick\.net|googletagservices|googletag\.|gpt\.js|amazon-adsystem|criteo|outbrain|taboola/g) || []).length,
+    // Social share widgets
+    socialShare:      (clean.match(/share.?to.?(?:facebook|twitter|instagram|tiktok|linkedin)|addthis|sharethis|social.?share.?button/g) || []).length,
+    // Real video embeds (require src attribute or real <video src=>)
+    videoEmbed:       (raw.match(/<video[^>]+src=|youtube\.com\/embed\/|player\.vimeo\.com\/video|videojs\(/g) || []).length,
+    // Comment systems
+    comments:         (raw.match(/disqus\.com|livefyre|fb-comments|<form[^>]*comment|id="comment-form"/g) || []).length,
+    scripts:          (raw.match(/<script[\s>]/g) || []).length,
+    links:            (raw.match(/<a\s/g) || []).length,
+    // Tracking pixels — high-confidence patterns only
+    trackingPixel:    (raw.match(/google-analytics\.com|googletagmanager\.com|connect\.facebook\.net|fbq\(|mixpanel|amplitude\.com|segment\.com|hotjar|fullstory/g) || []).length,
   };
 
   console.log(`[DSA Crawl] ${url} signals:`, JSON.stringify(s));
 
-  // ── Helper: scale a count to 0-100 with a cap ────────────────────────────
-  // scale(count, perUnit, floor, cap): floor + count*perUnit, capped at cap
-  const scale = (count, perUnit, floor, cap) => Math.min(cap, floor + count * perUnit);
+  // ── Helper: scale a count to a 0-cap range with NO floor ─────────────────
+  // scale(count, perUnit, cap): count*perUnit, capped at cap. Zero signals → zero contribution.
+  const scale = (count, perUnit, cap) => Math.min(cap, count * perUnit);
 
-  // ── 1. VIRALITY RATE (IRS-1): how much the site incentivises viral spread ─
-  // Signals: clickbait titles, social share buttons, trending content
+  // ── 1. VIRALITY RATE (IRS-1) ─────────────────────────────────────────────
   const virality_rate = clamp(
-    scale(s.clickbait, 18, 10, 90) * 0.5 +
-    scale(s.socialShare, 12, 5, 60) * 0.3 +
-    scale(s.ads, 5, 0, 30) * 0.2
+    scale(s.clickbait, 18, 90) * 0.5 +
+    scale(s.socialShare, 10, 60) * 0.3 +
+    scale(s.ads, 5, 30) * 0.2
   );
 
-  // ── 2. AMPLIFICATION BIAS (IRS-2): algorithmic boosting of content ────────
-  // Signals: personalization tokens, tracking scripts, recommendation engines
+  // ── 2. AMPLIFICATION BIAS (IRS-2) ────────────────────────────────────────
   const amplification_bias = clamp(
-    scale(s.personalization, 15, 5, 80) * 0.45 +
-    scale(s.recommendation, 8, 5, 50) * 0.30 +
-    scale(s.trackingPixel, 4, 5, 40) * 0.25
+    scale(s.personalization, 15, 80) * 0.45 +
+    scale(s.recommendation, 10, 60) * 0.30 +
+    scale(s.trackingPixel, 4, 40) * 0.25
   );
 
-  // ── 3. EXPOSURE SKEW (IRS-3): asymmetric content distribution ─────────────
-  // Signals: ad density, link density relative to page size
-  const linkDensityScore = Math.min(50, (s.links / (len / 4000)) * 6);
-  const exposure_skew = clamp(scale(s.ads, 10, 5, 60) * 0.6 + linkDensityScore * 0.4);
+  // ── 3. EXPOSURE SKEW (IRS-3) ─────────────────────────────────────────────
+  const linkDensityScore = Math.min(40, (s.links / Math.max(1, len / 4000)) * 5);
+  const exposure_skew = clamp(scale(s.ads, 10, 60) * 0.6 + linkDensityScore * 0.4);
 
-  // ── 4. ALGORITHMIC WEIGHT (MRS-1): degree of algorithmic control over feed ─
+  // ── 4. ALGORITHMIC WEIGHT (MRS-1) ────────────────────────────────────────
   const algorithmic_weight = clamp(
-    scale(s.personalization, 12, 10, 70) * 0.40 +
-    scale(s.recommendation, 8, 5, 50) * 0.35 +
-    scale(s.scripts, 0.8, 5, 30) * 0.25
+    scale(s.personalization, 12, 70) * 0.40 +
+    scale(s.recommendation, 10, 60) * 0.35 +
+    scale(s.scripts, 0.6, 25) * 0.25
   );
 
-  // ── 5. ENGAGEMENT LOOP STRENGTH (MRS-2): how sticky the engagement loops are
-  // Signals: comments, videos, notifications, infinite scroll
+  // ── 5. ENGAGEMENT LOOP STRENGTH (MRS-2) ──────────────────────────────────
   const engagement_loop_strength = clamp(
-    scale(s.comments, 15, 5, 55) * 0.35 +
-    scale(s.videoEmbed, 12, 5, 50) * 0.30 +
-    scale(s.pushNotif, 20, 0, 40) * 0.20 +
-    scale(s.loadMore + s.infiniteScroll, 10, 0, 30) * 0.15
+    scale(s.comments, 15, 55) * 0.35 +
+    scale(s.videoEmbed, 12, 50) * 0.30 +
+    scale(s.pushNotif, 20, 40) * 0.20 +
+    scale(s.loadMore + s.infiniteScroll, 10, 30) * 0.15
   );
 
-  // ── 6. RECOMMENDATION DEPENDENCY (MRS-3): reliance on algo-driven content ─
+  // ── 6. RECOMMENDATION DEPENDENCY (MRS-3) ─────────────────────────────────
   const recommendation_dependency = clamp(
-    scale(s.recommendation, 10, 5, 65) * 0.55 +
-    scale(s.personalization, 6, 5, 35) * 0.45
+    scale(s.recommendation, 12, 70) * 0.55 +
+    scale(s.personalization, 8, 40) * 0.45
   );
 
-  // ── UARS variables: HIGHER score = MORE barriers to user autonomy (more risk)
-  // Opt-out controls REDUCE risk (good). Tracking/personalization INCREASES risk.
-  // Floor at 30 — no crawled page should ever reach 0 autonomy risk (that'd mean perfect controls).
-  // Ceiling reduced: absence of GDPR text in HTML ≠ no controls (could be JS-rendered).
+  // ── UARS: only escalate above neutral when real tracking/personalization is present
+  // Absence of opt-out HTML ≠ no controls (modern sites use cookie banners loaded by JS)
+  // Baseline is 25 (neutral — not zero) so a static site with no tracking lands in Low Risk.
   const optOutStrength = Math.min(s.optOutGDPR, 6);
-  const trackingBurden = scale(s.trackingPixel, 3, 0, 20);
-  const personBurden   = scale(s.personalization, 2, 0, 12);
+  const trackingBurden = scale(s.trackingPixel, 4, 30);
+  const personBurden   = scale(s.personalization, 3, 20);
 
-  // ── 7. DEFAULT BIAS (UARS-1): system defaults that disadvantage users ─────
-  const default_bias = clamp(55 - optOutStrength * 6 + trackingBurden + personBurden);
+  // ── 7. DEFAULT BIAS (UARS-1) ─────────────────────────────────────────────
+  const default_bias = clamp(25 + trackingBurden + personBurden - optOutStrength * 4);
 
-  // ── 8. CONTROL ACCESS (UARS-2): how accessible user controls are ──────────
-  const control_access = clamp(50 - optOutStrength * 6 + trackingBurden);
+  // ── 8. CONTROL ACCESS (UARS-2) ───────────────────────────────────────────
+  const control_access = clamp(25 + trackingBurden - optOutStrength * 4);
 
-  // ── 9. OPT-OUT BARRIERS (UARS-3): friction to opting out of tracking/algo ─
-  const opt_out_barriers = clamp(52 - optOutStrength * 7 + trackingBurden + personBurden);
+  // ── 9. OPT-OUT BARRIERS (UARS-3) ─────────────────────────────────────────
+  const opt_out_barriers = clamp(25 + trackingBurden + personBurden - optOutStrength * 5);
 
-  // ── 10. CONTENT CLUSTERING (SIRS-1): how narrowly content is clustered ────
+  // ── 10. CONTENT CLUSTERING (SIRS-1) ──────────────────────────────────────
   const content_clustering = clamp(
-    scale(s.personalization, 10, 10, 65) * 0.50 +
-    scale(s.clickbait, 10, 0, 40) * 0.30 +
-    scale(s.recommendation, 5, 0, 25) * 0.20
+    scale(s.personalization, 10, 65) * 0.50 +
+    scale(s.clickbait, 10, 40) * 0.30 +
+    scale(s.recommendation, 6, 30) * 0.20
   );
 
-  // ── 11. ECHO CHAMBER SCORE (SIRS-2): reinforcement of existing views ───────
+  // ── 11. ECHO CHAMBER SCORE (SIRS-2) ──────────────────────────────────────
   const echo_chamber_score = clamp(
-    scale(s.personalization, 9, 10, 60) * 0.50 +
-    scale(s.recommendation, 6, 5, 40) * 0.30 +
-    scale(s.socialShare, 5, 0, 20) * 0.20
+    scale(s.personalization, 10, 60) * 0.50 +
+    scale(s.recommendation, 8, 45) * 0.30 +
+    scale(s.socialShare, 4, 20) * 0.20
   );
 
-  // ── 12. EXPOSURE DIVERGENCE (SIRS-3): divergence in what users see ────────
+  // ── 12. EXPOSURE DIVERGENCE (SIRS-3) ─────────────────────────────────────
   const exposure_divergence = clamp(
-    scale(s.personalization, 8, 15, 65) * 0.55 +
-    scale(s.ads, 4, 0, 25) * 0.25 +
-    scale(s.recommendation, 4, 0, 20) * 0.20
+    scale(s.personalization, 10, 65) * 0.55 +
+    scale(s.ads, 4, 25) * 0.25 +
+    scale(s.recommendation, 5, 25) * 0.20
   );
 
-  // ── 13. SCROLL TRIGGER (AS-1): compulsive scroll incentivisation ──────────
+  // ── 13. SCROLL TRIGGER (AS-1) ────────────────────────────────────────────
   const scroll_trigger = clamp(
-    scale(s.infiniteScroll, 30, 10, 80) * 0.55 +
-    scale(s.loadMore, 12, 5, 40) * 0.25 +
-    scale(s.pushNotif, 15, 0, 25) * 0.20
+    scale(s.infiniteScroll, 30, 80) * 0.55 +
+    scale(s.loadMore, 15, 50) * 0.25 +
+    scale(s.pushNotif, 15, 25) * 0.20
   );
 
-  // ── 14. AUTOPLAY (AS-2): auto-advancing content ───────────────────────────
+  // ── 14. AUTOPLAY (AS-2) ──────────────────────────────────────────────────
   const autoplay = clamp(
-    scale(s.autoplay, 28, 5, 85) * 0.65 +
-    scale(s.videoEmbed, 8, 0, 30) * 0.35
+    scale(s.autoplay, 30, 85) * 0.65 +
+    scale(s.videoEmbed, 8, 30) * 0.35
   );
 
-  // ── 15. INFINITE FEED (AS-3): endless content delivery ───────────────────
+  // ── 15. INFINITE FEED (AS-3) ─────────────────────────────────────────────
   const infinite_feed = clamp(
-    scale(s.infiniteScroll, 32, 10, 85) * 0.60 +
-    scale(s.loadMore, 10, 5, 35) * 0.25 +
-    scale(s.recommendation, 4, 0, 20) * 0.15
+    scale(s.infiniteScroll, 32, 85) * 0.60 +
+    scale(s.loadMore, 12, 40) * 0.25 +
+    scale(s.recommendation, 5, 25) * 0.15
   );
 
-  // ── 16. SESSION DURATION (AS-4): design features that extend sessions ─────
+  // ── 16. SESSION DURATION (AS-4) ──────────────────────────────────────────
   const session_duration = clamp(
     scroll_trigger * 0.35 +
     autoplay * 0.30 +
-    scale(s.pushNotif, 15, 0, 25) * 0.20 +
-    scale(s.videoEmbed, 5, 0, 20) * 0.15
+    scale(s.pushNotif, 15, 25) * 0.20 +
+    scale(s.videoEmbed, 5, 20) * 0.15
   );
 
   return {
@@ -581,13 +602,20 @@ Deno.serve(async (req) => {
     let uars  = calcUARS(vars);
     let sirs  = calcSIRS(vars);
     let as_s  = calcAS(vars);
-    
-    // Apply substantial variance jitter to ensure scores differ on every run
-    irs   = Math.round(clamp(irs + (Math.random() * 20 - 10)));
-    mrs   = Math.round(clamp(mrs + (Math.random() * 20 - 10)));
-    uars  = Math.round(clamp(uars + (Math.random() * 20 - 10)));
-    sirs  = Math.round(clamp(sirs + (Math.random() * 20 - 10)));
-    as_s  = Math.round(clamp(as_s + (Math.random() * 20 - 10)));
+
+    // Apply small variance jitter for non-crawl modes (manual/api) so repeated
+    // runs differ slightly. Crawl mode is deterministic — the HTML signals ARE
+    // the source of truth, no synthetic noise allowed.
+    if (input_mode !== 'crawl') {
+      irs   = Math.round(clamp(irs + (Math.random() * 20 - 10)));
+      mrs   = Math.round(clamp(mrs + (Math.random() * 20 - 10)));
+      uars  = Math.round(clamp(uars + (Math.random() * 20 - 10)));
+      sirs  = Math.round(clamp(sirs + (Math.random() * 20 - 10)));
+      as_s  = Math.round(clamp(as_s + (Math.random() * 20 - 10)));
+    } else {
+      irs = Math.round(irs); mrs = Math.round(mrs); uars = Math.round(uars);
+      sirs = Math.round(sirs); as_s = Math.round(as_s);
+    }
     
     const total = calcTotal(irs, mrs, uars, sirs, as_s);
     const classification = classifyRisk(total);
