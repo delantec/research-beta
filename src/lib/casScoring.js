@@ -86,8 +86,15 @@ export function getSPIClassification(score) {
 }
 
 // ─── Composite Certification Score ──────────────────────────────────────────
+// CCS reflects overall COMPLIANCE. AEA is "higher = better" but AIS and SPI
+// are "higher = worse" (inequity / pressure). To compute a meaningful composite,
+// invert AIS and SPI to a compliance scale (100 - score) so that a clean site
+// (high AEA, low AIS, low SPI) produces a HIGH composite score.
 export function computeCCS(aeaScore, aisScore, spiScore) {
-  return +((aeaScore + aisScore + spiScore) / 3).toFixed(2);
+  const aeaCompliance = aeaScore;
+  const aisCompliance = 100 - aisScore;
+  const spiCompliance = 100 - spiScore;
+  return +((aeaCompliance + aisCompliance + spiCompliance) / 3).toFixed(2);
 }
 
 // ─── Stability Variance Check ────────────────────────────────────────────────
@@ -111,11 +118,14 @@ export const TIERS = ["FAIL", "Bronze", "Silver", "Gold", "Platinum"];
 
 export function getCertificationTier(aeaScore, aisScore, spiScore) {
   const ccs = computeCCS(aeaScore, aisScore, spiScore);
-  const metricsBelow40 = [aeaScore, aisScore, spiScore].filter(s => s < 40).length;
-  const metricsBelow60 = [aeaScore, aisScore, spiScore].filter(s => s < 60).length;
-  const metricsAbove75 = [aeaScore, aisScore, spiScore].filter(s => s >= 75).length;
-  const metricsAbove80 = [aeaScore, aisScore, spiScore].filter(s => s >= 80).length;
-  const allAbove50 = [aeaScore, aisScore, spiScore].every(s => s >= 50);
+  // Evaluate all metrics on a unified COMPLIANCE scale (higher = better).
+  // AEA is already compliance-oriented; AIS and SPI must be inverted.
+  const compliance = [aeaScore, 100 - aisScore, 100 - spiScore];
+  const metricsBelow40 = compliance.filter(s => s < 40).length;
+  const metricsBelow60 = compliance.filter(s => s < 60).length;
+  const metricsAbove75 = compliance.filter(s => s >= 75).length;
+  const metricsAbove80 = compliance.filter(s => s >= 80).length;
+  const allAbove50 = compliance.every(s => s >= 50);
 
   let tier;
 
@@ -160,10 +170,12 @@ export function getCertificationTier(aeaScore, aisScore, spiScore) {
 }
 
 // ─── Certification Stabilization Layer ──────────────────────────────────────
+// Evaluate on unified compliance scale (AEA direct, AIS/SPI inverted).
 export function getStabilizationResult(aeaScore, aisScore, spiScore) {
-  const metricsAbove70 = [aeaScore, aisScore, spiScore].filter(s => s >= 70).length;
-  const metricsBelow40 = [aeaScore, aisScore, spiScore].filter(s => s < 40).length;
-  const allBetween50and70 = [aeaScore, aisScore, spiScore].every(s => s >= 50 && s <= 70);
+  const compliance = [aeaScore, 100 - aisScore, 100 - spiScore];
+  const metricsAbove70 = compliance.filter(s => s >= 70).length;
+  const metricsBelow40 = compliance.filter(s => s < 40).length;
+  const allBetween50and70 = compliance.every(s => s >= 50 && s <= 70);
 
   if (metricsBelow40 >= 2) return "FAIL";
   if (allBetween50and70) return "CONDITIONAL PASS";
