@@ -11,59 +11,27 @@ const CAS_FRAMEWORK_DOCS = [
   "https://media.base44.com/files/public/69e7e05147c3ed137eb5a82b/c2a3498dc_CASAssessmentPlatformArchitectureOverview.pdf",
 ];
 
-const AEA_QUESTIONS = [
-  // Attention Load
-  "The system presents only information relevant to the current user task.",
-  "Visual clutter or competing elements are minimised on each screen.",
-  "The interface avoids simultaneous audio, motion, and text cues.",
-  "Content density is calibrated to the user's context and device.",
-  // Cognitive Continuity
-  "Users can resume interrupted tasks without loss of context.",
-  "Navigation paths are consistent and predictable across sessions.",
-  "System state changes are clearly communicated to the user.",
-  "Error recovery is straightforward and does not require restarting flows.",
-  // Attentional Equity
-  "The design accommodates users with varied attention capacities.",
-  "No design feature disproportionately burdens a specific user group.",
-  "Adjustable pacing or reading modes are available where relevant.",
-  "Notifications and interruptions are controllable by the user.",
-  // Transparency of Demand
-  "The system accurately signals the effort required to complete each task.",
-  "Time estimates or progress indicators are displayed where appropriate.",
-  "Users are informed before entering high-demand interaction sequences.",
-  "Consent mechanisms are simple, not buried in attention-intensive flows.",
+const AEA_SUBMETRICS = [
+  { key: "AGD", label: "Attention Group Distribution", description: "How equitably attention-demanding features are distributed across all user groups." },
+  { key: "CDV", label: "Content Diversity Visibility", description: "The degree to which diverse content types receive equitable algorithmic visibility." },
+  { key: "EDB", label: "Engagement Distribution Balance", description: "Balance of engagement mechanisms across different user demographics and content categories." },
+  { key: "ADI", label: "Amplification Disparity Index", description: "Degree to which amplification mechanisms treat content and users equitably." },
 ];
 
-const AIS_QUESTIONS = [
-  "The system's attentional demands differ significantly across user groups.",
-  "Users with lower digital literacy face disproportionate cognitive burden.",
-  "Users with disabilities encounter additional attentional friction.",
-  "Non-native speakers are exposed to higher linguistic processing loads.",
-  "Older users face interface elements that increase attentional strain.",
-  "Users on low-bandwidth connections experience degraded attentional experiences.",
-  "The highest-burden group is identifiable through current analytics or research.",
-  "Design decisions have been tested with the highest-burden group.",
-  "Feedback from the highest-burden group has informed interface changes.",
-  "The system has no mechanism to adapt to user-specific attentional needs.",
-  "Attentional inequity is acknowledged in the system's governance documentation.",
-  "There is an active plan to reduce attentional inequity within the next cycle.",
+const AIS_SUBMETRICS = [
+  { key: "OAB", label: "Outcome Allocation Bias", description: "Bias in how outcomes/visibility are allocated across user groups." },
+  { key: "RDI", label: "Representational Disparity Index", description: "Disparity in representation of user groups and content types." },
+  { key: "IEB", label: "Interaction Equity Burden", description: "Burden placed on certain groups in their interactions with the system." },
+  { key: "VSB", label: "Visibility Suppression Bias", description: "Degree to which certain content or users are suppressed." },
+  { key: "TLI", label: "Transparency & Limitation Index", description: "Lack of transparency / disclosure about algorithmic limitations." },
 ];
 
-const SPI_ITEMS = [
-  "A plain-language summary of attentional demands is published.",
-  "Users can access a simplified interface or reduced-load mode.",
-  "A user-facing accessibility statement addresses cognitive load.",
-  "The system has undergone attentional usability testing.",
-  "Findings from attentional testing are documented and acted upon.",
-  "There is a named role responsible for attentional design governance.",
-  "Attentional design standards are included in internal style guides.",
-  "Notifications are opt-in or easily managed by the user.",
-  "Dark patterns that exploit attentional vulnerabilities are absent.",
-  "User research includes participants with varied attentional profiles.",
-  "The system provides clear exit paths from high-demand flows.",
-  "There is a documented process for handling attentional harm complaints.",
-  "The system's attentional design is reviewed on a regular cycle.",
-  "Attentional equity is embedded in the product roadmap.",
+const SPI_SUBMETRICS = [
+  { key: "ERP", label: "Engagement Reinforcement Pressure", description: "Pressure exerted by engagement reinforcement mechanisms (likes, streaks, etc.)." },
+  { key: "SMP", label: "Social Motivation Pressure", description: "Social/peer-based pressure mechanisms driving user behavior." },
+  { key: "NCF", label: "Notification & Cue Frequency", description: "Frequency and intensity of notifications and attentional cues." },
+  { key: "FOMO", label: "Fear of Missing Out Mechanics", description: "Designs that exploit fear of missing out (ephemerality, streaks, scarcity)." },
+  { key: "RPI", label: "Reciprocity Pressure Index", description: "Pressure to reciprocate social actions (follow-backs, replies, etc.)." },
 ];
 
 Deno.serve(async (req) => {
@@ -116,60 +84,62 @@ DETECTED SIGNALS:
 ${signalsSummary || 'None'}
     `.trim();
 
-    let prompt = '';
-    let schema = {};
-
-    const buildScoresSchema = (count) => {
+    const buildSubmetricSchema = (submetrics) => {
       const properties = {};
       const required = [];
-      for (let i = 0; i < count; i++) {
-        properties[String(i)] = { type: 'number' };
-        required.push(String(i));
+      for (const m of submetrics) {
+        properties[m.key] = { type: 'number' };
+        required.push(m.key);
       }
       return { type: 'object', properties, required, additionalProperties: false };
     };
 
+    let prompt = '';
+    let schema = {};
+
     if (form_type === 'AEA') {
-      prompt = `You are a CAS (Cognitive Accessibility Standards) assessor using the official ASM framework.
+      prompt = `You are a CAS (Cognitive Attentional Standard) assessor using the official ASM framework.
 
 ${systemContext}
 
-Score each of the following 16 AEA (Attention Exposure Assessment) questions on a scale of 1–5 based on what the system's design, content, and crawler data reveal.
-- 1 = strongly disagree / not present
-- 5 = strongly agree / fully present
+Score each of the following AEA (Attention Equity Assessment) sub-metrics on a 0–100 scale based on what the system's design, content, crawler data, and detected signals reveal.
+- 0 = Severe inequity / worst case
+- 50 = Moderate
+- 100 = Acceptable / fully equitable
 
-Questions (indexed 0–15):
-${AEA_QUESTIONS.map((q, i) => `${i}: ${q}`).join('\n')}
+Sub-metrics:
+${AEA_SUBMETRICS.map(m => `- ${m.key} (${m.label}): ${m.description}`).join('\n')}
 
-Return JSON: { "scores": { "0": <1-5>, "1": <1-5>, ..., "15": <1-5> }, "rationale": "brief overall rationale" }`;
+Return JSON with numeric integer scores 0–100 for each key, plus a brief overall rationale.`;
       schema = {
         type: 'object',
         properties: {
-          scores: buildScoresSchema(16),
+          scores: buildSubmetricSchema(AEA_SUBMETRICS),
           rationale: { type: 'string' },
         },
         required: ['scores', 'rationale'],
         additionalProperties: false,
       };
     } else if (form_type === 'AIS') {
-      prompt = `You are a CAS (Cognitive Accessibility Standards) assessor using the official ASM framework.
+      prompt = `You are a CAS (Cognitive Attentional Standard) assessor using the official ASM framework.
 
 ${systemContext}
 
-Score each of the following 12 AIS (Attention Inequity Score) questions on a scale of 0–5 based on the system's design and evidence.
-- 0 = not at all
-- 5 = fully/strongly applies
+Score each of the following AIS (Algorithmic Inequity Score) bias signal sub-metrics on a 0–100 scale.
+- 0 = Low inequity / no bias detected
+- 50 = Moderate inequity
+- 100 = Significant inequity
+
+Sub-metrics:
+${AIS_SUBMETRICS.map(m => `- ${m.key} (${m.label}): ${m.description}`).join('\n')}
 
 Also identify the highest-burden user group for this system based on the evidence.
 
-Questions (indexed 0–11):
-${AIS_QUESTIONS.map((q, i) => `${i}: ${q}`).join('\n')}
-
-Return JSON: { "scores": { "0": <0-5>, ..., "11": <0-5> }, "highest_burden_group": "string describing the most impacted group", "rationale": "brief overall rationale" }`;
+Return JSON with numeric integer scores 0–100 for each key, the highest_burden_group, and a brief overall rationale.`;
       schema = {
         type: 'object',
         properties: {
-          scores: buildScoresSchema(12),
+          scores: buildSubmetricSchema(AIS_SUBMETRICS),
           highest_burden_group: { type: 'string' },
           rationale: { type: 'string' },
         },
@@ -177,23 +147,23 @@ Return JSON: { "scores": { "0": <0-5>, ..., "11": <0-5> }, "highest_burden_group
         additionalProperties: false,
       };
     } else if (form_type === 'SPI') {
-      prompt = `You are a CAS (Cognitive Accessibility Standards) assessor using the official ASM framework.
+      prompt = `You are a CAS (Cognitive Attentional Standard) assessor using the official ASM framework.
 
 ${systemContext}
 
-Score each of the following 14 SPI (Safeguard Presence Index) items on a scale of 0–2:
-- 0 = Absent (no evidence of this safeguard)
-- 1 = Partial (some evidence but incomplete)
-- 2 = Present (clearly documented and implemented)
+Score each of the following SPI (Social Pressure Index) sub-metrics on a 0–100 scale.
+- 0 = Low pressure / minimal exploitation
+- 50 = Moderate pressure
+- 100 = High pressure / significant exploitation
 
-Items (indexed 0–13):
-${SPI_ITEMS.map((item, i) => `${i}: ${item}`).join('\n')}
+Sub-metrics:
+${SPI_SUBMETRICS.map(m => `- ${m.key} (${m.label}): ${m.description}`).join('\n')}
 
-Return JSON: { "scores": { "0": <0-2>, ..., "13": <0-2> }, "rationale": "brief overall rationale" }`;
+Return JSON with numeric integer scores 0–100 for each key, plus a brief overall rationale.`;
       schema = {
         type: 'object',
         properties: {
-          scores: buildScoresSchema(14),
+          scores: buildSubmetricSchema(SPI_SUBMETRICS),
           rationale: { type: 'string' },
         },
         required: ['scores', 'rationale'],
@@ -210,10 +180,11 @@ Return JSON: { "scores": { "0": <0-2>, ..., "13": <0-2> }, "rationale": "brief o
       response_json_schema: schema,
     });
 
-    // Normalize scores to numbers
+    // Normalize scores to numbers and clamp to 0-100
     const normalizedScores = {};
     for (const [k, v] of Object.entries(result.scores || {})) {
-      normalizedScores[k] = Number(v);
+      const n = Number(v);
+      normalizedScores[k] = Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : 0;
     }
     result.scores = normalizedScores;
 
