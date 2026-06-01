@@ -171,15 +171,30 @@ Deno.serve(async (req) => {
     doc.text('Based on the completed CAS assessment, the above-named system has been awarded the following certification status:', margin, y);
     y += 6;
 
-    const certStatus = assessment.authority_decision === 'approved' ? 'CAS Certified' : (assessment.status === 'certified' ? 'CAS Certified' : 'Pending');
-    const tiers = ['CAS Certified', 'CAS Silver', 'CAS Gold', 'CAS Platinum'];
+    const awardedTier = assessment.certification_tier || null;
+    const isCertified = assessment.status === 'certified' || assessment.authority_decision === 'approved';
+    const tiers = ['Bronze', 'Silver', 'Gold', 'Platinum'];
     tiers.forEach((tier) => {
       checkPage();
-      const checked = tier === certStatus;
+      const checked = isCertified && awardedTier === tier;
       doc.setFont(undefined, checked ? 'bold' : 'normal');
-      doc.text(`${checked ? '[✓]' : '[ ]'} ${tier}`, margin + 4, y);
+      doc.text(`${checked ? '[✓]' : '[ ]'} CAS ${tier}`, margin + 4, y);
       y += 6;
     });
+
+    if (isCertified && awardedTier) {
+      y += 2;
+      checkPage(14);
+      doc.setFillColor(30, 41, 80);
+      doc.rect(margin, y, contentW, 12, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(12);
+      doc.setFont(undefined, 'bold');
+      doc.text(`Awarded Tier: CAS ${awardedTier} Certification`, margin + 4, y + 8);
+      doc.setTextColor(30, 30, 50);
+      doc.setFont(undefined, 'normal');
+      y += 16;
+    }
 
     hr();
 

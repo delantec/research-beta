@@ -5,7 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { CheckCircle2, XCircle, Send, Loader2, ShieldCheck, AlertTriangle, Lock, RotateCcw } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
-import { getCertificationTier, computeCCS } from "@/lib/casScoring";
+import { getCertificationTier, computeCCS, getTierStyle } from "@/lib/casScoring";
 import { getBlockedTiers } from "@/lib/casRules";
 import EthicsGate from "./EthicsGate";
 
@@ -64,6 +64,7 @@ export default function CertificationWorkflow({
           authority_decision: "approved",
           license_status: "active",
           certification_issued_at: new Date().toISOString(),
+          certification_tier: eligibleTier,
         });
         await logAction("auto_approved_certification", {
           organization: assessment.organization_name,
@@ -139,6 +140,7 @@ export default function CertificationWorkflow({
         updates.status = "certified";
         updates.license_status = "active";
         updates.certification_issued_at = new Date().toISOString();
+        updates.certification_tier = eligibleTier;
       } else {
         updates.status = "denied";
         updates.license_status = "inactive";
@@ -164,11 +166,19 @@ export default function CertificationWorkflow({
 
   // ─── Status: Already certified or denied ───────────────────────────────────
   if (assessment.status === "certified") {
+    const awardedTier = assessment.certification_tier || eligibleTier;
+    const tierStyle = awardedTier ? getTierStyle(awardedTier) : null;
     return (
-      <div className="p-5 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-xl space-y-2">
+      <div className="p-5 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-xl space-y-3">
         <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 font-bold">
           <ShieldCheck className="w-5 h-5" /> Certification Issued
         </div>
+        {awardedTier && (
+          <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg border-2 ${tierStyle.bg} ${tierStyle.text} ${tierStyle.border} font-bold text-base`}>
+            <ShieldCheck className="w-5 h-5" />
+            CAS {awardedTier} Certification
+          </div>
+        )}
         <p className="text-sm text-emerald-600 dark:text-emerald-400">
           This assessment was certified on {new Date(assessment.certification_issued_at).toLocaleDateString()}.
           License status: <span className="font-semibold capitalize">{assessment.license_status}</span>

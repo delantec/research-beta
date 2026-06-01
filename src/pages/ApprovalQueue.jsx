@@ -15,6 +15,7 @@ import AssessmentStatusBadge from "@/components/cas/AssessmentStatusBadge";
 import AssessmentComparePanel from "@/components/cas/AssessmentComparePanel";
 import OverrideApprovalCard from "@/components/cas/OverrideApprovalCard";
 import { useToast } from "@/components/ui/use-toast";
+import { getCertificationTier } from "@/lib/casScoring";
 
 export default function ApprovalQueue() {
   const [filter, setFilter] = useState("all");
@@ -153,6 +154,15 @@ export default function ApprovalQueue() {
         updates.status = "certified";
         updates.license_status = "active";
         updates.certification_issued_at = now;
+        // Compute & persist the certification tier from the assessment's scores
+        const aScores = allScores.filter((s) => s.assessment_id === assessment.id);
+        const aeaTotal = aScores.find((s) => s.form_type === "AEA")?.total ?? null;
+        const aisTotal = aScores.find((s) => s.form_type === "AIS")?.total ?? null;
+        const spiTotal = aScores.find((s) => s.form_type === "SPI")?.total ?? null;
+        if (aeaTotal !== null && aisTotal !== null && spiTotal !== null) {
+          const overrideApproved = assessment.variance_override_status === "approved";
+          updates.certification_tier = getCertificationTier(aeaTotal, aisTotal, spiTotal, overrideApproved);
+        }
       } else {
         updates.status = "denied";
         updates.license_status = "inactive";

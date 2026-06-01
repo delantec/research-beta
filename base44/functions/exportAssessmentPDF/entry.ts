@@ -334,23 +334,27 @@ Deno.serve(async (req) => {
     const aisTotal = scores.find(s => s.form_type === 'AIS')?.total ?? null;
     const spiTotal = scores.find(s => s.form_type === 'SPI')?.total ?? null;
 
-    const TIERS = ["Bronze", "Silver", "Gold", "Platinum"];
-    const TIER_THRESHOLDS = {
-      Bronze:   { aea: 0,   ais: 0,  spi: 0  },
-      Silver:   { aea: 1.5, ais: 10, spi: 7  },
-      Gold:     { aea: 2.5, ais: 18, spi: 10 },
-      Platinum: { aea: 3.5, ais: 22, spi: 13 },
-    };
-    const blockedTiers = new Set();
-    if (aeaTotal !== null && aeaTotal > 3.5) { blockedTiers.add("Gold"); blockedTiers.add("Platinum"); }
-    if (aisTotal !== null && aisTotal > 25) { blockedTiers.add("Platinum"); }
-    if (spiTotal !== null && spiTotal < 7) { blockedTiers.add("Silver"); blockedTiers.add("Gold"); blockedTiers.add("Platinum"); }
-    let eligibleTier = null;
-    if (aeaTotal !== null && aisTotal !== null && spiTotal !== null) {
-      for (const tier of TIERS) {
-        if (blockedTiers.has(tier)) continue;
-        const t = TIER_THRESHOLDS[tier];
-        if (aeaTotal >= t.aea && aisTotal >= t.ais && spiTotal >= t.spi) eligibleTier = tier;
+    // Prefer the persisted certification_tier (set when the Authority approved).
+    // Fall back to a recompute only for non-certified previews.
+    let eligibleTier = assessment.certification_tier || null;
+    if (!eligibleTier) {
+      const TIERS = ["Bronze", "Silver", "Gold", "Platinum"];
+      const TIER_THRESHOLDS = {
+        Bronze:   { aea: 0,   ais: 0,  spi: 0  },
+        Silver:   { aea: 1.5, ais: 10, spi: 7  },
+        Gold:     { aea: 2.5, ais: 18, spi: 10 },
+        Platinum: { aea: 3.5, ais: 22, spi: 13 },
+      };
+      const blockedTiers = new Set();
+      if (aeaTotal !== null && aeaTotal > 3.5) { blockedTiers.add("Gold"); blockedTiers.add("Platinum"); }
+      if (aisTotal !== null && aisTotal > 25) { blockedTiers.add("Platinum"); }
+      if (spiTotal !== null && spiTotal < 7) { blockedTiers.add("Silver"); blockedTiers.add("Gold"); blockedTiers.add("Platinum"); }
+      if (aeaTotal !== null && aisTotal !== null && spiTotal !== null) {
+        for (const tier of TIERS) {
+          if (blockedTiers.has(tier)) continue;
+          const t = TIER_THRESHOLDS[tier];
+          if (aeaTotal >= t.aea && aisTotal >= t.ais && spiTotal >= t.spi) eligibleTier = tier;
+        }
       }
     }
 

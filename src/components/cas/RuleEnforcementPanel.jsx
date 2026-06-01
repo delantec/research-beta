@@ -53,8 +53,29 @@ export default function RuleEnforcementPanel({ aeaScore, aisScore, spiScore, ass
     "FAIL": "bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-700 text-red-700 dark:text-red-300",
   }[stabilization];
 
+  const issuedTier = assessment?.status === "certified" ? (assessment.certification_tier || certTier) : null;
+  const issuedTierStyle = issuedTier ? getTierStyle(issuedTier) : null;
+
   return (
     <div className="space-y-5">
+
+      {/* Issued Certification Tier banner */}
+      {issuedTier && (
+        <div className={`flex items-center justify-between gap-2 p-4 border-2 rounded-xl ${issuedTierStyle.bg} ${issuedTierStyle.border}`}>
+          <div className="flex items-center gap-3">
+            <CheckCircle2 className={`w-6 h-6 ${issuedTierStyle.text}`} />
+            <div>
+              <p className={`text-xs font-semibold uppercase tracking-wide ${issuedTierStyle.text} opacity-80`}>Certification Issued</p>
+              <p className={`text-lg font-bold ${issuedTierStyle.text}`}>CAS {issuedTier} Certification</p>
+            </div>
+          </div>
+          {assessment.certification_issued_at && (
+            <p className={`text-xs ${issuedTierStyle.text} opacity-80`}>
+              {new Date(assessment.certification_issued_at).toLocaleDateString()}
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Score Summary — 3 sub-metrics + CCS */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

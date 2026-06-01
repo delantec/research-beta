@@ -140,6 +140,16 @@
       "type": "string",
       "description": "Timestamp when certification was issued"
     },
+    "certification_tier": {
+      "type": "string",
+      "enum": [
+        "Bronze",
+        "Silver",
+        "Gold",
+        "Platinum"
+      ],
+      "description": "Certification tier awarded at the time of certification (Bronze/Silver/Gold/Platinum)"
+    },
     "research_approved_at": {
       "type": "string",
       "description": "Timestamp when research assessment was approved by admin"
