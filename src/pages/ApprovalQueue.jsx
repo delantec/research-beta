@@ -137,7 +137,46 @@ export default function ApprovalQueue() {
   };
 
   const [approvingResearch, setApprovingResearch] = useState(null);
+  const [decidingId, setDecidingId] = useState(null);
   const totalPending = pendingAssessments.length + pendingResearch.length + siaHoldsEnriched.length + pendingRerunScores.length + pendingOverrides.length;
+
+  const handleCertificationDecision = async (assessment, decision) => {
+    setDecidingId(assessment.id + decision);
+    try {
+      const user = await base44.auth.me();
+      const now = new Date().toISOString();
+      const updates = {
+        authority_decision: decision,
+        authority_notes: assessment.authority_notes || "",
+      };
+      if (decision === "approved") {
+        updates.status = "certified";
+        updates.license_status = "active";
+        updates.certification_issued_at = now;
+      } else {
+        updates.status = "denied";
+        updates.license_status = "inactive";
+      }
+      await base44.entities.Assessment.update(assessment.id, updates);
+      await base44.functions.invoke("logAction", {
+        action: decision === "approved" ? "certified_assessment" : "denied_assessment",
+        entity_type: "Assessment",
+        entity_id: assessment.id,
+        details: JSON.stringify({ decidedBy: user.email, timestamp: now }),
+      });
+      toast({
+        title: decision === "approved" ? "Assessment Certified" : "Assessment Denied",
+        description: decision === "approved"
+          ? `${assessment.system_product_name} has been certified.`
+          : `${assessment.system_product_name} has been denied.`,
+      });
+      queryClient.invalidateQueries({ queryKey: ["approval-queue-assessments"] });
+    } catch (err) {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    } finally {
+      setDecidingId(null);
+    }
+  };
 
   const handleApproveResearch = async (assessment) => {
     setApprovingResearch(assessment.id);
@@ -366,10 +405,33 @@ export default function ApprovalQueue() {
                                 </Button>
                               )}
                               <Link to={`/assessment/${a.id}`}>
-                                <Button size="sm" className="bg-amber-600 hover:bg-amber-700 text-white gap-1">
+                                <Button size="sm" variant="outline" className="border-slate-300 text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700 gap-1">
                                   Review <ArrowRight className="w-3.5 h-3.5" />
                                 </Button>
                               </Link>
+                              {isAdmin && (
+                                <>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="border-red-400 text-red-600 hover:bg-red-50 dark:border-red-600 dark:text-red-400 dark:hover:bg-red-900/20 gap-1"
+                                    disabled={decidingId === a.id + "denied"}
+                                    onClick={() => handleCertificationDecision(a, "denied")}
+                                  >
+                                    {decidingId === a.id + "denied" ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <XCircle className="w-3.5 h-3.5" />}
+                                    Deny
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1"
+                                    disabled={decidingId === a.id + "approved"}
+                                    onClick={() => handleCertificationDecision(a, "approved")}
+                                  >
+                                    {decidingId === a.id + "approved" ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+                                    Approve
+                                  </Button>
+                                </>
+                              )}
                             </div>
                           </div>
 
