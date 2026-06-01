@@ -118,12 +118,12 @@ CAS Preliminary Assessment Report (Generated: ${prelim.generated_at}):
 - Next Steps: ${prelim.next_steps || 'N/A'}
 ` : 'Preliminary Report: Not yet generated.';
 
-    // Scores section
+    // Scores section — note explicit direction guidance so narrative LLM doesn't invert meaning
     const scoresSection = `
-CAS Scoring:
-- AEA (Attention Exposure Assessment): ${aeaScore?.total ?? 'Not scored'} (Assessor: ${aeaScore?.assessor_email || 'N/A'}, Date: ${aeaScore?.saved_at ? new Date(aeaScore.saved_at).toLocaleDateString() : 'N/A'})
-- AIS (Attention Inequity Score): ${aisScore?.total ?? 'Not scored'} (Assessor: ${aisScore?.assessor_email || 'N/A'}, Date: ${aisScore?.saved_at ? new Date(aisScore.saved_at).toLocaleDateString() : 'N/A'})
-- SPI (Safeguard & Protection Index): ${spiScore?.total ?? 'Not scored'} (Assessor: ${spiScore?.assessor_email || 'N/A'}, Date: ${spiScore?.saved_at ? new Date(spiScore.saved_at).toLocaleDateString() : 'N/A'})
+CAS Scoring (0–100 scale; CAREFULLY note the DIRECTION of each metric — do not invert these in any narrative):
+- AEA (Attention Equity Assessment): ${aeaScore?.total ?? 'Not scored'} — HIGHER = BETTER (more attention equity present in the design). ≤40 = High Inequity, 41–70 = Moderate Equity, >70 = Acceptable Equity. (Assessor: ${aeaScore?.assessor_email || 'N/A'}, Date: ${aeaScore?.saved_at ? new Date(aeaScore.saved_at).toLocaleDateString() : 'N/A'})
+- AIS (Attention Inequity Score): ${aisScore?.total ?? 'Not scored'} — HIGHER = WORSE (more inequity). ≤40 = Low Inequity (good), 41–70 = Moderate, >70 = Significant Inequity. (Assessor: ${aisScore?.assessor_email || 'N/A'}, Date: ${aisScore?.saved_at ? new Date(aisScore.saved_at).toLocaleDateString() : 'N/A'})
+- SPI (Safeguard Pressure Index): ${spiScore?.total ?? 'Not scored'} — HIGHER = WORSE (more coercive pressure / engagement extraction). ≤40 = Low Pressure (good — protective design / no coercive patterns detected), 41–70 = Moderate, >70 = High Coercive Pressure. A score of 0 means NO coercive pressure was detected — this is the BEST possible outcome for SPI, NOT a lack of safeguards. (Assessor: ${spiScore?.assessor_email || 'N/A'}, Date: ${spiScore?.saved_at ? new Date(spiScore.saved_at).toLocaleDateString() : 'N/A'})
 `;
 
     const isCertified = assessment.status === 'certified';

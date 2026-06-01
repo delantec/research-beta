@@ -72,10 +72,10 @@ SYSTEM BEING ASSESSED:
 - Included: ${assessment.included_components}
 - Excluded: ${assessment.excluded_components}
 
-CAS SCORES:
-- AEA (Attention Exposure Assessment): ${aeaTotal}/100 (higher = more attention demand = worse)
-- AIS (Attention Inequity Score): ${aisTotal}/100 (higher = more inequity = worse)
-- SPI (Safeguard Presence Index): ${spiTotal}/100 (lower = fewer safeguards = worse)
+CAS SCORES (0–100 scale; pay close attention to the DIRECTION of each metric):
+- AEA (Attention Equity Assessment): ${aeaTotal}/100 — HIGHER = BETTER (more attention equity present). ≤40 = High Inequity, 41–70 = Moderate, >70 = Acceptable.
+- AIS (Attention Inequity Score): ${aisTotal}/100 — HIGHER = WORSE (more inequity). ≤40 = Low Inequity, 41–70 = Moderate, >70 = Significant Inequity.
+- SPI (Safeguard Pressure Index): ${spiTotal}/100 — HIGHER = WORSE (more coercive pressure / engagement extraction). ≤40 = Low Pressure (good — protective design present), 41–70 = Moderate, >70 = High Coercive Pressure.
 
 CRAWLER DATA SUMMARY:
 ${crawlerSummary}
