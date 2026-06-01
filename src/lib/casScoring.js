@@ -151,11 +151,19 @@ export function getCertificationTier(aeaScore, aisScore, spiScore, varianceOverr
   else if (metricsAbove80 === 3 && ccs >= 85) {
     tier = "Platinum";
   }
-  // Fallback Silver/Bronze based on CCS range
-  else if (ccs >= 65 && ccs < 75) {
+  // Fallback by CCS band when stricter tier-specific conditions aren't met.
+  // Ensures a high CCS never falls through to FAIL just because a single
+  // tier-specific gate (e.g. "≥2 metrics above 75") wasn't satisfied.
+  else if (ccs >= 85) {
+    tier = "Gold";
+  }
+  else if (ccs >= 75) {
+    tier = "Gold";
+  }
+  else if (ccs >= 65) {
     tier = "Silver";
   }
-  else if (ccs >= 50 && ccs < 65) {
+  else if (ccs >= 50) {
     tier = "Bronze";
   }
   else {

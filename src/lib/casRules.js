@@ -50,14 +50,17 @@ export function getViolations(aeaScore, aisScore, spiScore) {
     });
   }
 
-  const all = [aeaScore, aisScore, spiScore].filter(s => s !== null);
-  if (all.length === 3) {
-    const max = Math.max(...all);
-    const min = Math.min(...all);
-    if ((max - min) > 25) {
+  // Stability Safeguard: compare on unified COMPLIANCE scale
+  // (AEA direct; AIS/SPI inverted, since higher = worse for those).
+  // Threshold: 50 pts (matches hasHighVariance in casScoring).
+  if (aeaScore !== null && aisScore !== null && spiScore !== null) {
+    const compliance = [aeaScore, 100 - aisScore, 100 - spiScore];
+    const max = Math.max(...compliance);
+    const min = Math.min(...compliance);
+    if ((max - min) > 50) {
       violations.push({
         rule: "Stability Safeguard Triggered",
-        reason: `Variance between AEA, AIS, and SPI exceeds 25 points (${(max - min).toFixed(1)} pts). Certification downgraded by 1 tier.`,
+        reason: `Compliance-scale variance between AEA, AIS, and SPI exceeds 50 points (${(max - min).toFixed(1)} pts). Certification downgraded by 1 tier unless override approved.`,
       });
     }
   }
