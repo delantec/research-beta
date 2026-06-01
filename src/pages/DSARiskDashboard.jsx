@@ -142,8 +142,9 @@ export default function DSARiskDashboard() {
     setActiveDisplay(null);
     setRunError(null);
     try {
+      const effectivePlatform = inputMode === "crawl" ? (platform || "Website") : platform;
       const payload = {
-        platform,
+        platform: effectivePlatform,
         raw_data: {},
         variable_overrides: variables,
         snapshot_label: inputMode === "crawl" ? (snapshotLabel || "") : (snapshotLabel || `${platform} — ${moment().format("MMM D, HH:mm")}`),
@@ -402,7 +403,7 @@ export default function DSARiskDashboard() {
           {/* Run Button */}
           <button
             onClick={runAssessment}
-            disabled={loading || !platform || (inputMode === "crawl" && !crawlUrl)}
+            disabled={loading || (inputMode === "crawl" ? !crawlUrl : !platform)}
             className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
