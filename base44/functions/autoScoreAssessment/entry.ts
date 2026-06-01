@@ -138,6 +138,7 @@ Return JSON: { "scores": { "0": <1-5>, "1": <1-5>, ..., "15": <1-5> }, "rational
           scores: { type: 'object' },
           rationale: { type: 'string' },
         },
+        required: ['scores', 'rationale'],
       };
     } else if (form_type === 'AIS') {
       prompt = `You are a CAS (Cognitive Accessibility Standards) assessor using the official ASM framework.
@@ -161,6 +162,7 @@ Return JSON: { "scores": { "0": <0-5>, ..., "11": <0-5> }, "highest_burden_group
           highest_burden_group: { type: 'string' },
           rationale: { type: 'string' },
         },
+        required: ['scores', 'highest_burden_group', 'rationale'],
       };
     } else if (form_type === 'SPI') {
       prompt = `You are a CAS (Cognitive Accessibility Standards) assessor using the official ASM framework.
@@ -182,6 +184,7 @@ Return JSON: { "scores": { "0": <0-2>, ..., "13": <0-2> }, "rationale": "brief o
           scores: { type: 'object' },
           rationale: { type: 'string' },
         },
+        required: ['scores', 'rationale'],
       };
     } else {
       return Response.json({ error: 'Invalid form_type. Must be AEA, AIS, or SPI.' }, { status: 400 });
