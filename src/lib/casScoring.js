@@ -110,7 +110,9 @@ export function hasHighVariance(aeaScore, aisScore, spiScore) {
   const scores = [aeaCompliance, aisCompliance, spiCompliance];
   const max = Math.max(...scores);
   const min = Math.min(...scores);
-  return (max - min) > 25;
+  // Threshold raised from 25 → 50: only flag genuine inconsistency between
+  // compliance dimensions, not normal spread on clean sites.
+  return (max - min) > 50;
 }
 
 // ─── Certification Tiers ────────────────────────────────────────────────────

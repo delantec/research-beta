@@ -78,7 +78,7 @@ export default function RuleEnforcementPanel({ aeaScore, aisScore, spiScore }) {
       {varianceFlag && (
         <div className="flex items-center gap-2 p-3 bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-700 rounded-xl text-sm text-orange-700 dark:text-orange-300">
           <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-          <span><strong>Stability Safeguard Active:</strong> Variance between AEA, AIS, and SPI exceeds 25 points — certification tier downgraded by 1.</span>
+          <span><strong>Stability Safeguard Active:</strong> Variance between AEA, AIS, and SPI exceeds 50 points — certification tier downgraded by 1.</span>
         </div>
       )}
 
