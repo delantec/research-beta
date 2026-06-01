@@ -5,7 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { CheckCircle2, XCircle, Send, Loader2, ShieldCheck, AlertTriangle, Lock, RotateCcw } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
-import { getEligibleTier, getBlockedTiers } from "@/lib/casRules";
+import { getCertificationTier, getBlockedTiers, computeCCS } from "@/lib/casScoring";
 import EthicsGate from "./EthicsGate";
 
 export default function CertificationWorkflow({
@@ -37,10 +37,11 @@ export default function CertificationWorkflow({
   const spiTotal = spiScore?.total ?? null;
   const allScored = aeaTotal !== null && aisTotal !== null && spiTotal !== null;
   const blocked = getBlockedTiers(aeaTotal, aisTotal, spiTotal);
-  const eligibleTier = getEligibleTier(aeaTotal, aisTotal, spiTotal);
+  const eligibleTier = getCertificationTier(aeaTotal, aisTotal, spiTotal);
+  const ccs = allScored ? computeCCS(aeaTotal, aisTotal, spiTotal) : null;
 
   const allEthicsChecked = Object.values(ethicsChecked).every(Boolean);
-  const canSubmit = (isAssessor || isAuthority) && isOwnAssessment && allScored && allEthicsChecked && eligibleTier && (assessment.status === "scoring" || assessment.status === "returned");
+  const canSubmit = (isAssessor || isAuthority) && isOwnAssessment && allScored && allEthicsChecked && eligibleTier && eligibleTier !== "FAIL" && (assessment.status === "scoring" || assessment.status === "returned");
 
   const logAction = async (action, details) => {
     await base44.functions.invoke("logAction", {
@@ -314,10 +315,10 @@ export default function CertificationWorkflow({
         </div>
       )}
 
-      {allScored && !eligibleTier && (
+      {allScored && (!eligibleTier || eligibleTier === "FAIL") && (
         <div className="flex items-center gap-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl text-sm text-red-700 dark:text-red-400">
           <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-          Rule violations prevent certification. Review the Rule Enforcement panel above and correct the scores.
+          Current scores result in FAIL (CCS: {ccs?.toFixed(1) ?? "—"}). Review the Rule Enforcement panel and correct the scores.
         </div>
       )}
 

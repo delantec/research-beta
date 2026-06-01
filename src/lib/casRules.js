@@ -1,130 +1,86 @@
 /**
- * CAS Rule Enforcement Engine
+ * CAS Rule Enforcement Engine v2.0
  *
- * Thresholds:
- *   AEA High Exposure cap  : total > 3.5  → blocks Gold & Platinum
- *                            total > 10   → blocks ALL tiers (Bronze included)
- *   AIS Structural Inequity cap: total > 25  → blocks Platinum
- *                                total > 35  → blocks Gold & Platinum
- *   SPI Safeguard minimum  : total < 7   → blocks Silver, Gold & Platinum
- *                            total < 3   → blocks ALL tiers (Bronze included)
- *   Combined rule: AEA > 3.5 AND SPI < 7 → blocks ALL tiers (no safe floor)
+ * New model:
+ *   AEA = (0.35×AGD) + (0.25×CDV) + (0.20×EDB) + (0.20×ADI)   → 0–100
+ *   AIS = (0.30×OAB) + (0.25×RDI) + (0.20×IEB) + (0.15×VSB) + (0.10×TLI) → 0–100
+ *   SPI = (0.30×ERP) + (0.25×SMP) + (0.20×NCF) + (0.15×FOMO) + (0.10×RPI) → 0–100
+ *   CCS = (AEA + AIS + SPI) / 3
  *
- * Tiers: Bronze < Silver < Gold < Platinum
+ * Tiers: Platinum (85–100) / Gold (75–84) / Silver (65–74) / Bronze (50–64) / FAIL (<50)
+ * Stability Safeguard: variance > 25 pts → downgrade 1 tier
+ * Global Normalization: score − (0.125 × 100) applied to all outputs
  */
 
-export const TIERS = ["Bronze", "Silver", "Gold", "Platinum"];
+export {
+  TIERS,
+  computeAEA, getAEAClassification,
+  computeAIS, getAISClassification,
+  computeSPI, getSPIClassification,
+  computeCCS,
+  getCertificationTier,
+  getStabilizationResult,
+  hasHighVariance,
+  getTierStyle,
+  getEligibleTier,
+  SYSTEM_BIAS_OFFSET,
+  applyNormalization,
+} from "./casScoring.js";
 
-export const TIER_THRESHOLDS = {
-  Bronze:   { aea: 0,   ais: 0,  spi: 0  },
-  Silver:   { aea: 1.5, ais: 10, spi: 7  },
-  Gold:     { aea: 2.5, ais: 18, spi: 10 },
-  Platinum: { aea: 3.5, ais: 22, spi: 13 },
-};
-
-// Returns list of { rule, reason } violations given the three totals
-export function getViolations(aeaTotal, aisTotal, spiTotal) {
+// ─── Violations for display (updated for new 0–100 scale) ───────────────────
+export function getViolations(aeaScore, aisScore, spiScore) {
   const violations = [];
-  const allTiersBlocked = _allTiersBlocked(aeaTotal, aisTotal, spiTotal);
 
-  if (aeaTotal !== null && aeaTotal > 3.5) {
-    const allBlocked = aeaTotal > 10 || allTiersBlocked;
+  if (aeaScore !== null && aeaScore <= 40) {
     violations.push({
-      rule: "High Exposure Cap (AEA)",
-      reason: allBlocked
-        ? `AEA total of ${aeaTotal.toFixed(2)} is critically high. All certification tiers are blocked.`
-        : `AEA total of ${aeaTotal.toFixed(2)} exceeds the High Exposure cap of 3.5. Gold and Platinum tiers are blocked.`,
+      rule: "High AEA Inequity",
+      reason: `AEA score of ${aeaScore.toFixed(1)} indicates High Inequity (≤40). Silver and above are blocked.`,
+    });
+  }
+  if (aisScore !== null && aisScore >= 71) {
+    violations.push({
+      rule: "Significant Algorithmic Inequity (AIS)",
+      reason: `AIS score of ${aisScore.toFixed(1)} indicates Significant Inequity (>70). Platinum is blocked.`,
+    });
+  }
+  if (spiScore !== null && spiScore >= 71) {
+    violations.push({
+      rule: "High Coercive Social Pressure (SPI)",
+      reason: `SPI score of ${spiScore.toFixed(1)} indicates High Coercive Pressure (>70). Gold and Platinum are blocked.`,
     });
   }
 
-  if (aisTotal !== null && aisTotal > 25) {
-    const goldBlocked = aisTotal > 35;
-    violations.push({
-      rule: "Structural Inequity Cap (AIS)",
-      reason: goldBlocked
-        ? `AIS total of ${aisTotal} critically exceeds the Structural Inequity cap. Gold and Platinum tiers are blocked.`
-        : `AIS total of ${aisTotal} exceeds the Structural Inequity cap of 25. Platinum tier is blocked.`,
-    });
-  }
-
-  if (spiTotal !== null && spiTotal < 7) {
-    const allBlocked = spiTotal < 3 || allTiersBlocked;
-    violations.push({
-      rule: "Safeguard Minimum (SPI)",
-      reason: allBlocked
-        ? `SPI total of ${spiTotal} is critically below the Safeguard minimum. All certification tiers are blocked.`
-        : `SPI total of ${spiTotal} is below the required Safeguard minimum of 7. Silver, Gold, and Platinum tiers are blocked.`,
-    });
-  }
-
-  if (allTiersBlocked && violations.length > 0) {
-    violations.push({
-      rule: "Combined Structural Failure",
-      reason: "The combination of high attention exposure and insufficient safeguards disqualifies this platform from any CAS certification tier, including Bronze.",
-    });
+  const all = [aeaScore, aisScore, spiScore].filter(s => s !== null);
+  if (all.length === 3) {
+    const max = Math.max(...all);
+    const min = Math.min(...all);
+    if ((max - min) > 25) {
+      violations.push({
+        rule: "Stability Safeguard Triggered",
+        reason: `Variance between AEA, AIS, and SPI exceeds 25 points (${(max - min).toFixed(1)} pts). Certification downgraded by 1 tier.`,
+      });
+    }
   }
 
   return violations;
 }
 
-// Internal helper: checks if the combination of scores blocks all tiers
-function _allTiersBlocked(aeaTotal, aisTotal, spiTotal) {
-  if (aeaTotal !== null && aeaTotal > 10) return true;
-  if (spiTotal !== null && spiTotal < 3) return true;
-  // Combined rule: dangerously high exposure AND failed safeguards = no safe floor
-  if (aeaTotal !== null && aeaTotal > 3.5 && spiTotal !== null && spiTotal < 7) return true;
-  return false;
-}
-
-// Returns the set of tiers that are blocked given the three totals
-export function getBlockedTiers(aeaTotal, aisTotal, spiTotal) {
+// ─── Blocked tiers shim ──────────────────────────────────────────────────────
+export function getBlockedTiers(aeaScore, aisScore, spiScore) {
   const blocked = new Set();
-
-  if (_allTiersBlocked(aeaTotal, aisTotal, spiTotal)) {
-    TIERS.forEach(t => blocked.add(t));
-    return blocked;
-  }
-
-  if (aeaTotal !== null && aeaTotal > 3.5) {
-    blocked.add("Gold");
-    blocked.add("Platinum");
-  }
-
-  if (aisTotal !== null && aisTotal > 35) {
-    blocked.add("Gold");
-    blocked.add("Platinum");
-  } else if (aisTotal !== null && aisTotal > 25) {
-    blocked.add("Platinum");
-  }
-
-  if (spiTotal !== null && spiTotal < 7) {
+  if (aeaScore !== null && aeaScore <= 40) {
     blocked.add("Silver");
     blocked.add("Gold");
     blocked.add("Platinum");
   }
-
-  return blocked;
-}
-
-// Determine the highest achievable tier given current scores
-export function getEligibleTier(aeaTotal, aisTotal, spiTotal) {
-  const blocked = getBlockedTiers(aeaTotal, aisTotal, spiTotal);
-  const allScored = aeaTotal !== null && aisTotal !== null && spiTotal !== null;
-  if (!allScored) return null;
-
-  // Tier eligibility:
-  // - AEA and AIS are already handled by getBlockedTiers (cap-based, lower is better)
-  // - SPI is the only positive minimum threshold (higher is better)
-  // So here we only check the SPI minimum; AEA/AIS caps are enforced via blocked set.
-  let best = null;
-  for (const tier of TIERS) {
-    if (blocked.has(tier)) continue;
-    const t = TIER_THRESHOLDS[tier];
-    if (spiTotal >= t.spi) {
-      best = tier;
-    }
+  if (aisScore !== null && aisScore >= 71) {
+    blocked.add("Platinum");
   }
-  return best;
+  if (spiScore !== null && spiScore >= 71) {
+    blocked.add("Gold");
+    blocked.add("Platinum");
+  }
+  return blocked;
 }
 
 export const ETHICS_CHECKS = [

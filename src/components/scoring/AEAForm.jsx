@@ -7,60 +7,45 @@ import { Slider } from "@/components/ui/slider";
 import { Save, Loader2, Info, Sparkles, RotateCcw, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import ScoreRerunModal from "./ScoreRerunModal";
+import { computeAEA, getAEAClassification } from "@/lib/casScoring";
 
-const DIMENSIONS = [
+const AEA_METRICS = [
   {
-    name: "Attention Load",
-    questions: [
-      "The system presents only information relevant to the current user task.",
-      "Visual clutter or competing elements are minimised on each screen.",
-      "The interface avoids simultaneous audio, motion, and text cues.",
-      "Content density is calibrated to the user's context and device.",
-    ],
+    key: "AGD",
+    label: "Attention Group Distribution (AGD)",
+    description: "How equitably attention-demanding features are distributed across all user groups.",
+    weight: "35%",
   },
   {
-    name: "Cognitive Continuity",
-    questions: [
-      "Users can resume interrupted tasks without loss of context.",
-      "Navigation paths are consistent and predictable across sessions.",
-      "System state changes are clearly communicated to the user.",
-      "Error recovery is straightforward and does not require restarting flows.",
-    ],
+    key: "CDV",
+    label: "Content Diversity Visibility (CDV)",
+    description: "The degree to which diverse content types receive equitable algorithmic visibility.",
+    weight: "25%",
   },
   {
-    name: "Attentional Equity",
-    questions: [
-      "The design accommodates users with varied attention capacities.",
-      "No design feature disproportionately burdens a specific user group.",
-      "Adjustable pacing or reading modes are available where relevant.",
-      "Notifications and interruptions are controllable by the user.",
-    ],
+    key: "EDB",
+    label: "Engagement Distribution Balance (EDB)",
+    description: "Balance of engagement mechanisms across different user demographics and content categories.",
+    weight: "20%",
   },
   {
-    name: "Transparency of Demand",
-    questions: [
-      "The system accurately signals the effort required to complete each task.",
-      "Time estimates or progress indicators are displayed where appropriate.",
-      "Users are informed before entering high-demand interaction sequences.",
-      "Consent mechanisms are simple, not buried in attention-intensive flows.",
-    ],
+    key: "ADI",
+    label: "Amplification Disparity Index (ADI)",
+    description: "Degree to which amplification mechanisms treat content and users equitably.",
+    weight: "20%",
   },
 ];
 
-// Flatten all questions with dimension index for grouping
-const ALL_QUESTIONS = DIMENSIONS.flatMap((dim, di) =>
-  dim.questions.map((q, qi) => ({ dim: di, dimName: dim.name, qi, text: q, idx: di * 4 + qi }))
-);
+const DEFAULT_VALUES = { AGD: 50, CDV: 50, EDB: 50, ADI: 50 };
 
 export default function AEAForm({ assessmentId, assessorEmail, existingScore, onSaved }) {
-  const [scores, setScores] = useState(() =>
-    Object.fromEntries(ALL_QUESTIONS.map((q) => [q.idx, null]))
-  );
+  const [metrics, setMetrics] = useState(DEFAULT_VALUES);
   const initialized = useRef(false);
   const [saving, setSaving] = useState(false);
   const [autoScoring, setAutoScoring] = useState(false);
   const [autoRationale, setAutoRationale] = useState(null);
   const [showRerunModal, setShowRerunModal] = useState(false);
+  const { toast } = useToast();
 
   const isPendingRerun = existingScore?.rerun_status === 'pending_approval';
   const isRejectedRerun = existingScore?.rerun_status === 'rejected_rerun';
@@ -69,12 +54,22 @@ export default function AEAForm({ assessmentId, assessorEmail, existingScore, on
   useEffect(() => {
     if (existingScore?.scores && !initialized.current) {
       initialized.current = true;
-      setScores(JSON.parse(existingScore.scores));
+      try {
+        const parsed = JSON.parse(existingScore.scores);
+        // Support both old format (numeric keys) and new format (metric keys)
+        if (parsed.AGD !== undefined) {
+          setMetrics(parsed);
+        }
+      } catch (_) {}
     }
   }, [existingScore]);
-  const { toast } = useToast();
 
-  const setScore = (idx, val) => setScores((s) => ({ ...s, [idx]: val }));
+  const setMetric = (key, val) => setMetrics(m => ({ ...m, [key]: val }));
+
+  const aeaScore = computeAEA(metrics);
+  const classification = getAEAClassification(aeaScore);
+  const agdImbalance = (100 - metrics.AGD) / 100;
+  const hasTolerance = agdImbalance < 0.25;
 
   const handleAutoScore = async () => {
     setAutoScoring(true);
@@ -82,27 +77,18 @@ export default function AEAForm({ assessmentId, assessorEmail, existingScore, on
     try {
       const res = await base44.functions.invoke("autoScoreAssessment", { assessment_id: assessmentId, form_type: "AEA" });
       const { scores: newScores, rationale } = res.data?.result || {};
-      if (newScores) setScores(newScores);
+      if (newScores) {
+        // If legacy format returned, keep defaults; otherwise apply
+        if (newScores.AGD !== undefined) setMetrics(newScores);
+      }
       if (rationale) setAutoRationale(rationale);
-      toast({ title: "AEA Auto-Scored", description: "Review scores and save when ready." });
+      toast({ title: "AEA Auto-Scored", description: "Review sub-metric scores and save when ready." });
     } catch (err) {
       toast({ title: "Auto-score failed", description: err.message, variant: "destructive" });
     } finally {
       setAutoScoring(false);
     }
   };
-
-  const dimAverages = DIMENSIONS.map((_, di) => {
-    const qs = ALL_QUESTIONS.filter((q) => q.dim === di);
-    const vals = qs.map((q) => scores[q.idx]).filter((v) => v !== null && v !== undefined);
-    if (vals.length === 0) return null;
-    return +(vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2);
-  });
-
-  const allAnswered = ALL_QUESTIONS.every((q) => scores[q.idx] !== null && scores[q.idx] !== undefined);
-  const total = allAnswered
-    ? +ALL_QUESTIONS.reduce((sum, q) => sum + scores[q.idx], 0).toFixed(2)
-    : null;
 
   const handleSave = async () => {
     setSaving(true);
@@ -111,9 +97,9 @@ export default function AEAForm({ assessmentId, assessorEmail, existingScore, on
         assessment_id: assessmentId,
         form_type: "AEA",
         assessor_email: assessorEmail,
-        scores: JSON.stringify(scores),
-        total: total ?? 0,
-        dimension_averages: JSON.stringify(dimAverages),
+        scores: JSON.stringify(metrics),
+        total: aeaScore,
+        dimension_averages: JSON.stringify({ AGD: metrics.AGD, CDV: metrics.CDV, EDB: metrics.EDB, ADI: metrics.ADI }),
         saved_at: new Date().toISOString(),
         rerun_status: 'none',
       };
@@ -127,7 +113,6 @@ export default function AEAForm({ assessmentId, assessorEmail, existingScore, on
         }
       }
       await base44.functions.invoke("logAction", { action: "saved_aea_scores", entity_type: "Score", entity_id: assessmentId });
-      // Auto-submit to approval queue if all 3 forms are complete
       await base44.functions.invoke("handleScoreRerun", { action: "check_and_submit_to_approval", assessmentId });
       toast({ title: "AEA scores saved" });
       onSaved?.();
@@ -138,6 +123,12 @@ export default function AEAForm({ assessmentId, assessorEmail, existingScore, on
     }
   };
 
+  const classColor = {
+    red: "text-red-600 dark:text-red-400",
+    amber: "text-amber-600 dark:text-amber-400",
+    emerald: "text-emerald-600 dark:text-emerald-400",
+  }[classification.color];
+
   return (
     <div className="space-y-6">
       {/* AI Auto-Score Banner */}
@@ -145,63 +136,69 @@ export default function AEAForm({ assessmentId, assessorEmail, existingScore, on
         <div className="flex items-start gap-2 flex-1">
           <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400 mt-0.5 flex-shrink-0" />
           <div className="text-sm text-indigo-700 dark:text-indigo-300">
-            {autoRationale ? <span><strong>AI Rationale:</strong> {autoRationale}</span> : <span><strong>Auto-Score:</strong> AI analyzes the crawled system using the official ASM framework to complete all 16 questions.</span>}
+            {autoRationale
+              ? <span><strong>AI Rationale:</strong> {autoRationale}</span>
+              : <span><strong>Auto-Score:</strong> AI evaluates AGD, CDV, EDB, and ADI sub-metrics using the AEA weighted formula.</span>}
           </div>
         </div>
         <Button size="sm" onClick={handleAutoScore} disabled={autoScoring} className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs h-8 flex-shrink-0">
           {autoScoring ? <><Loader2 className="w-3 h-3 animate-spin mr-1" />Scoring...</> : <><Sparkles className="w-3 h-3 mr-1" />Auto-Score</>}
         </Button>
       </div>
-      {/* Notice */}
+
+      {/* Formula Info */}
       <div className="flex items-start gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg text-sm text-blue-700 dark:text-blue-300">
         <Info className="w-4 h-4 mt-0.5 flex-shrink-0" />
-        Score each question 1–5. Totals are calculated automatically. The platform does not interpret scores.
+        <div>
+          <strong>AEA Formula:</strong> (0.35×AGD) + (0.25×CDV) + (0.20×EDB) + (0.20×ADI) — each metric scored 0–100.
+          A global normalization offset of 12.5 pts is applied. Tolerance: IF AGD imbalance &lt; 25%, no penalty applied.
+        </div>
       </div>
 
-      {DIMENSIONS.map((dim, di) => (
-        <Card key={dim.name} className="border border-slate-200 dark:border-slate-700 shadow-sm">
-          <CardHeader className="pb-3 border-b border-slate-100 dark:border-slate-700">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-base text-slate-800 dark:text-slate-100">{dim.name}</CardTitle>
-              <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-900/40 px-2 py-1 rounded-full">
-                Avg: {dimAverages[di] !== null ? dimAverages[di] : "—"}
-              </span>
-            </div>
-          </CardHeader>
-          <CardContent className="pt-4 space-y-6">
-            {dim.questions.map((q, qi) => {
-              const idx = di * 4 + qi;
-              const val = scores[idx];
-              return (
-                <div key={idx} className="space-y-2">
-                  <div className="flex items-start justify-between gap-4">
-                    <Label className="text-sm text-slate-700 dark:text-slate-200 leading-snug flex-1">
-                      <span className="font-semibold text-slate-400 dark:text-slate-500 mr-2">{idx + 1}.</span>
-                      {q}
-                    </Label>
-                    <span className="text-lg font-bold text-indigo-600 dark:text-indigo-400 w-8 text-center flex-shrink-0">
-                      {val ?? "—"}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="text-xs text-slate-400 dark:text-slate-500 w-4">1</span>
-                    <Slider
-                      min={1} max={5} step={1}
-                      value={val !== null && val !== undefined ? [val] : [1]}
-                      onValueChange={([v]) => setScore(idx, v)}
-                      className="flex-1"
-                    />
-                    <span className="text-xs text-slate-400 dark:text-slate-500 w-4">5</span>
-                  </div>
-                  {(val === null || val === undefined) && (
-                    <p className="text-xs text-amber-500">Not yet scored</p>
-                  )}
+      {hasTolerance && (
+        <div className="flex items-center gap-2 p-2.5 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-700 rounded-lg text-xs text-emerald-700 dark:text-emerald-300">
+          <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
+          AGD imbalance is below 25% — tolerance fix active, no penalty applied.
+        </div>
+      )}
+
+      {/* Sub-metric sliders */}
+      <Card className="border border-slate-200 dark:border-slate-700 shadow-sm">
+        <CardHeader className="pb-3 border-b border-slate-100 dark:border-slate-700">
+          <CardTitle className="text-base text-slate-800 dark:text-slate-100">AEA Sub-Metrics</CardTitle>
+        </CardHeader>
+        <CardContent className="pt-4 space-y-8">
+          {AEA_METRICS.map(({ key, label, description, weight }) => (
+            <div key={key} className="space-y-2">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex-1">
+                  <Label className="text-sm font-semibold text-slate-700 dark:text-slate-200">{label}</Label>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{description}</p>
                 </div>
-              );
-            })}
-          </CardContent>
-        </Card>
-      ))}
+                <div className="text-right flex-shrink-0">
+                  <span className="text-xl font-bold text-indigo-600 dark:text-indigo-400">{metrics[key]}</span>
+                  <p className="text-xs text-slate-400 dark:text-slate-500">Weight: {weight}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="text-xs text-slate-400 w-4">0</span>
+                <Slider
+                  min={0} max={100} step={1}
+                  value={[metrics[key]]}
+                  onValueChange={([v]) => setMetric(key, v)}
+                  className="flex-1"
+                />
+                <span className="text-xs text-slate-400 w-8">100</span>
+              </div>
+              <div className="flex justify-between text-xs text-slate-400 dark:text-slate-500">
+                <span>High Inequity</span>
+                <span>Moderate</span>
+                <span>Acceptable</span>
+              </div>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
 
       {/* Rerun status banners */}
       {isPendingRerun && (
@@ -218,7 +215,7 @@ export default function AEAForm({ assessmentId, assessorEmail, existingScore, on
           <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
           <div>
             <p className="font-semibold">Rerun Rejected</p>
-            <p className="text-xs mt-0.5">Scores reverted to previous values. {existingScore.admin_rerun_notes && <span>Admin notes: <em>"{existingScore.admin_rerun_notes}"</em></span>}</p>
+            <p className="text-xs mt-0.5">Scores reverted. {existingScore.admin_rerun_notes && <span>Admin notes: <em>"{existingScore.admin_rerun_notes}"</em></span>}</p>
           </div>
         </div>
       )}
@@ -229,24 +226,27 @@ export default function AEAForm({ assessmentId, assessorEmail, existingScore, on
         </div>
       )}
 
-      {/* Totals Summary */}
+      {/* Score Summary */}
       <Card className="border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-900/20">
         <CardContent className="pt-5 pb-5">
           <div className="flex items-center justify-between flex-wrap gap-4">
             <div>
-              <p className="text-sm font-semibold text-indigo-700 dark:text-indigo-300 mb-1">AEA Total Score</p>
-              <p className="text-3xl font-bold text-indigo-900 dark:text-indigo-100">{total ?? "—"} <span className="text-base font-medium text-indigo-400 dark:text-indigo-500">/ 80</span></p>
-              <p className="text-xs text-indigo-500 dark:text-indigo-400 mt-1">{allAnswered ? "All questions answered" : `${ALL_QUESTIONS.filter(q => scores[q.idx] !== null && scores[q.idx] !== undefined).length} / ${ALL_QUESTIONS.length} answered`}</p>
+              <p className="text-sm font-semibold text-indigo-700 dark:text-indigo-300 mb-1">AEA Composite Score</p>
+              <p className="text-3xl font-bold text-indigo-900 dark:text-indigo-100">
+                {aeaScore.toFixed(1)} <span className="text-base font-medium text-indigo-400 dark:text-indigo-500">/ 100</span>
+              </p>
+              <p className={`text-sm font-semibold mt-1 ${classColor}`}>{classification.label}</p>
+              <p className="text-xs text-indigo-400 dark:text-indigo-500 mt-0.5">0–40 = High Inequity · 41–70 = Moderate · 71–100 = Acceptable</p>
             </div>
             <div className="flex gap-2 flex-wrap">
               {existingScore?.id && !isPendingRerun && (
-                <Button onClick={() => setShowRerunModal(true)} disabled={!allAnswered} variant="outline"
+                <Button onClick={() => setShowRerunModal(true)} variant="outline"
                   className="border-amber-400 text-amber-700 hover:bg-amber-50 dark:border-amber-600 dark:text-amber-400 dark:hover:bg-amber-900/20 gap-2">
                   <RotateCcw className="w-4 h-4" /> Request Rerun
                 </Button>
               )}
               {!isPendingRerun && (
-                <Button onClick={handleSave} disabled={saving || !allAnswered}
+                <Button onClick={handleSave} disabled={saving}
                   className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-md">
                   {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
                   Save AEA Scores
@@ -262,9 +262,9 @@ export default function AEAForm({ assessmentId, assessorEmail, existingScore, on
         onClose={() => setShowRerunModal(false)}
         existingScore={existingScore}
         formType="AEA"
-        newScores={JSON.stringify(scores)}
-        newTotal={total ?? 0}
-        newDimensionAverages={JSON.stringify(dimAverages)}
+        newScores={JSON.stringify(metrics)}
+        newTotal={aeaScore}
+        newDimensionAverages={JSON.stringify(metrics)}
         onSubmitted={onSaved}
       />
     </div>
