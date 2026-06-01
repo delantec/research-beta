@@ -236,7 +236,12 @@ export default function SPIForm({ assessmentId, assessorEmail, existingScore, on
                 {spiScore.toFixed(1)} <span className="text-base font-medium text-emerald-400 dark:text-emerald-500">/ 100</span>
               </p>
               <p className={`text-sm font-semibold mt-1 ${classColor}`}>{classification.label}</p>
-              <p className="text-xs text-emerald-400 dark:text-emerald-500 mt-0.5">0–40 = Low Pressure · 41–70 = Moderate · 71–100 = High Coercive</p>
+              {spiScore <= 5 && (
+                <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 mt-1 flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> 0 = No pressure detected (compliant — not a failure)
+                </p>
+              )}
+              <p className="text-xs text-emerald-400 dark:text-emerald-500 mt-0.5">0–40 = Low Pressure (compliant) · 41–70 = Moderate · 71–100 = High Coercive</p>
             </div>
             <div className="flex gap-2 flex-wrap">
               {existingScore?.id && !isPendingRerun && (
