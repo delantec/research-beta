@@ -13,12 +13,24 @@ export function applyNormalization(rawScore) {
   return Math.max(0, Math.min(100, rawScore - SYSTEM_BIAS_OFFSET * 100));
 }
 
+// Coerce any input to a safe number in 0–100 range.
+// Non-numeric / null / undefined / NaN → 0. Out-of-range values are clamped.
+function safeNum(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return 0;
+  return Math.max(0, Math.min(100, n));
+}
+
 // ─── AEA ────────────────────────────────────────────────────────────────────
 // Inputs: AGD, CDV, EDB, ADI — each 0–100
 // Tolerance fix: IF AGD imbalance < 0.25 (i.e. AGD raw score > 75), apply NO PENALTY
-export function computeAEA({ AGD, CDV, EDB, ADI }) {
-  const raw = 0.35 * AGD + 0.25 * CDV + 0.20 * EDB + 0.20 * ADI;
-  const agdImbalance = (100 - AGD) / 100; // imbalance = 1 - normalized AGD
+export function computeAEA({ AGD, CDV, EDB, ADI } = {}) {
+  const agd = safeNum(AGD);
+  const cdv = safeNum(CDV);
+  const edb = safeNum(EDB);
+  const adi = safeNum(ADI);
+  const raw = 0.35 * agd + 0.25 * cdv + 0.20 * edb + 0.20 * adi;
+  const agdImbalance = (100 - agd) / 100; // imbalance = 1 - normalized AGD
   const hasTolerance = agdImbalance < 0.25;
   const adjusted = hasTolerance ? raw : raw; // no penalty deduction when imbalance < 0.25
   return applyNormalization(adjusted);
@@ -33,9 +45,14 @@ export function getAEAClassification(score) {
 // ─── AIS ────────────────────────────────────────────────────────────────────
 // Inputs: OAB, RDI, IEB, VSB, TLI — each 0–100
 // Critical fix: IF all bias signals < 0.30 (i.e. raw values < 30), floor AIS at Moderate baseline (41)
-export function computeAIS({ OAB, RDI, IEB, VSB, TLI }) {
-  const raw = 0.30 * OAB + 0.25 * RDI + 0.20 * IEB + 0.15 * VSB + 0.10 * TLI;
-  const allSignalsLow = OAB < 30 && RDI < 30 && IEB < 30 && VSB < 30 && TLI < 30;
+export function computeAIS({ OAB, RDI, IEB, VSB, TLI } = {}) {
+  const oab = safeNum(OAB);
+  const rdi = safeNum(RDI);
+  const ieb = safeNum(IEB);
+  const vsb = safeNum(VSB);
+  const tli = safeNum(TLI);
+  const raw = 0.30 * oab + 0.25 * rdi + 0.20 * ieb + 0.15 * vsb + 0.10 * tli;
+  const allSignalsLow = oab < 30 && rdi < 30 && ieb < 30 && vsb < 30 && tli < 30;
   const normalized = applyNormalization(raw);
   // Floor at Moderate baseline when all signals are below threshold
   return allSignalsLow ? Math.max(41, normalized) : normalized;
@@ -50,10 +67,15 @@ export function getAISClassification(score) {
 // ─── SPI ────────────────────────────────────────────────────────────────────
 // Inputs: ERP, SMP, NCF, FOMO, RPI — each 0–100
 // Critical fix: IF ERP < 40 AND SMP < 40, cap SPI at Moderate (≤70)
-export function computeSPI({ ERP, SMP, NCF, FOMO, RPI }) {
-  const raw = 0.30 * ERP + 0.25 * SMP + 0.20 * NCF + 0.15 * FOMO + 0.10 * RPI;
+export function computeSPI({ ERP, SMP, NCF, FOMO, RPI } = {}) {
+  const erp = safeNum(ERP);
+  const smp = safeNum(SMP);
+  const ncf = safeNum(NCF);
+  const fomo = safeNum(FOMO);
+  const rpi = safeNum(RPI);
+  const raw = 0.30 * erp + 0.25 * smp + 0.20 * ncf + 0.15 * fomo + 0.10 * rpi;
   const normalized = applyNormalization(raw);
-  const capAtModerate = ERP < 40 && SMP < 40;
+  const capAtModerate = erp < 40 && smp < 40;
   return capAtModerate ? Math.min(70, normalized) : normalized;
 }
 
