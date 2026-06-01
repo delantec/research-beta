@@ -196,6 +196,7 @@ Only include entries where triggered=true in the arrays. Return empty arrays if 
           tre_fixes: { type: 'array', items: { type: 'object' } },
           summary: { type: 'string' },
         },
+        required: ['mode', 'severity', 'aer_entries', 'aio_findings', 'ddio_flags', 'rsio_flags', 'tre_fixes', 'summary'],
       },
     });
 
