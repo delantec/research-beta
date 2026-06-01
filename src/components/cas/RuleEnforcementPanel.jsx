@@ -2,10 +2,11 @@ import React from "react";
 import { AlertTriangle, CheckCircle2, ShieldOff, Info, TrendingUp } from "lucide-react";
 import { getViolations, getBlockedTiers } from "@/lib/casRules";
 import { getCertificationTier, computeCCS, getStabilizationResult, hasHighVariance, getAEAClassification, getAISClassification, getSPIClassification, getTierStyle } from "@/lib/casScoring";
+import StabilitySafeguardOverride from "./StabilitySafeguardOverride";
 
 const TIERS = ["FAIL", "Bronze", "Silver", "Gold", "Platinum"];
 
-export default function RuleEnforcementPanel({ aeaScore, aisScore, spiScore }) {
+export default function RuleEnforcementPanel({ aeaScore, aisScore, spiScore, assessment, user, onRefresh }) {
   const aeaTotal = aeaScore?.total ?? null;
   const aisTotal = aisScore?.total ?? null;
   const spiTotal = spiScore?.total ?? null;
@@ -21,12 +22,14 @@ export default function RuleEnforcementPanel({ aeaScore, aisScore, spiScore }) {
     );
   }
 
+  const overrideApproved = assessment?.variance_override_status === "approved";
   const violations = getViolations(aeaTotal, aisTotal, spiTotal);
   const blocked = getBlockedTiers(aeaTotal, aisTotal, spiTotal);
-  const certTier = getCertificationTier(aeaTotal, aisTotal, spiTotal);
+  const certTier = getCertificationTier(aeaTotal, aisTotal, spiTotal, overrideApproved);
   const ccs = computeCCS(aeaTotal, aisTotal, spiTotal);
   const stabilization = getStabilizationResult(aeaTotal, aisTotal, spiTotal);
   const varianceFlag = hasHighVariance(aeaTotal, aisTotal, spiTotal);
+  const downgradeApplied = varianceFlag && !overrideApproved;
 
   const aeaClass = getAEAClassification(aeaTotal);
   const aisClass = getAISClassification(aisTotal);
@@ -78,8 +81,18 @@ export default function RuleEnforcementPanel({ aeaScore, aisScore, spiScore }) {
       {varianceFlag && (
         <div className="flex items-center gap-2 p-3 bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-700 rounded-xl text-sm text-orange-700 dark:text-orange-300">
           <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-          <span><strong>Stability Safeguard Active:</strong> Variance between AEA, AIS, and SPI exceeds 50 points — certification tier downgraded by 1.</span>
+          <span>
+            <strong>Stability Safeguard Active:</strong> Variance between AEA, AIS, and SPI exceeds 50 points
+            {overrideApproved
+              ? " — assessor override approved, certification follows CCS."
+              : " — certification tier downgraded by 1 unless an approved assessor override is on file."}
+          </span>
         </div>
+      )}
+
+      {/* Stability Safeguard Override workflow (only when safeguard triggers) */}
+      {varianceFlag && assessment && user && (
+        <StabilitySafeguardOverride assessment={assessment} user={user} onRefresh={onRefresh} />
       )}
 
       {/* Stabilization Layer */}
@@ -157,7 +170,8 @@ export default function RuleEnforcementPanel({ aeaScore, aisScore, spiScore }) {
         <div className={`flex items-center gap-2 p-3 border rounded-xl text-sm font-semibold ${getTierStyle(certTier).bg} ${getTierStyle(certTier).border} ${getTierStyle(certTier).text}`}>
           <CheckCircle2 className="w-4 h-4" />
           Certification awarded: <span className="font-bold ml-1">{certTier}</span>
-          {varianceFlag && <span className="font-normal text-xs ml-1">(downgraded 1 tier due to variance)</span>}
+          {downgradeApplied && <span className="font-normal text-xs ml-1">(downgraded 1 tier due to variance)</span>}
+          {overrideApproved && <span className="font-normal text-xs ml-1">(override approved — tier follows CCS)</span>}
         </div>
       )}
 

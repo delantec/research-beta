@@ -411,7 +411,14 @@ export default function AssessmentDetail() {
                 <CardTitle className="text-slate-800 dark:text-slate-100">Rule Enforcement</CardTitle>
               </CardHeader>
               <CardContent className="pt-5 space-y-4">
-                <RuleEnforcementPanel aeaScore={aeaScore} aisScore={aisScore} spiScore={spiScore} />
+                <RuleEnforcementPanel
+                  aeaScore={aeaScore}
+                  aisScore={aisScore}
+                  spiScore={spiScore}
+                  assessment={assessment}
+                  user={user}
+                  onRefresh={refetchAssessment}
+                />
                 <ViolationNotesPanel
                   assessment={assessment}
                   user={user}

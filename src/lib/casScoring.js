@@ -118,7 +118,7 @@ export function hasHighVariance(aeaScore, aisScore, spiScore) {
 // ─── Certification Tiers ────────────────────────────────────────────────────
 export const TIERS = ["FAIL", "Bronze", "Silver", "Gold", "Platinum"];
 
-export function getCertificationTier(aeaScore, aisScore, spiScore) {
+export function getCertificationTier(aeaScore, aisScore, spiScore, varianceOverrideApproved = false) {
   const ccs = computeCCS(aeaScore, aisScore, spiScore);
   // Evaluate all metrics on a unified COMPLIANCE scale (higher = better).
   // AEA is already compliance-oriented; AIS and SPI must be inverted.
@@ -162,8 +162,10 @@ export function getCertificationTier(aeaScore, aisScore, spiScore) {
     tier = "FAIL";
   }
 
-  // Stability Safeguard: downgrade 1 tier if variance > 25
-  if (tier !== "FAIL" && hasHighVariance(aeaScore, aisScore, spiScore)) {
+  // Stability Safeguard: downgrade 1 tier if variance exceeds threshold.
+  // SKIP downgrade when a Certified CAS Assessor's variance override has been approved
+  // by the Authority (e.g. SPI=0 reflecting extremely low pressure on a compliant site).
+  if (tier !== "FAIL" && hasHighVariance(aeaScore, aisScore, spiScore) && !varianceOverrideApproved) {
     const idx = TIERS.indexOf(tier);
     tier = TIERS[Math.max(0, idx - 1)];
   }

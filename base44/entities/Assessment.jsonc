@@ -178,6 +178,41 @@
     "algorithm_detection_report": {
       "type": "string",
       "description": "JSON string of the website algorithm/manipulation detection report"
+    },
+    "variance_override_status": {
+      "type": "string",
+      "enum": [
+        "none",
+        "requested",
+        "approved",
+        "denied"
+      ],
+      "default": "none",
+      "description": "Stability Safeguard override workflow status. Triggered only when stability safeguard fires."
+    },
+    "variance_override_justification": {
+      "type": "string",
+      "description": "Certified Assessor's written justification (e.g. low SPI reflects extremely low pressure, not failure)"
+    },
+    "variance_override_requested_by": {
+      "type": "string",
+      "description": "Email of the Certified CAS Assessor who requested the override"
+    },
+    "variance_override_requested_at": {
+      "type": "string",
+      "description": "ISO timestamp when override was requested"
+    },
+    "variance_override_decided_by": {
+      "type": "string",
+      "description": "Email of the Authority who approved or denied the override"
+    },
+    "variance_override_decided_at": {
+      "type": "string",
+      "description": "ISO timestamp when override decision was made"
+    },
+    "variance_override_decision_notes": {
+      "type": "string",
+      "description": "Authority's notes on the override decision"
     }
   },
   "required": [
