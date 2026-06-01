@@ -119,6 +119,16 @@ ${signalsSummary || 'None'}
     let prompt = '';
     let schema = {};
 
+    const buildScoresSchema = (count) => {
+      const properties = {};
+      const required = [];
+      for (let i = 0; i < count; i++) {
+        properties[String(i)] = { type: 'number' };
+        required.push(String(i));
+      }
+      return { type: 'object', properties, required, additionalProperties: false };
+    };
+
     if (form_type === 'AEA') {
       prompt = `You are a CAS (Cognitive Accessibility Standards) assessor using the official ASM framework.
 
@@ -135,10 +145,11 @@ Return JSON: { "scores": { "0": <1-5>, "1": <1-5>, ..., "15": <1-5> }, "rational
       schema = {
         type: 'object',
         properties: {
-          scores: { type: 'object' },
+          scores: buildScoresSchema(16),
           rationale: { type: 'string' },
         },
         required: ['scores', 'rationale'],
+        additionalProperties: false,
       };
     } else if (form_type === 'AIS') {
       prompt = `You are a CAS (Cognitive Accessibility Standards) assessor using the official ASM framework.
@@ -158,11 +169,12 @@ Return JSON: { "scores": { "0": <0-5>, ..., "11": <0-5> }, "highest_burden_group
       schema = {
         type: 'object',
         properties: {
-          scores: { type: 'object' },
+          scores: buildScoresSchema(12),
           highest_burden_group: { type: 'string' },
           rationale: { type: 'string' },
         },
         required: ['scores', 'highest_burden_group', 'rationale'],
+        additionalProperties: false,
       };
     } else if (form_type === 'SPI') {
       prompt = `You are a CAS (Cognitive Accessibility Standards) assessor using the official ASM framework.
@@ -181,10 +193,11 @@ Return JSON: { "scores": { "0": <0-2>, ..., "13": <0-2> }, "rationale": "brief o
       schema = {
         type: 'object',
         properties: {
-          scores: { type: 'object' },
+          scores: buildScoresSchema(14),
           rationale: { type: 'string' },
         },
         required: ['scores', 'rationale'],
+        additionalProperties: false,
       };
     } else {
       return Response.json({ error: 'Invalid form_type. Must be AEA, AIS, or SPI.' }, { status: 400 });
