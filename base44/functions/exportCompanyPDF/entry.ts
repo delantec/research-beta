@@ -274,7 +274,10 @@ class PDFBuilder {
     });
   }
 
-  scoreBar(label, value, max = 10) {
+  // direction:
+  //   'higher_worse' (default) — higher value = red (e.g. AIS, SPI, risk scores)
+  //   'higher_better' — higher value = green (e.g. AEA equity, recovery score)
+  scoreBar(label, value, max = 10, direction = 'higher_worse') {
     this.checkY(7);
     const pct = Math.min(1, Math.max(0, (value || 0) / max));
     const barW = 55;
@@ -289,23 +292,32 @@ class PDFBuilder {
     // Track
     this.doc.setFillColor(225, 228, 238);
     this.doc.roundedRect(barX, barY, barW, 3.5, 1, 1, 'F');
-    // Fill — use same breakpoints: 1-3 green, 3.1-5.5 orange, >5.5 red
+
+    // Color by direction (pct-based thresholds: 0–30% / 30–55% / >55%)
+    const GREEN  = [28, 140, 78];
+    const ORANGE = [185, 125, 28];
+    const RED    = [185, 45, 40];
+    let fillRGB;
+    if (direction === 'higher_better') {
+      // higher = better → red low, green high
+      if (pct <= 0.30)      fillRGB = RED;
+      else if (pct <= 0.55) fillRGB = ORANGE;
+      else                  fillRGB = GREEN;
+    } else {
+      // higher = worse → green low, red high
+      if (pct <= 0.30)      fillRGB = GREEN;
+      else if (pct <= 0.55) fillRGB = ORANGE;
+      else                  fillRGB = RED;
+    }
+
     if (pct > 0) {
-      let r, g, b;
-      if (value <= 3.0)       { r = 28;  g = 140; b = 78;  } // green
-      else if (value <= 5.5)  { r = 185; g = 125; b = 28;  } // orange
-      else                    { r = 185; g = 45;  b = 40;  } // red
-      this.doc.setFillColor(r, g, b);
+      this.doc.setFillColor(...fillRGB);
       this.doc.roundedRect(barX, barY, barW * pct, 3.5, 1, 1, 'F');
     }
-    // Value label — color matches fill
-    let vr = 40, vg = 50, vb = 85;
-    if (value > 5.5)      { vr = 185; vg = 45;  vb = 40;  }
-    else if (value > 3.0) { vr = 185; vg = 125; vb = 28;  }
-    else if (value >= 1.0){ vr = 28;  vg = 140; vb = 78;  }
+
     this.doc.setFont('helvetica', 'bold');
     this.doc.setFontSize(8);
-    this.doc.setTextColor(vr, vg, vb);
+    this.doc.setTextColor(...fillRGB);
     this.doc.text(typeof value === 'number' ? value.toFixed(1) : '—', PAGE_W - MARGIN, this.y, { align: 'right' });
     this.y += 6.5;
   }
@@ -665,17 +677,37 @@ function buildAssessmentSections(builder, assessments, enrichments) {
         builder.labelValue('Assessor', sc.assessor_email);
         builder.labelValue('Date', fmtDate(sc.saved_at));
         if (sc.highest_burden_group) builder.labelValue('Highest Burden Group', sc.highest_burden_group);
+        // AEA is "higher = better" (equity present). AIS/SPI are "higher = worse".
+        const subDir = sc.form_type === 'AEA' ? 'higher_better' : 'higher_worse';
+        // Show the total as a 0–100 bar with correct direction
+        if (typeof sc.total === 'number') {
+          builder.scoreBar(`${sc.form_type} Total`, sc.total, 100, subDir);
+        }
         if (sc.dimension_averages) {
           try {
             const dims = JSON.parse(sc.dimension_averages);
-            Object.entries(dims).forEach(([k, v]) => builder.scoreBar(cap(k), v, 5));
+            Object.entries(dims).forEach(([k, v]) => builder.scoreBar(cap(k), v, 5, subDir));
           } catch (_) {}
         }
         builder.spacer(3);
       });
-      if (outputDocs?.compliance_report?.scores_summary) {
+
+      // Deterministic narrative — built from actual scores using correct
+      // framework directions. Replaces the previously LLM-generated
+      // "scores_summary" which sometimes inverted polarity.
+      const aeaT = scores.find(s => s.form_type === 'AEA')?.total;
+      const aisT = scores.find(s => s.form_type === 'AIS')?.total;
+      const spiT = scores.find(s => s.form_type === 'SPI')?.total;
+      const aeaLabel = aeaT == null ? null : aeaT <= 40 ? 'High Inequity' : aeaT <= 70 ? 'Moderate Equity' : 'Acceptable Equity';
+      const aisLabel = aisT == null ? null : aisT <= 40 ? 'Low Inequity' : aisT <= 70 ? 'Moderate Inequity' : 'Significant Inequity';
+      const spiLabel = spiT == null ? null : spiT <= 40 ? 'Low Coercive Pressure' : spiT <= 70 ? 'Moderate Pressure' : 'High Coercive Pressure';
+      const narrativeParts = [];
+      if (aeaT != null) narrativeParts.push(`AEA ${aeaT.toFixed(1)} (${aeaLabel}) — higher AEA indicates more attention equity present in the design.`);
+      if (aisT != null) narrativeParts.push(`AIS ${aisT.toFixed(1)} (${aisLabel}) — higher AIS indicates more attention inequity across user groups.`);
+      if (spiT != null) narrativeParts.push(`SPI ${spiT.toFixed(1)} (${spiLabel}) — higher SPI indicates more coercive engagement pressure; a low SPI reflects protective design and the absence of coercive patterns.`);
+      if (narrativeParts.length > 0) {
         builder.heading3('Scores Narrative');
-        builder.body(outputDocs.compliance_report.scores_summary, 3);
+        builder.body(narrativeParts.join(' '), 3);
       }
     }
 
