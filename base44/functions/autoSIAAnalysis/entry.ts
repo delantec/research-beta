@@ -184,23 +184,26 @@ Only include entries where triggered=true in the arrays. Return empty arrays if 
       prompt,
       file_urls: CAS_FRAMEWORK_DOCS,
       model: 'gpt_5_4',
-      response_json_schema: {
-        type: 'object',
-        properties: {
-          mode: { type: 'string' },
-          severity: { type: 'string' },
-          aer_entries: { type: 'array', items: { type: 'object' } },
-          aio_findings: { type: 'object' },
-          ddio_flags: { type: 'array', items: { type: 'object' } },
-          rsio_flags: { type: 'array', items: { type: 'object' } },
-          tre_fixes: { type: 'array', items: { type: 'object' } },
-          summary: { type: 'string' },
-        },
-        required: ['mode', 'severity', 'aer_entries', 'aio_findings', 'ddio_flags', 'rsio_flags', 'tre_fixes', 'summary'],
-      },
     });
 
-    return Response.json({ success: true, analysis: result });
+    // Parse JSON from LLM response (it may return a string or an object)
+    let analysis = result;
+    if (typeof result === 'string') {
+      const cleaned = result.replace(/^```json\s*/i, '').replace(/```$/, '').trim();
+      try {
+        analysis = JSON.parse(cleaned);
+      } catch {
+        // Try to extract JSON object from the string
+        const match = cleaned.match(/\{[\s\S]*\}/);
+        if (match) {
+          analysis = JSON.parse(match[0]);
+        } else {
+          return Response.json({ error: 'LLM did not return valid JSON', raw: result }, { status: 500 });
+        }
+      }
+    }
+
+    return Response.json({ success: true, analysis });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
