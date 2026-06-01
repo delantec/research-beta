@@ -91,8 +91,16 @@ export function computeCCS(aeaScore, aisScore, spiScore) {
 }
 
 // ─── Stability Variance Check ────────────────────────────────────────────────
+// Variance must compare scores on the SAME directional scale.
+// AEA is "higher = better" (equity present).
+// AIS and SPI are "higher = worse" (more inequity / pressure).
+// We invert AIS and SPI to a compliance scale (100 - score) before comparing,
+// so a clean site (high AEA, low AIS, low SPI) does NOT trigger false variance.
 export function hasHighVariance(aeaScore, aisScore, spiScore) {
-  const scores = [aeaScore, aisScore, spiScore];
+  const aeaCompliance = aeaScore;
+  const aisCompliance = 100 - aisScore;
+  const spiCompliance = 100 - spiScore;
+  const scores = [aeaCompliance, aisCompliance, spiCompliance];
   const max = Math.max(...scores);
   const min = Math.min(...scores);
   return (max - min) > 25;
