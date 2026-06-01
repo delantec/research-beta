@@ -143,7 +143,7 @@ export default function AISForm({ assessmentId, assessorEmail, existingScore, on
           <div className="text-sm text-violet-700 dark:text-violet-300">
             {autoRationale
               ? <span><strong>AI Rationale:</strong> {autoRationale}</span>
-              : <span><strong>Auto-Score:</strong> AI evaluates OAB, RDI, IEB, VSB, and TLI bias signals using the AIS weighted formula.</span>}
+              : <span><strong>Auto-Score:</strong> CAS evaluates OAB, RDI, IEB, VSB, and TLI bias signals using the AIS weighted formula.</span>}
           </div>
         </div>
         <Button size="sm" onClick={handleAutoScore} disabled={autoScoring} className="bg-violet-600 hover:bg-violet-700 text-white text-xs h-8 flex-shrink-0">
