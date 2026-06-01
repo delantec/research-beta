@@ -5,7 +5,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { CheckCircle2, XCircle, Send, Loader2, ShieldCheck, AlertTriangle, Lock, RotateCcw } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
-import { getCertificationTier, getBlockedTiers, computeCCS } from "@/lib/casScoring";
+import { getCertificationTier, computeCCS } from "@/lib/casScoring";
+import { getBlockedTiers } from "@/lib/casRules";
 import EthicsGate from "./EthicsGate";
 
 export default function CertificationWorkflow({

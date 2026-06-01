@@ -70,9 +70,10 @@ export default function AuditLogPage() {
         const entityType = (log.entity_type || "").toLowerCase();
         const entityId = (log.entity_id || "").toLowerCase();
         const details = (log.details || "").toLowerCase();
-        const timestamp = log.timestamp ? new Date(log.timestamp).toLocaleString().toLowerCase() : "";
-        const dateOnly = log.timestamp ? new Date(log.timestamp).toLocaleDateString().toLowerCase() : "";
-        const timeOnly = log.timestamp ? new Date(log.timestamp).toLocaleTimeString().toLowerCase() : "";
+        const TZ = "America/New_York";
+        const timestamp = log.timestamp ? new Date(log.timestamp).toLocaleString("en-US", { timeZone: TZ }).toLowerCase() : "";
+        const dateOnly = log.timestamp ? new Date(log.timestamp).toLocaleDateString("en-US", { timeZone: TZ }).toLowerCase() : "";
+        const timeOnly = log.timestamp ? new Date(log.timestamp).toLocaleTimeString("en-US", { timeZone: TZ }).toLowerCase() : "";
 
         return (
           platformId.includes(trimmed) ||
@@ -189,8 +190,8 @@ export default function AuditLogPage() {
                               )}
                             </div>
                             <p className="text-xs text-slate-400 dark:text-slate-500 flex-shrink-0 text-right">
-                              {new Date(log.timestamp).toLocaleDateString()}<br />
-                              <span className="text-slate-300 dark:text-slate-600">{new Date(log.timestamp).toLocaleTimeString()}</span>
+                              {new Date(log.timestamp).toLocaleDateString("en-US", { timeZone: "America/New_York" })}<br />
+                              <span className="text-slate-300 dark:text-slate-600">{new Date(log.timestamp).toLocaleTimeString("en-US", { timeZone: "America/New_York" })}</span>
                             </p>
                           </div>
                         );

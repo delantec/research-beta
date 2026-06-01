@@ -36,12 +36,13 @@ export default function CasDashboard() {
     return () => window.removeEventListener("userProfileUpdated", handler);
   }, []);
 
+  const TZ = "America/New_York";
   const formatTime = (d) =>
-    d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: TZ });
   const formatDate = (d) =>
-    d.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+    d.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone: TZ });
   const formatLoginTime = (d) =>
-    d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+    d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
 
   const { data: assessments = [] } = useQuery({
     queryKey: ["assessments", user?.email, user?.role],
