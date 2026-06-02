@@ -191,7 +191,7 @@ export default function ASMScoring() {
       <div className="bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800 rounded-xl p-3 flex items-start gap-3">
         <Info className="w-4 h-4 text-indigo-600 mt-0.5 flex-shrink-0" />
         <p className="text-xs text-indigo-700 dark:text-indigo-300">
-          Platforms are modeled as <strong>external CAS pressure inputs</strong>. API scores emerge from nonlinear CAS dynamics.
+          Platforms are modeled as <strong>external C.A.S. pressure inputs</strong>. API scores emerge from nonlinear C.A.S. dynamics.
           Running ASM Models on a card generates a full evaluation report that can be linked to an assessment.
         </p>
       </div>
@@ -330,12 +330,12 @@ export default function ASMScoring() {
             <div className="flex flex-col items-center justify-center py-16 text-center text-slate-400 dark:text-slate-500">
               <Info className="w-10 h-10 mb-3 opacity-30" />
               <p className="text-sm font-medium">No platforms imported from assessments yet.</p>
-              <p className="text-xs mt-1">When all CAS scores are saved for a social platform assessment, it appears here automatically.</p>
+              <p className="text-xs mt-1">When all C.A.S. scores are saved for a social platform assessment, it appears here automatically.</p>
             </div>
           ) : (
             <div className="space-y-3">
               <p className="text-xs text-slate-500 dark:text-slate-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2">
-                Auto-imported when all CAS scores were saved for a recognized social platform assessment.
+                Auto-imported when all C.A.S. scores were saved for a recognized social platform assessment.
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {assessmentImports.map((record) => (
