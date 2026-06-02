@@ -1642,7 +1642,7 @@ Deno.serve(async (req) => {
       builder.doc.text('Primary Citation', MARGIN, builder.y);
       builder.y += 8;
 
-      const primaryRef = 'Clark, D. (2026). Cognitive Attentional Standards (CAS): Platform level assessment system for measuring attention related risk in digital environments. Institute for Digital Equity and Attention Science.';
+      const primaryRef = 'Clark, D. (2026). Cognitive Attentional Standards Platform (CAS): Standards and Evaluation Infrastructure. Institute for Digital Equity and Attention Science (I.D.E.A.S.).';
       builder.doc.setFillColor(245, 247, 255);
       builder.doc.setDrawColor(79, 70, 229);
       builder.doc.setLineWidth(0.5);
