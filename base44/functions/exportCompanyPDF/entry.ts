@@ -440,7 +440,7 @@ async function buildCoverPage(builder, assessments) {
   doc.setTextColor(85, 95, 145);
   if (isResearchMode) {
     doc.text('For research use only', PAGE_W / 2, PAGE_H - 14, { align: 'center' });
-    doc.text('Cognitive Attentional Standards Platform (CAS), Attention Safeguard Models (ASM)', PAGE_W / 2, PAGE_H - 9, { align: 'center' });
+    doc.text('Cognitive Attentional Standards Platform (CAS)', PAGE_W / 2, PAGE_H - 9, { align: 'center' });
   } else {
     doc.text('CONFIDENTIAL — For authorized use only', PAGE_W / 2, PAGE_H - 14, { align: 'center' });
     doc.text('Cognitive Attentional Standard (CAS) · Attention Safeguard Model (ASM)', PAGE_W / 2, PAGE_H - 9, { align: 'center' });
