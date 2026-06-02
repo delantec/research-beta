@@ -97,7 +97,7 @@ export default function CasDashboard() {
         {/* Header */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100 mb-1">I.D.E.A.S.</h1>
+            <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100 mb-1">Cognitive Attentional Standard</h1>
             <p className="text-lg font-semibold text-slate-700 dark:text-slate-200">
               Welcome, {capitalizeName(user.full_name?.split(" ")[0] || user.email)}
             </p>
