@@ -23,7 +23,7 @@ export default function CertificationStatementDownload({ assessment }) {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `${assessment.organization_name}-CAS-Certification-Statement.pdf`;
+      link.download = `${assessment.organization_name}-C.A.S.-Certification-Statement.pdf`;
       link.click();
       URL.revokeObjectURL(url);
     } catch (err) {
@@ -45,12 +45,12 @@ export default function CertificationStatementDownload({ assessment }) {
         <div className="flex items-center gap-2 mb-1">
           <CheckCircle2 className="w-4 h-4 text-emerald-500" />
           <span className="text-sm font-bold text-emerald-800 dark:text-emerald-200">
-            CAS Certification Statement Available
+            C.A.S. Certification Statement Available
           </span>
         </div>
         <p className="text-xs text-emerald-700 dark:text-emerald-300 mb-3">
-          This assessment is certified. Download the official CAS Certification Statement PDF, 
-          filled with all assessment details per the CAS template.
+          This assessment is certified. Download the official C.A.S. Certification Statement PDF, 
+          filled with all assessment details per the C.A.S. template.
         </p>
         <Button
           onClick={handleDownload}
