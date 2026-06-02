@@ -236,7 +236,7 @@ export default function ASMScoring() {
         {/* Platform Inputs Tab */}
         <TabsContent value="inputs" className="mt-4">
           <div className="flex items-center gap-3 mb-4">
-            <span className="text-sm text-slate-600 dark:text-slate-400">CAS Cycles:</span>
+            <span className="text-sm text-slate-600 dark:text-slate-400">C.A.S. Cycles:</span>
             {[3, 5, 8, 10].map((n) => (
               <button
                 key={n}
