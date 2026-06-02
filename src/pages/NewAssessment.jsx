@@ -32,7 +32,7 @@ export default function NewAssessment() {
             <p className="text-slate-500 dark:text-slate-400 text-sm">
               {isResearcher
                 ? "Submit a Research intake form for admin review and approval."
-                : "Complete all fields to initiate a CAS certification assessment"}
+                : "Complete all fields to initiate a C.A.S. certification assessment"}
             </p>
           </div>
         </div>
@@ -41,7 +41,7 @@ export default function NewAssessment() {
           <Card className="border-amber-200 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 shadow-sm">
             <CardContent className="py-4 px-5">
               <p className="text-amber-800 dark:text-amber-300 text-sm font-medium">
-                <strong>Researcher Access:</strong> You may submit Research-type intake forms. Scoring, certification, and full assessment workflows require admin authorization. Your submission will be reviewed by a CAS Authority.
+                <strong>Researcher Access:</strong> You may submit Research-type intake forms. Scoring, certification, and full assessment workflows require admin authorization. Your submission will be reviewed by a C.A.S. Authority.
               </p>
             </CardContent>
           </Card>
@@ -57,7 +57,7 @@ export default function NewAssessment() {
               <p className="text-sm text-slate-500 dark:text-slate-400">
                 {isObserver
                   ? "Observers can browse the platform but cannot create assessments."
-                  : "Only CAS Accredited Assessors and Researchers can initiate assessments."}
+                  : "Only C.A.S. Accredited Assessors and Researchers can initiate assessments."}
               </p>
             </CardContent>
           </Card>
@@ -67,7 +67,7 @@ export default function NewAssessment() {
               <CardTitle className="text-slate-800 dark:text-slate-100">Assessment Intake Form</CardTitle>
               <CardDescription>
                 {isResearcher
-                  ? "Complete the Research intake form. Your submission will be reviewed by a CAS Authority before proceeding."
+                  ? "Complete the Research intake form. Your submission will be reviewed by a C.A.S. Authority before proceeding."
                   : "All fields are required. Scoring functionality will be unlocked after this form is completed."}
               </CardDescription>
             </CardHeader>

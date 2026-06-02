@@ -118,7 +118,7 @@ export default function TikTokCASAssessment() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${selectedPlatform.id}_CAS_Assessment_${Date.now()}.pdf`;
+      a.download = `${selectedPlatform.id}_C.A.S._Assessment_${Date.now()}.pdf`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
@@ -157,7 +157,7 @@ export default function TikTokCASAssessment() {
           ))}
           <div className="text-xs text-indigo-300 py-2 px-3 rounded bg-indigo-900/40 font-semibold border border-indigo-600/40 flex items-center gap-2 mt-2">
             <span>🌐</span>
-            <span>CAS API</span>
+            <span>C.A.S. API</span>
           </div>
         </nav>
 
@@ -223,9 +223,9 @@ export default function TikTokCASAssessment() {
           <div>
             <div className="flex items-center gap-3 mb-1">
               <div className="w-8 h-8 bg-indigo-600 text-white rounded-lg flex items-center justify-center font-black text-xs">API</div>
-              <h1 className="text-xl font-bold">CAS API Assessment</h1>
+              <h1 className="text-xl font-bold">C.A.S. API Assessment</h1>
             </div>
-            <p className="text-sm text-slate-400 ml-11">Data-driven CAS scoring powered by live platform API inputs</p>
+            <p className="text-sm text-slate-400 ml-11">Data-driven C.A.S. scoring powered by live platform API inputs</p>
           </div>
 
           {/* Platform Selector */}
@@ -289,7 +289,7 @@ export default function TikTokCASAssessment() {
               title={!selectedPlatform.available ? `${selectedPlatform.label} API integration coming soon` : undefined}
             >
               {running ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
-              {running ? "Running..." : !selectedPlatform.available ? `${selectedPlatform.label} — Coming Soon` : "Run CAS Assessment"}
+              {running ? "Running..." : !selectedPlatform.available ? `${selectedPlatform.label} — Coming Soon` : "Run C.A.S. Assessment"}
             </Button>
           </div>
         </div>
@@ -388,12 +388,12 @@ export default function TikTokCASAssessment() {
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    <NarrativePanel title="Understanding Your CAS API Assessment Results" defaultOpen={true}>
-                      <p>The assessment pipeline has fetched live data from the platform API, processed it through the ASM (Attention Safeguard Model), and produced a CAS score. Here is what the results mean:</p>
-                      <p><strong>Final CAS Score (0–10):</strong> This is the platform's overall attention-extraction intensity. A score of 0–3 indicates Low Attention Extraction. 4–6 is Moderate. 7–10 is High — indicating the platform's design is aggressively optimised to capture and hold user attention.</p>
+                    <NarrativePanel title="Understanding Your C.A.S. API Assessment Results" defaultOpen={true}>
+                      <p>The assessment pipeline has fetched live data from the platform API, processed it through the ASM (Attention Safeguard Model), and produced a C.A.S. score. Here is what the results mean:</p>
+                      <p><strong>Final C.A.S. Score (0–10):</strong> This is the platform's overall attention-extraction intensity. A score of 0–3 indicates Low Attention Extraction. 4–6 is Moderate. 7–10 is High — indicating the platform's design is aggressively optimised to capture and hold user attention.</p>
                       <p><strong>Individual dimension scores:</strong> Each of the six dimensions (Content Delivery, Session Behavior, Engagement Loops, Recommendation Speed, Notification Pressure, Interaction Friction) is scored 0–10 and weighted equally at 16.7%. A high score on any single dimension points to a specific design mechanism driving risk.</p>
                       <p><strong>ASM Analysis:</strong> The Attention Pressure Index (API) reflects the overall load the platform places on user attention at the time of sampling. Scores above 55 indicate the platform is driving attentional saturation. The activated ASM behaviours (e.g. Selective Exposure, Disengagement, Withdrawal Risk) tell you how a typical user's attention system would be expected to respond.</p>
-                      <p><strong>SIA Flags:</strong> These are structural design risk indicators derived from the live data. Flags such as Youth Targeting Risk, Deceptive Pattern Indicators, and Opt-Out Friction each map to specific DSA and CAS compliance obligations.</p>
+                      <p><strong>SIA Flags:</strong> These are structural design risk indicators derived from the live data. Flags such as Youth Targeting Risk, Deceptive Pattern Indicators, and Opt-Out Friction each map to specific DSA and C.A.S. compliance obligations.</p>
                       <p><strong>Assessment Narrative:</strong> The AI-generated narrative below the scores contextualises the findings. Treat it as a starting point for your assessor commentary — review it critically and override or supplement it with your professional judgment.</p>
                     </NarrativePanel>
                     <div className="flex items-center justify-between p-4 bg-emerald-900/20 border border-emerald-700/50 rounded-lg">

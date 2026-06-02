@@ -177,7 +177,7 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
         <div className="p-3 rounded-xl bg-cyan-50 dark:bg-cyan-900/20 border border-cyan-200 dark:border-cyan-800">
           <p className="text-sm font-semibold text-cyan-700 dark:text-cyan-300">TikTok API Assessment</p>
           <p className="text-xs text-cyan-600 dark:text-cyan-400 mt-1">
-            This assessment uses the TikTok Research API. Select data fields to pull and score for CAS algorithm detection.
+            This assessment uses the TikTok Research API. Select data fields to pull and score for C.A.S. algorithm detection.
           </p>
         </div>
 
@@ -393,7 +393,7 @@ export default function CrawlerPanel({ assessment, onRefresh }) {
 
       {/* Ethics notice */}
       <div className="p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl text-xs text-amber-800 dark:text-amber-300 font-medium">
-        ⚠ All outputs above are automated signals only. They do not constitute CAS scores or certification. Final determination requires accredited human review.
+        ⚠ All outputs above are automated signals only. They do not constitute C.A.S. scores or certification. Final determination requires accredited human review.
       </div>
     </div>
   );

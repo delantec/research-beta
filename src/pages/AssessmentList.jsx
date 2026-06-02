@@ -115,7 +115,7 @@ export default function AssessmentList() {
                 <ClipboardList className="w-12 h-12 mx-auto mb-3 text-slate-300 dark:text-slate-600" />
                 <p className="font-medium">No assessments found</p>
                 {canCreateAssessments(user?.role, user) && (
-                  <p className="text-sm mt-1">Start a new assessment to begin the CAS certification process.</p>
+                  <p className="text-sm mt-1">Start a new assessment to begin the C.A.S. certification process.</p>
                 )}
               </div>
             ) : (

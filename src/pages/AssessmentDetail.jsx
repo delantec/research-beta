@@ -108,7 +108,7 @@ export default function AssessmentDetail() {
       const fileUrl = response.data.fileUrl;
       const link = document.createElement('a');
       link.href = fileUrl;
-      link.download = `${assessment.system_product_name}-CAS-Assessment.pdf`;
+      link.download = `${assessment.system_product_name}-C.A.S.-Assessment.pdf`;
       link.target = '_blank';
       document.body.appendChild(link);
       link.click();
@@ -251,7 +251,7 @@ export default function AssessmentDetail() {
           <TabsContent value="preliminary" className="mt-4">
             <Card className="border-none shadow-xl">
               <CardHeader className="border-b border-slate-100 dark:border-slate-700">
-                <CardTitle className="text-slate-800 dark:text-slate-100">CAS Preliminary Assessment Report</CardTitle>
+                <CardTitle className="text-slate-800 dark:text-slate-100">C.A.S. Preliminary Assessment Report</CardTitle>
               </CardHeader>
               <CardContent className="pt-5">
                 <PreliminaryReportPanel assessment={assessment} onRefresh={refetchAssessment} />
@@ -323,7 +323,7 @@ export default function AssessmentDetail() {
                 </CardContent>
               </Card>
             ) : !canEnterScores(user?.role, user) ? (
-              <AccessDenied message="Only CAS Accredited Assessors can enter AEA/AIS/SPI scores." />
+              <AccessDenied message="Only C.A.S. Accredited Assessors can enter AEA/AIS/SPI scores." />
             ) : assessment.assessor_email && assessment.assessor_email !== user?.email ? (
               <AccessDenied message="Only the assigned assessor for this assessment may enter scores." />
             ) : (
@@ -356,7 +356,7 @@ export default function AssessmentDetail() {
             <Card className="border-none shadow-xl">
               <CardContent className="pt-5">
                 {!canEnterScores(user?.role, user) ? (
-                  <AccessDenied message="Only CAS Accredited Assessors can conduct the Sociological Impact Assessment." />
+                  <AccessDenied message="Only C.A.S. Accredited Assessors can conduct the Sociological Impact Assessment." />
                 ) : (
                   <SIAModule
                     assessmentId={id}

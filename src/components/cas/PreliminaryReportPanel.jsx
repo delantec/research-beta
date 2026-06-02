@@ -17,7 +17,7 @@ export default function PreliminaryReportPanel({ assessment, onRefresh }) {
     setGenerating(true);
     try {
       await base44.functions.invoke("generatePreliminaryReport", { assessment_id: assessment.id });
-      toast({ title: "Report generated", description: "CAS Preliminary Assessment document is ready." });
+      toast({ title: "Report generated", description: "C.A.S. Preliminary Assessment document is ready." });
       onRefresh?.();
     } catch (err) {
       toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -49,7 +49,7 @@ export default function PreliminaryReportPanel({ assessment, onRefresh }) {
         <div className="flex items-center gap-3">
           <FileSearch className="w-5 h-5 text-indigo-600" />
           <div>
-            <p className="font-semibold text-slate-800 dark:text-slate-100 text-sm">CAS Preliminary Assessment</p>
+            <p className="font-semibold text-slate-800 dark:text-slate-100 text-sm">C.A.S. Preliminary Assessment</p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {report
                 ? `Generated: ${new Date(report.generated_at).toLocaleString()}`
@@ -110,7 +110,7 @@ export default function PreliminaryReportPanel({ assessment, onRefresh }) {
           {/* Disclaimer */}
           <div className="p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl text-xs text-amber-800 dark:text-amber-300 font-medium flex items-start gap-2">
             <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-            {report.disclaimer || "This document does not constitute CAS certification. Final determination requires accredited human review."}
+            {report.disclaimer || "This document does not constitute C.A.S. certification. Final determination requires accredited human review."}
           </div>
         </div>
       )}

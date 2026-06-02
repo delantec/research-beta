@@ -66,7 +66,7 @@ export default function RuleEnforcementPanel({ aeaScore, aisScore, spiScore, ass
             <CheckCircle2 className={`w-6 h-6 ${issuedTierStyle.text}`} />
             <div>
               <p className={`text-xs font-semibold uppercase tracking-wide ${issuedTierStyle.text} opacity-80`}>Certification Issued</p>
-              <p className={`text-lg font-bold ${issuedTierStyle.text}`}>CAS {issuedTier} Certification</p>
+              <p className={`text-lg font-bold ${issuedTierStyle.text}`}>C.A.S. {issuedTier} Certification</p>
             </div>
           </div>
           {assessment.certification_issued_at && (

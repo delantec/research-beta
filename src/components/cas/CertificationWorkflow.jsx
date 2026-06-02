@@ -87,7 +87,7 @@ export default function CertificationWorkflow({
           ais_total: aisTotal,
           spi_total: spiTotal,
         });
-        toast({ title: "Submitted for approval", description: "CAS Authority has been notified." });
+        toast({ title: "Submitted for approval", description: "C.A.S. Authority has been notified." });
       }
       onRefresh?.();
     } catch (err) {
@@ -176,7 +176,7 @@ export default function CertificationWorkflow({
         {awardedTier && (
           <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg border-2 ${tierStyle.bg} ${tierStyle.text} ${tierStyle.border} font-bold text-base`}>
             <ShieldCheck className="w-5 h-5" />
-            CAS {awardedTier} Certification
+            C.A.S. {awardedTier} Certification
           </div>
         )}
         <p className="text-sm text-emerald-600 dark:text-emerald-400">
@@ -215,7 +215,7 @@ export default function CertificationWorkflow({
         {selfApproval && (
           <div className="flex items-center gap-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl text-sm text-red-700 dark:text-red-400">
             <Lock className="w-4 h-4" />
-            You are the assessor on this record. Self-approval is prohibited by CAS rules.
+            You are the assessor on this record. Self-approval is prohibited by C.A.S. rules.
           </div>
         )}
 
@@ -277,7 +277,7 @@ export default function CertificationWorkflow({
   if (assessment.status === "pending_approval" && !isAuthority) {
     return (
       <div className="flex items-center gap-2 p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl text-amber-800 dark:text-amber-300 font-semibold text-sm">
-        <AlertTriangle className="w-4 h-4" /> This assessment is awaiting CAS Authority review.
+        <AlertTriangle className="w-4 h-4" /> This assessment is awaiting C.A.S. Authority review.
       </div>
     );
   }
@@ -344,7 +344,7 @@ export default function CertificationWorkflow({
           className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white px-8 shadow-lg disabled:opacity-50"
         >
           {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Send className="w-4 h-4 mr-2" />}
-          Submit for CAS Authority Approval
+          Submit for C.A.S. Authority Approval
         </Button>
       </div>
     </div>

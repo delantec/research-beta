@@ -62,11 +62,11 @@ Deno.serve(async (req) => {
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(22);
     doc.setFont(undefined, 'bold');
-    doc.text('CAS Certification Statement', margin + 15, 16);
+    doc.text('C.A.S. Certification Statement', margin + 15, 16);
 
     doc.setFontSize(10);
     doc.setFont(undefined, 'normal');
-    doc.text('Cognitive Attentional Standard (CAS)', margin, 24);
+    doc.text('Cognitive Attentional Standard (C.A.S.)', margin, 24);
     doc.text('Built on The Attention Safeguard Models (ASM)', margin, 30);
     doc.setFont(undefined, 'italic');
     doc.text('Issued under the authority of Delante Clark, creator and steward of CAS', margin, 36);
@@ -83,7 +83,7 @@ Deno.serve(async (req) => {
     doc.setFontSize(9);
     doc.setFont(undefined, 'normal');
     const overviewLines = doc.splitTextToSize(
-      'This document serves as the official certification statement for environments evaluated under the Cognitive Attentional Standard (CAS). It confirms that the certified environment has undergone a formal CAS assessment in accordance with the CAS Deployment Manual and Scoring Program.\n\nCAS certification applies only to the defined scope below and does not extend beyond the stated system, timeframe, or conditions.',
+      'This document serves as the official certification statement for environments evaluated under the Cognitive Attentional Standard (C.A.S.). It confirms that the certified environment has undergone a formal C.A.S. assessment in accordance with the C.A.S. Deployment Manual and Scoring Program.\n\nC.A.S. certification applies only to the defined scope below and does not extend beyond the stated system, timeframe, or conditions.',
       contentW
     );
     doc.text(overviewLines, margin, y);
@@ -168,7 +168,7 @@ Deno.serve(async (req) => {
     y += 6;
     doc.setFontSize(9);
     doc.setFont(undefined, 'normal');
-    doc.text('Based on the completed CAS assessment, the above-named system has been awarded the following certification status:', margin, y);
+    doc.text('Based on the completed C.A.S. assessment, the above-named system has been awarded the following certification status:', margin, y);
     y += 6;
 
     const awardedTier = assessment.certification_tier || null;
@@ -178,7 +178,7 @@ Deno.serve(async (req) => {
       checkPage();
       const checked = isCertified && awardedTier === tier;
       doc.setFont(undefined, checked ? 'bold' : 'normal');
-      doc.text(`${checked ? '[✓]' : '[ ]'} CAS ${tier}`, margin + 4, y);
+      doc.text(`${checked ? '[✓]' : '[ ]'} C.A.S. ${tier}`, margin + 4, y);
       y += 6;
     });
 
@@ -190,7 +190,7 @@ Deno.serve(async (req) => {
       doc.setTextColor(255, 255, 255);
       doc.setFontSize(12);
       doc.setFont(undefined, 'bold');
-      doc.text(`Awarded Tier: CAS ${awardedTier} Certification`, margin + 4, y + 8);
+      doc.text(`Awarded Tier: C.A.S. ${awardedTier} Certification`, margin + 4, y + 8);
       doc.setTextColor(30, 30, 50);
       doc.setFont(undefined, 'normal');
       y += 16;
@@ -224,7 +224,7 @@ Deno.serve(async (req) => {
     y += 2;
     doc.setFont(undefined, 'italic');
     doc.setFontSize(8.5);
-    doc.text('Detailed numeric scores are maintained in the official CAS Compliance Report.', margin, y);
+    doc.text('Detailed numeric scores are maintained in the official C.A.S. Compliance Report.', margin, y);
     y += 5;
 
     hr();
@@ -272,9 +272,9 @@ Deno.serve(async (req) => {
     doc.setFont(undefined, 'normal');
     doc.text('The certified entity is authorized to:', margin, y);
     y += 5;
-    doc.text('• Display the CAS certification tier listed above', margin + 4, y); y += 5;
+    doc.text('• Display the C.A.S. certification tier listed above', margin + 4, y); y += 5;
     doc.text('• Use the phrase "Built for the Human Mind"', margin + 4, y); y += 6;
-    const marksText = doc.splitTextToSize('All uses must conform to official CAS branding and licensing guidelines. Misuse may result in revocation.', contentW);
+    const marksText = doc.splitTextToSize('All uses must conform to official C.A.S. branding and licensing guidelines. Misuse may result in revocation.', contentW);
     doc.text(marksText, margin, y);
     y += marksText.length * 4.5;
 
@@ -289,9 +289,9 @@ Deno.serve(async (req) => {
     doc.setFontSize(9);
     doc.setFont(undefined, 'normal');
     const disclaimers = [
-      'CAS certification does not constitute regulatory compliance',
-      'CAS certification does not evaluate individual behavior or performance',
-      'CAS certification does not guarantee outcomes beyond cognitive safety design',
+      'C.A.S. certification does not constitute regulatory compliance',
+      'C.A.S. certification does not evaluate individual behavior or performance',
+      'C.A.S. certification does not guarantee outcomes beyond cognitive safety design',
     ];
     disclaimers.forEach((d) => { checkPage(); doc.text(`• ${d}`, margin + 4, y); y += 5; });
 
@@ -306,7 +306,7 @@ Deno.serve(async (req) => {
 
     doc.setFontSize(9);
     const sigFields = [
-      ['CAS Accredited Assessor Name', assessment.assessor_email || '___________________________'],
+      ['C.A.S. Accredited Assessor Name', assessment.assessor_email || '___________________________'],
       ['Assessor ID', '___________________________'],
       ['Signature', '___________________________'],
       ['Date', assessment.certification_issued_at ? new Date(assessment.certification_issued_at).toLocaleDateString() : '___________________________'],
@@ -322,7 +322,7 @@ Deno.serve(async (req) => {
 
     y += 4;
     doc.setFont(undefined, 'bold');
-    doc.text('CAS Authority (or Designee):', margin, y); y += 8;
+    doc.text('C.A.S. Authority (or Designee):', margin, y); y += 8;
     doc.text('Signature:', margin, y); y += 8;
     doc.text('Date:', margin, y);
     doc.setFont(undefined, 'normal');
@@ -344,17 +344,17 @@ Deno.serve(async (req) => {
     doc.setFillColor(30, 41, 80);
     doc.rect(margin, y - 1, 2, 26, 'F');
     const closingText = doc.splitTextToSize(
-      'This certification confirms that the assessed environment meets the requirements of the Cognitive Attentional Standard within the defined scope and timeframe. CAS certification reflects institutional design choices, not individual performance.',
+      'This certification confirms that the assessed environment meets the requirements of the Cognitive Attentional Standard within the defined scope and timeframe. C.A.S. certification reflects institutional design choices, not individual performance.',
       contentW - 6
     );
     doc.text(closingText, margin + 5, y);
     y += closingText.length * 4.5 + 5;
 
-    // Add the CAS methodology statement
+    // Add the C.A.S. methodology statement
     doc.setFontSize(8);
     doc.setFont(undefined, 'normal');
     const casStatement = doc.splitTextToSize(
-      'This report was generated using the Cognitive Attentional Standards (CAS), an active, operational evaluation system implemented as software and developed by Delante Clark to measure attention harm across digital environments (Clark, 2026). All data is derived from official ASM observation runs, CAS assessments, and API evaluations conducted under the Attention Safeguard Model program.',
+      'This report was generated using the Cognitive Attentional Standards (C.A.S.), an active, operational evaluation system implemented as software and developed by Delante Clark to measure attention harm across digital environments (Clark, 2026). All data is derived from official ASM observation runs, C.A.S. assessments, and API evaluations conducted under the Attention Safeguard Model program.',
       contentW - 6
     );
     doc.text(casStatement, margin + 5, y);
@@ -365,7 +365,7 @@ Deno.serve(async (req) => {
     doc.setFontSize(8);
     doc.setFont(undefined, 'normal');
     const methodologyText = doc.splitTextToSize(
-      'This report was generated using the Cognitive Attentional Standards (CAS), an active, operational evaluation system implemented as software and developed by Delante Clark to measure attention harm across digital environments (Clark, 2026). All data is derived from official ASM observation runs, CAS assessments, and API evaluations conducted under the Attention Safeguard Model program.',
+      'This report was generated using the Cognitive Attentional Standards (C.A.S.), an active, operational evaluation system implemented as software and developed by Delante Clark to measure attention harm across digital environments (Clark, 2026). All data is derived from official ASM observation runs, C.A.S. assessments, and API evaluations conducted under the Attention Safeguard Model program.',
       contentW - 6
     );
     doc.text(methodologyText, margin + 5, y);
@@ -377,7 +377,7 @@ Deno.serve(async (req) => {
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(8);
     doc.setFont(undefined, 'bold');
-    doc.text('CAS Certification Statement', margin, pageH - 11);
+    doc.text('C.A.S. Certification Statement', margin, pageH - 11);
     doc.setFont(undefined, 'normal');
     doc.text('Built on The Attention Safeguard Models (ASM)   |   Created and developed by Delante Clark', margin, pageH - 6);
 
@@ -387,7 +387,7 @@ Deno.serve(async (req) => {
       status: 200,
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="CAS-Certification-Statement.pdf"`,
+        'Content-Disposition': `attachment; filename="C.A.S.-Certification-Statement.pdf"`,
       },
     });
   } catch (error) {

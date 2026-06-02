@@ -74,7 +74,7 @@ export default function CasDashboard() {
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = 'CAS_Training_Manual.pdf';
+      link.download = 'C.A.S._Training_Manual.pdf';
       link.click();
       window.URL.revokeObjectURL(url);
     } catch (error) {
@@ -198,7 +198,7 @@ export default function CasDashboard() {
                   <p className="font-semibold text-amber-800 dark:text-amber-300">
                     {stats.pending} assessment{stats.pending > 1 ? "s" : ""} waiting in your Approval Queue
                   </p>
-                  <p className="text-sm text-amber-600 dark:text-amber-400">Review and issue CAS certification decisions</p>
+                  <p className="text-sm text-amber-600 dark:text-amber-400">Review and issue C.A.S. certification decisions</p>
                 </div>
                 <Link to="/approval-queue">
                   <Button size="sm" className="bg-amber-600 hover:bg-amber-700 text-white">

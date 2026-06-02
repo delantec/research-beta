@@ -238,7 +238,7 @@ export default function OutputDocumentsPanel({ assessment, onRefresh }) {
 
           {/* ── CERTIFICATION ── */}
           <DocSection
-            title="CAS Certification"
+            title="C.A.S. Certification"
             icon={<Award className="w-4 h-4 text-emerald-600" />}
             defaultOpen={false}
           >
@@ -422,7 +422,7 @@ export default function OutputDocumentsPanel({ assessment, onRefresh }) {
 
           {/* ── COMPLIANCE REPORT ── */}
           <DocSection
-            title="CAS Compliance Report"
+            title="C.A.S. Compliance Report"
             icon={<FileText className="w-4 h-4 text-indigo-600" />}
             defaultOpen={true}
           >
@@ -455,7 +455,7 @@ export default function OutputDocumentsPanel({ assessment, onRefresh }) {
 
           {/* ── IMPROVEMENT ROADMAP ── */}
           <DocSection
-            title="CAS Improvement Roadmap"
+            title="C.A.S. Improvement Roadmap"
             icon={<Map className="w-4 h-4 text-purple-600" />}
           >
             {docs.improvement_roadmap?.overview && (

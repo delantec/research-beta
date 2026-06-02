@@ -58,12 +58,12 @@ Deno.serve(async (req) => {
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(20);
     doc.setFont('helvetica', 'bold');
-    doc.text('TikTok CAS Assessment Report', MARGIN, 22);
+    doc.text('TikTok C.A.S. Assessment Report', MARGIN, 22);
 
     doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(148, 163, 184);
-    doc.text('Cognitive Attentional Standard (CAS) — Platform Intelligence Report', MARGIN, 30);
+    doc.text('Cognitive Attentional Standard (C.A.S.) — Platform Intelligence Report', MARGIN, 30);
     doc.text(`Generated: ${new Date(report.timestamp || Date.now()).toLocaleString()}`, MARGIN, 36);
     doc.text(`Prepared by: ${user.full_name || user.email}`, MARGIN, 42);
 
@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(13);
     doc.setFont('helvetica', 'bold');
-    doc.text(`Final CAS Score: ${report.final_cas_score?.toFixed(1)} / 10`, MARGIN + 6, y + 9);
+    doc.text(`Final C.A.S. Score: ${report.final_cas_score?.toFixed(1)} / 10`, MARGIN + 6, y + 9);
     doc.setFontSize(10);
     doc.text(report.classification || '', MARGIN + 6, y + 17);
     y += 30;
@@ -277,7 +277,7 @@ Deno.serve(async (req) => {
       doc.setTextColor(148, 163, 184);
       doc.setFontSize(7);
       doc.setFont('helvetica', 'normal');
-      doc.text('Cognitive Attentional Standard (CAS) — Confidential Assessment Report', MARGIN, 291);
+      doc.text('Cognitive Attentional Standard (C.A.S.) — Confidential Assessment Report', MARGIN, 291);
       doc.text(`Page ${i} of ${pageCount}`, W - MARGIN, 291, { align: 'right' });
     }
 
@@ -287,7 +287,7 @@ Deno.serve(async (req) => {
       status: 200,
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="TikTok_CAS_Assessment_${Date.now()}.pdf"`
+        'Content-Disposition': `attachment; filename="TikTok_C.A.S._Assessment_${Date.now()}.pdf"`
       }
     });
 

@@ -167,7 +167,7 @@ Deno.serve(async (req) => {
     // ── TITLE ──
     doc.setFontSize(20);
     doc.setFont(undefined, 'bold');
-    doc.text('CAS Full Assessment Report', margin, y);
+    doc.text('C.A.S. Full Assessment Report', margin, y);
     y += 8;
     doc.setFontSize(12);
     doc.setFont(undefined, 'normal');
@@ -190,7 +190,7 @@ Deno.serve(async (req) => {
       
       let resY = y + 3;
       const fields = [
-        ['CAS Assessment Report'],
+        ['C.A.S. Assessment Report'],
         ['Author:', assessment.researcher_full_name || assessment.organization_name],
         ['School:', assessment.researcher_school || '—'],
         ['System:', 'Cognitive Attentional Standards Platform'],
@@ -225,7 +225,7 @@ Deno.serve(async (req) => {
     const citationYear = assessment.certification_issued_at
       ? new Date(assessment.certification_issued_at).getFullYear()
       : new Date().getFullYear();
-    const citationText = `Clarke, D. (${citationYear}). Cognitive Attentional Standards Platform (CAS) Assessment Report: ${assessment.organization_name}. Attention Safeguard Models and Sociological Impact Assessment Output.`;
+    const citationText = `Clarke, D. (${citationYear}). Cognitive Attentional Standards Platform (C.A.S.) Assessment Report: ${assessment.organization_name}. Attention Safeguard Models and Sociological Impact Assessment Output.`;
     doc.setFontSize(8);
     doc.setFont(undefined, 'italic');
     doc.setTextColor(100, 100, 100);
@@ -305,7 +305,7 @@ Deno.serve(async (req) => {
     y += 4;
 
     // ── 3. SCORING ──
-    addSectionHeader('3. CAS Scoring (AEA / AIS / SPI)');
+    addSectionHeader('3. C.A.S. Scoring (AEA / AIS / SPI)');
     if (scores.length > 0) {
       scores.forEach((score) => {
         checkNewPage();
@@ -327,7 +327,7 @@ Deno.serve(async (req) => {
     y += 4;
 
     // ── 4. CERTIFICATION ──
-    addSectionHeader('4. CAS Certification');
+    addSectionHeader('4. C.A.S. Certification');
 
     // Calculate certification tier from scores
     const aeaTotal = scores.find(s => s.form_type === 'AEA')?.total ?? null;
@@ -378,7 +378,7 @@ Deno.serve(async (req) => {
       checkNewPage();
       doc.setFontSize(13); doc.setFont(undefined, 'bold');
       doc.setTextColor(79, 70, 229);
-      doc.text(`CAS Certification Tier: ${eligibleTier.toUpperCase()}`, margin, y); y += 8;
+      doc.text(`C.A.S. Certification Tier: ${eligibleTier.toUpperCase()}`, margin, y); y += 8;
       doc.setTextColor(0, 0, 0);
       if (aeaTotal !== null) { doc.setFontSize(9); doc.setFont(undefined, 'normal'); doc.text(`AEA Score: ${aeaTotal}  |  AIS Score: ${aisTotal}  |  SPI Score: ${spiTotal}`, margin + 5, y); y += 7; }
     }
@@ -568,7 +568,7 @@ Deno.serve(async (req) => {
         addField('Safeguard Activation Frequency', `${(score.safeguard_activation_frequency || 0).toFixed(1)} / 10`);
         addField('Attention Load Volatility', `${(score.attention_load_volatility || 0).toFixed(1)} / 10`);
         addField('Recovery Score', `${(score.recovery_score || 0).toFixed(1)} / 10`);
-        if (score.cas_cycle) addField('CAS Cycle', String(score.cas_cycle));
+        if (score.cas_cycle) addField('C.A.S. Cycle', String(score.cas_cycle));
 
         try {
           const behaviors = score.asm_behaviors ? JSON.parse(score.asm_behaviors) : [];
@@ -642,7 +642,7 @@ Deno.serve(async (req) => {
       }
 
       // ── 7b. COMPLIANCE REPORT (full) ──
-      addSectionHeader('8. CAS Compliance Report (Full)');
+      addSectionHeader('8. C.A.S. Compliance Report (Full)');
       if (outputDocs.compliance_report?.summary) { checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Summary:', margin, y); y += 5; addTextBlock(outputDocs.compliance_report.summary, true); }
       if (outputDocs.compliance_report?.scope_limits) { checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Scope Limits:', margin, y); y += 5; addTextBlock(outputDocs.compliance_report.scope_limits, true); }
       if (outputDocs.compliance_report?.findings) { checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Findings:', margin, y); y += 5; addTextBlock(outputDocs.compliance_report.findings, true); }
@@ -672,7 +672,7 @@ Deno.serve(async (req) => {
       }
 
       // ── 7d. IMPROVEMENT ROADMAP (full) ──
-      addSectionHeader('10. CAS Improvement Roadmap (Full)');
+      addSectionHeader('10. C.A.S. Improvement Roadmap (Full)');
       if (outputDocs.improvement_roadmap?.overview) { checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Overview:', margin, y); y += 5; addTextBlock(outputDocs.improvement_roadmap.overview, true); }
       const domains = [
         { label: 'AEA — Attention Exposure', items: outputDocs.improvement_roadmap?.aea_recommendations },
@@ -793,7 +793,7 @@ Deno.serve(async (req) => {
     doc.setFontSize(10);
     doc.setFont(undefined, 'normal');
     const refLine = doc.splitTextToSize(
-      'Clark, D. (2026). Cognitive Attentional Standards (CAS): An operational system for the evaluation of digital systems and measurement of attention harm. Institute for Digital Equity and Attention Science (I.D.E.A.S.).',
+      'Clark, D. (2026). Cognitive Attentional Standards (C.A.S.): An operational system for the evaluation of digital systems and measurement of attention harm. Institute for Digital Equity and Attention Science (I.D.E.A.S.).',
       contentWidth
     );
     doc.text(refLine, margin, y);
@@ -803,12 +803,12 @@ Deno.serve(async (req) => {
     for (let p = 1; p <= totalPages; p++) {
       doc.setPage(p);
       doc.setFontSize(7); doc.setFont(undefined, 'normal'); doc.setTextColor(150, 150, 150);
-      doc.text(`CAS Full Assessment Report · ${assessment.organization_name} · Generated ${new Date().toLocaleString()} · Page ${p}/${totalPages}`, margin, pageHeight - 8);
+      doc.text(`C.A.S. Full Assessment Report · ${assessment.organization_name} · Generated ${new Date().toLocaleString()} · Page ${p}/${totalPages}`, margin, pageHeight - 8);
       doc.setTextColor(0, 0, 0);
     }
 
     const pdfBytes = doc.output('arraybuffer');
-    const pdfFile = new File([pdfBytes], `CAS-Assessment-${assessmentId}.pdf`, { type: 'application/pdf' });
+    const pdfFile = new File([pdfBytes], `C.A.S.-Assessment-${assessmentId}.pdf`, { type: 'application/pdf' });
     const uploadResult = await base44.integrations.Core.UploadFile({ file: pdfFile });
     const fileUrl = uploadResult?.file_url || uploadResult?.url;
     if (!fileUrl) return Response.json({ error: 'Failed to upload PDF' }, { status: 500 });
