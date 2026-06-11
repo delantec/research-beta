@@ -52,22 +52,30 @@ export default function ExportCenter() {
   const doExport = async (assessment) => {
     setExporting(true);
     try {
-      // Fetch all linked data for this assessment
-      const [asmRuns, pressureInputs, dsaSnapshots] = await Promise.all([
+      // Fetch ASM + pressure data for this assessment
+      const [asmRuns, pressureInputs] = await Promise.all([
         base44.entities.ASMRun.filter({ assessment_id: assessment.id }, '-created_date', 50).catch(() => []),
         base44.entities.SocialPressureInput.filter({ assessment_id: assessment.id }, '-created_date', 50).catch(() => []),
-        base44.entities.DSARiskSnapshot.list('-timestamp', 100).catch(() => []),
       ]);
 
-      // Only keep the single most recent DSA snapshot (already sorted by -timestamp)
-      const latestSnapshot = dsaSnapshots.length > 0 ? [dsaSnapshots[0]] : [];
+      // Only include DSA snapshot if THIS assessment was actually linked to one
+      // (linkDSASnapshotToAssessment writes the snapshot id into algorithm_detection_report)
+      let dsaRiskIds = [];
+      try {
+        if (assessment.algorithm_detection_report) {
+          const parsed = JSON.parse(assessment.algorithm_detection_report);
+          if (parsed?.dsa_snapshot_id) {
+            dsaRiskIds = [parsed.dsa_snapshot_id];
+          }
+        }
+      } catch (_) { /* no DSA linked */ }
 
       const res = await base44.functions.invoke("exportCompanyPDF", {
         query: assessment.organization_name,
         assessmentIds: [assessment.id],
         runIds: asmRuns.map(r => r.id),
         pressureIds: pressureInputs.map(p => p.id),
-        dsaRiskIds: latestSnapshot.map(s => s.id),
+        dsaRiskIds,
         logoUrl: logoUrl || null,
         exportedByName: user?.full_name || user?.email || "Unknown",
         exportedByEmail: user?.email || "",
