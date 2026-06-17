@@ -78,10 +78,16 @@ Variables:
 - DI = Disparity Index (accessibility / equity gaps across user groups)
 - AB = Access Burden (login walls, paywalls, navigation friction)
 
-CALIBRATION ANCHORS — these MUST be honored:
+CALIBRATION ANCHORS — these define general zones, not fixed values:
 - Social media feeds (TikTok, Instagram, Facebook, X, YouTube feeds, Reddit feeds) → EI ≥ 0.80 AND CS ≥ 0.60
-- Simple search tools (DuckDuckGo, plain search homepages) → all five variables near 0.02
+- Simple search tools (DuckDuckGo, plain search homepages) → all five variables in the low range (~0.01–0.05)
 - Government portals (.gov, ministry sites, civic services) → DI ≥ 0.15 AND AB ≥ 0.10
+
+SCORING METHODOLOGY — evaluate each variable independently based on the actual evidence on THIS page:
+- Each of the five variables (AL, EI, CS, DI, AB) measures a distinct dimension. They evaluate different things and will naturally have different values on any real page.
+- Two platforms in the same category (e.g. two university portals, two social media feeds) are NEVER identical — they differ in design density, accessibility, monetization, login walls, content velocity, etc. Reflect those real differences in your scores.
+- Ground every score in observable evidence from the page text, title, meta, URL structure, and visible UI cues. If the page is content-light, use the URL/domain/title signals you do have.
+- Do NOT default to round numbers like 0.50 across all variables. Use the precision the evidence actually supports (two decimals).
 
 URL: ${url}
 Title: ${title || '(none)'}
