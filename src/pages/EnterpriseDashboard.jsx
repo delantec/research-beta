@@ -5,7 +5,6 @@ import EnterpriseIntakePanel from "@/components/enterprise/EnterpriseIntakePanel
 import EnterpriseResultCard from "@/components/enterprise/EnterpriseResultCard";
 import EnterpriseLiveMonitor from "@/components/enterprise/EnterpriseLiveMonitor";
 import EnterpriseRunHistory from "@/components/enterprise/EnterpriseRunHistory";
-import EnterpriseURLScorePanel from "@/components/enterprise/EnterpriseURLScorePanel";
 import { Building2, AlertCircle } from "lucide-react";
 
 function readFileAsText(file) {
@@ -22,6 +21,60 @@ export default function EnterpriseDashboard() {
   const [error, setError] = useState(null);
   const [currentRun, setCurrentRun] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
+
+  const handleRunURL = async ({ orgName, url }) => {
+    setError(null);
+    setIsRunning(true);
+    try {
+      const hostname = (() => { try { return new URL(url).hostname; } catch { return url; } })();
+      const stub = await base44.entities.Assessment.create({
+        organization_name: orgName || hostname,
+        system_product_name: url,
+        system_type: "Website",
+        primary_url: url,
+        assessment_type: "Pilot",
+        scope_description: "Enterprise URL auto-score via LLM (Claude Opus 4.7)",
+        included_components: "Live page content",
+        excluded_components: "N/A",
+        status: "scoring",
+        is_enterprise: true,
+        enterprise_system_profile: "URL Auto-Score",
+      });
+
+      const res = await base44.functions.invoke("runAutoURLScore", { url, assessment_id: stub.id });
+      const data = res?.data || res;
+      if (!data?.success) throw new Error(data?.error || "Scoring failed");
+
+      const enterpriseResult = {
+        CAS_Score: data.scores.CAS,
+        ASM_Score: data.scores.ASM,
+        SIA_Score: data.scores.SIA,
+        Tier: data.preliminary_tier,
+        Variables: data.variables,
+        Profile: "URL Auto-Score",
+        URL: url,
+        reasoning: data.reasoning,
+        anchor_applied: data.anchor_applied,
+      };
+      await base44.entities.Assessment.update(stub.id, {
+        enterprise_result: JSON.stringify(enterpriseResult),
+        enterprise_scored_at: new Date().toISOString(),
+      });
+
+      setCurrentRun({
+        result: enterpriseResult,
+        profile: "URL Auto-Score",
+        organizationName: orgName || hostname,
+        systemName: url,
+        recordId: stub.id,
+      });
+      setRefreshKey((k) => k + 1);
+    } catch (e) {
+      setError(e.message || "URL scoring failed");
+    } finally {
+      setIsRunning(false);
+    }
+  };
 
   const handleRun = async ({ orgName, systemName, profile, file }) => {
     setError(null);
@@ -80,7 +133,7 @@ export default function EnterpriseDashboard() {
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <EnterpriseIntakePanel onRun={handleRun} isRunning={isRunning} />
+          <EnterpriseIntakePanel onRun={handleRun} onRunURL={handleRunURL} isRunning={isRunning} />
           {currentRun ? (
             <EnterpriseResultCard
               result={currentRun.result}
@@ -96,8 +149,6 @@ export default function EnterpriseDashboard() {
             </div>
           )}
         </div>
-
-        <EnterpriseURLScorePanel onScored={() => setRefreshKey((k) => k + 1)} />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <EnterpriseLiveMonitor key={`monitor-${refreshKey}`} />
