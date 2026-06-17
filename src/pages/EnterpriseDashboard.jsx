@@ -11,6 +11,7 @@ import ComplianceAlertsBar from "@/components/enterprise/ComplianceAlertsBar";
 import RecentActivityPanel from "@/components/enterprise/RecentActivityPanel";
 import RecentAssessmentsPanel from "@/components/enterprise/RecentAssessmentsPanel";
 import AssessmentSummaryPanel from "@/components/enterprise/AssessmentSummaryPanel";
+import EconomicImpactPanel from "@/components/enterprise/EconomicImpactPanel";
 import { Building2, AlertCircle } from "lucide-react";
 
 function readFileAsText(file) {
@@ -196,6 +197,8 @@ export default function EnterpriseDashboard() {
         </div>
 
         <AssessmentSummaryPanel refreshKey={refreshKey} />
+
+        <EconomicImpactPanel refreshKey={refreshKey} />
 
         <EnterpriseRunHistory refreshKey={refreshKey} />
       </div>
