@@ -90,7 +90,7 @@ export default function EconomicImpactAIPanel({
       <div className="flex items-start justify-between gap-3 flex-wrap mb-4">
         <div>
           <h4 className="text-sm font-bold text-slate-100 flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-indigo-400" /> AI Economic Impact Analysis
+            <Sparkles className="w-4 h-4 text-indigo-400" /> Economic Impact Analysis
           </h4>
           <p className="text-xs text-slate-400 mt-0.5">
             Runs a precision reasoning model against the assessment's C.A.S. scores
@@ -117,7 +117,7 @@ export default function EconomicImpactAIPanel({
             ) : (
               <>
                 <Sparkles className="w-3.5 h-3.5 mr-1.5" />
-                {analysis ? "Re-run AI Analysis" : "Run AI Analysis"}
+                {analysis ? "Re-run Analysis" : "Run Analysis"}
               </>
             )}
           </Button>
