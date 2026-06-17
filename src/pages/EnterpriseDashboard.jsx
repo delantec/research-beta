@@ -140,19 +140,6 @@ export default function EnterpriseDashboard() {
 
         <EnterpriseStatsCards refreshKey={refreshKey} />
 
-        <ComplianceAlertsBar refreshKey={refreshKey} />
-
-        <EnterpriseLiveMonitor key={`monitor-${refreshKey}`} />
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <RecentActivityPanel refreshKey={refreshKey} />
-          <div className="lg:col-span-2">
-            <RecentAssessmentsPanel refreshKey={refreshKey} />
-          </div>
-        </div>
-
-        <AssessmentSummaryPanel refreshKey={refreshKey} />
-
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <EnterpriseIntakePanel onRun={handleRun} onRunURL={handleRunURL} isRunning={isRunning} />
           {currentRun ? (
@@ -172,6 +159,19 @@ export default function EnterpriseDashboard() {
         </div>
 
         <SystemConfigurationPanel />
+
+        <ComplianceAlertsBar refreshKey={refreshKey} />
+
+        <EnterpriseLiveMonitor key={`monitor-${refreshKey}`} />
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <RecentActivityPanel refreshKey={refreshKey} />
+          <div className="lg:col-span-2">
+            <RecentAssessmentsPanel refreshKey={refreshKey} />
+          </div>
+        </div>
+
+        <AssessmentSummaryPanel refreshKey={refreshKey} />
 
         <EnterpriseRunHistory refreshKey={refreshKey} />
       </div>
