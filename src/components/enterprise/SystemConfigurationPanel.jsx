@@ -1,14 +1,25 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue
 } from "@/components/ui/select";
-import { Settings2 } from "lucide-react";
+import { Settings2, Loader2 } from "lucide-react";
 import { calculateCAS, systemProfiles } from "@/lib/enterpriseCASv2";
 import { TIER_COLORS } from "@/lib/enterpriseCAS";
+
+const PIPELINE_STAGES = [
+  "Ingesting input",
+  "Extracting signals",
+  "Normalizing variables",
+  "Computing ASM",
+  "Computing SIA",
+  "Finalizing CAS & Tier",
+];
 
 const USER_VOLUMES = [
   { value: "Below 100", label: "Below 100" },
@@ -22,7 +33,7 @@ const SESSION = ["Short", "Moderate", "Long"];
 const NOTIFICATIONS = ["Low", "Moderate", "High"];
 const COMPLEXITY = ["Simple", "Moderate", "Complex"];
 
-export default function SystemConfigurationPanel() {
+export default function SystemConfigurationPanel({ intake, onRunPipeline, isRunning }) {
   const systemTypes = Object.keys(systemProfiles);
   const [systemType, setSystemType] = useState(systemTypes[0]);
   const [userVolume, setUserVolume] = useState("1000-10000");
@@ -30,6 +41,16 @@ export default function SystemConfigurationPanel() {
   const [session, setSession] = useState("Moderate");
   const [notifications, setNotifications] = useState("Moderate");
   const [complexity, setComplexity] = useState("Moderate");
+  const [stageIdx, setStageIdx] = useState(0);
+
+  useEffect(() => {
+    if (!isRunning) { setStageIdx(0); return; }
+    setStageIdx(0);
+    const t = setInterval(() => {
+      setStageIdx((i) => (i < PIPELINE_STAGES.length - 1 ? i + 1 : i));
+    }, 1200);
+    return () => clearInterval(t);
+  }, [isRunning]);
 
   const result = useMemo(() => {
     try {
@@ -45,6 +66,25 @@ export default function SystemConfigurationPanel() {
   }, [systemType, session, notifications, complexity, userVolume, manualUsers]);
 
   const tierClass = result ? (TIER_COLORS[result.Tier] || "bg-slate-200 text-slate-800") : "";
+
+  const intakeReady = !!(intake?.orgName && intake?.systemName && (intake?.file || intake?.url));
+  const canRun = intakeReady && !!result && !isRunning;
+  const progress = isRunning ? Math.min(95, ((stageIdx + 1) / PIPELINE_STAGES.length) * 100) : 0;
+
+  const handleRun = () => {
+    if (!canRun) return;
+    onRunPipeline?.({
+      systemConfig: {
+        systemType,
+        userVolume,
+        manualUsers: manualUsers ? Number(manualUsers) : null,
+        session,
+        notifications,
+        complexity,
+        result,
+      },
+    });
+  };
 
   return (
     <Card className="bg-slate-900/50 border-slate-800">
@@ -168,6 +208,55 @@ export default function SystemConfigurationPanel() {
           ) : (
             <div className="p-6 bg-slate-950 border border-slate-800 rounded-lg text-center text-sm text-slate-500">
               Select a system type to compute scores.
+            </div>
+          )}
+        </div>
+
+        {/* Run Pipeline */}
+        <div className="lg:col-span-2 space-y-3 pt-2 border-t border-slate-800">
+          {!intakeReady && (
+            <p className="text-[11px] text-amber-400">
+              Complete the New Assessment section (Organization, System/Product, and a URL or file) to enable the pipeline.
+            </p>
+          )}
+          <Button
+            type="button"
+            onClick={handleRun}
+            disabled={!canRun}
+            className="w-full bg-indigo-600 hover:bg-indigo-500 text-white"
+          >
+            {isRunning ? (
+              <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Running Enterprise Pipeline...</>
+            ) : (
+              <>Run Enterprise Pipeline</>
+            )}
+          </Button>
+
+          {isRunning && (
+            <div className="space-y-2 p-3 bg-slate-950 border border-slate-800 rounded-lg">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-slate-300 font-medium">
+                  Stage {stageIdx + 1} of {PIPELINE_STAGES.length}: {PIPELINE_STAGES[stageIdx]}
+                </span>
+                <span className="text-indigo-400 tabular-nums">{Math.round(progress)}%</span>
+              </div>
+              <Progress value={progress} className="h-2 bg-slate-800" />
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {PIPELINE_STAGES.map((s, i) => (
+                  <span
+                    key={s}
+                    className={`text-[10px] px-2 py-0.5 rounded border ${
+                      i < stageIdx
+                        ? "bg-emerald-900/30 border-emerald-700/40 text-emerald-300"
+                        : i === stageIdx
+                        ? "bg-indigo-900/40 border-indigo-600/50 text-indigo-200 animate-pulse"
+                        : "bg-slate-900 border-slate-800 text-slate-500"
+                    }`}
+                  >
+                    {s}
+                  </span>
+                ))}
+              </div>
             </div>
           )}
         </div>

@@ -27,6 +27,26 @@ export default function EnterpriseDashboard() {
   const [error, setError] = useState(null);
   const [currentRun, setCurrentRun] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [intake, setIntake] = useState({
+    orgName: "",
+    systemName: "",
+    profile: "",
+    file: null,
+    url: "",
+  });
+
+  const handleRunPipeline = () => {
+    if (intake.file) {
+      handleRun({
+        orgName: intake.orgName,
+        systemName: intake.systemName,
+        profile: intake.profile,
+        file: intake.file,
+      });
+    } else if (intake.url) {
+      handleRunURL({ orgName: intake.orgName, url: intake.url });
+    }
+  };
 
   const handleRunURL = async ({ orgName, url }) => {
     setError(null);
@@ -141,7 +161,7 @@ export default function EnterpriseDashboard() {
         <EnterpriseStatsCards refreshKey={refreshKey} />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <EnterpriseIntakePanel onRun={handleRun} onRunURL={handleRunURL} isRunning={isRunning} />
+          <EnterpriseIntakePanel intake={intake} setIntake={setIntake} />
           {currentRun ? (
             <EnterpriseResultCard
               result={currentRun.result}
@@ -158,7 +178,11 @@ export default function EnterpriseDashboard() {
           )}
         </div>
 
-        <SystemConfigurationPanel />
+        <SystemConfigurationPanel
+          intake={intake}
+          onRunPipeline={handleRunPipeline}
+          isRunning={isRunning}
+        />
 
         <ComplianceAlertsBar refreshKey={refreshKey} />
 
