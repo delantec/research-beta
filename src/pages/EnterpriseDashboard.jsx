@@ -5,6 +5,7 @@ import EnterpriseIntakePanel from "@/components/enterprise/EnterpriseIntakePanel
 import EnterpriseResultCard from "@/components/enterprise/EnterpriseResultCard";
 import EnterpriseLiveMonitor from "@/components/enterprise/EnterpriseLiveMonitor";
 import EnterpriseRunHistory from "@/components/enterprise/EnterpriseRunHistory";
+import EnterpriseURLScorePanel from "@/components/enterprise/EnterpriseURLScorePanel";
 import { Building2, AlertCircle } from "lucide-react";
 
 function readFileAsText(file) {
@@ -95,6 +96,8 @@ export default function EnterpriseDashboard() {
             </div>
           )}
         </div>
+
+        <EnterpriseURLScorePanel onScored={() => setRefreshKey((k) => k + 1)} />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <EnterpriseLiveMonitor key={`monitor-${refreshKey}`} />
