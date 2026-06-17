@@ -248,6 +248,14 @@
     "enterprise_scored_at": {
       "type": "string",
       "description": "ISO timestamp of the latest Enterprise scoring run"
+    },
+    "economic_impact_report": {
+      "type": "string",
+      "description": "JSON string of the latest AI-generated Economic Impact Analysis report (Enterprise only)"
+    },
+    "economic_impact_report_at": {
+      "type": "string",
+      "description": "ISO timestamp of the latest Economic Impact AI analysis run"
     }
   },
   "required": [

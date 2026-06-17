@@ -10,6 +10,7 @@ import { DollarSign, RefreshCw } from "lucide-react";
 import { computeEconomicImpact } from "@/lib/economicImpact";
 import EconomicImpactInputs from "./EconomicImpactInputs";
 import EconomicImpactResults from "./EconomicImpactResults";
+import EconomicImpactAIPanel from "./EconomicImpactAIPanel";
 
 const DEFAULT_INPUTS = {
   aeaScore: "",
@@ -140,6 +141,26 @@ export default function EconomicImpactPanel({ refreshKey }) {
           <EconomicImpactInputs inputs={inputs} setInputs={setInputs} />
           <EconomicImpactResults impact={impact} />
         </div>
+
+        <EconomicImpactAIPanel
+          assessmentId={selectedId}
+          assessment={assessments.find((a) => a.id === selectedId)}
+          aeaScore={toNum(inputs.aeaScore)}
+          aisScore={toNum(inputs.aisScore)}
+          spiScore={toNum(inputs.spiScore)}
+          ccsScore={toNum(inputs.ccsScore)}
+          inputs={{
+            monthlyTraffic: toNum(inputs.monthlyTraffic),
+            avgSessionDuration: toNum(inputs.avgSessionDuration),
+            bounceRate: toNum(inputs.bounceRate),
+            conversionRate: toNum(inputs.conversionRate),
+            avgRevenuePerConversion: toNum(inputs.avgRevenuePerConversion),
+            avgHourlyWage: toNum(inputs.avgHourlyWage, 22),
+          }}
+          impact={impact}
+          canRun={!!impact}
+          disabledReason={!impact ? "Complete all inputs above to enable analysis." : null}
+        />
       </CardContent>
     </Card>
   );

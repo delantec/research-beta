@@ -10,6 +10,7 @@ Deno.serve(async (req) => {
 
     const body = await req.json();
     const {
+      assessment_id,
       organization_name,
       system_product_name,
       system_type,
@@ -19,6 +20,7 @@ Deno.serve(async (req) => {
       ccsScore,
       inputs,
       impact,
+      persist = true,
     } = body;
 
     if (!impact || aeaScore == null || aisScore == null || spiScore == null) {
@@ -41,20 +43,18 @@ Deno.serve(async (req) => {
           `- ${v.label}: ${fmt(v.dailyValue)}/day (${(
             (v.dailyValue / impact.daily) *
             100
-          ).toFixed(1)}% of daily total)`
+          ).toFixed(1)}% of daily total). Mechanism: ${v.explanation} Traffic note: ${v.trafficNote}`
       )
       .join('\n');
 
-    const prompt = `You are a senior C.A.S. (Cognitive Attentional Standard) economic analyst.
-Your task is to produce a PRECISE, EVIDENCE-BASED economic impact analysis grounded in the numbers provided.
+    const prompt = `You are the senior C.A.S. (Cognitive Attentional Standard) Economic Analyst preparing a DETAILED economic impact report for the executive team and regulators.
 
-CRITICAL RULES:
-- Do NOT invent numbers. Use only the values supplied.
-- Be specific to this organization and system.
-- Cite exact dollar figures and percentages from the data.
-- Identify the single dominant loss vector and explain causation in plain English.
-- Recommend remediation only where the data justifies it (high vector share or >60 SPI).
-- Calibrate confidence honestly based on input quality.
+REPORT REQUIREMENTS:
+- Be EXPLICIT, DETAILED, and EVIDENCE-BASED. No vague language.
+- Use ONLY the supplied numbers. Cite exact dollar figures, percentages, and ratios.
+- Each section must reference specific values from the data provided.
+- Long-form prose where requested. Do NOT truncate or summarize prematurely.
+- Tie every claim back to AEA, AIS, SPI, CCS, traffic mechanics, or revenue mechanics.
 
 CONTEXT
 =======
@@ -63,10 +63,10 @@ System: ${system_product_name || 'N/A'} (${system_type || 'N/A'})
 
 C.A.S. SCORES (0-100)
 =====================
-AEA (Attention Equity): ${aeaScore} — higher = more equitable attention design
-AIS (Algorithmic Inequity): ${aisScore} — higher = more harmful amplification
+AEA (Attention Equity Assessment): ${aeaScore} — higher = more equitable attention design
+AIS (Algorithmic Inequity Score): ${aisScore} — higher = more harmful amplification
 SPI (Social Pressure Index): ${spiScore} — higher = more coercive pressure
-CCS (Composite Cognitive Standard, derived): ${ccsScore.toFixed(1)}
+CCS (Composite Cognitive Standard, derived): ${Number(ccsScore).toFixed(1)}
 
 TRAFFIC & REVENUE INPUTS
 ========================
@@ -96,20 +96,52 @@ Dominant Loss Vector: ${impact.dominant_loss}
 
 OUTPUT REQUIREMENTS
 ===================
-Return a JSON object with these exact fields:
+Return a JSON object with these EXACT fields. Each text field has a minimum length — do not violate it.
+
 {
-  "executive_summary": "2-3 precise sentences naming the organization, total annual loss, and the dominant driver with exact share %.",
-  "primary_driver_analysis": "3-4 sentences explaining WHY this vector dominates, linking specific C.A.S. scores and traffic metrics to the dollar outcome.",
-  "secondary_drivers": ["bullet 1 (vector + $/day + 1-line causation)", "bullet 2", "bullet 3"],
-  "score_interaction_diagnosis": "2-3 sentences on how AEA, AIS, and SPI interact to produce the observed effective bounce rate and suppressed conversions.",
-  "remediation_priorities": [
-    {"priority": 1, "action": "specific intervention", "projected_daily_recovery": "$X-$Y range", "rationale": "1 sentence"},
-    {"priority": 2, "action": "...", "projected_daily_recovery": "...", "rationale": "..."},
-    {"priority": 3, "action": "...", "projected_daily_recovery": "...", "rationale": "..."}
+  "executive_summary": "5-7 sentences. Name the organization, the system, the total annual loss in dollars, the dominant driver and its exact daily $ + share %, the effective bounce rate, the daily suppressed conversions, and the regulatory posture. Long-form prose, not bullets.",
+
+  "primary_driver_analysis": "8-12 sentences. Explain in depth WHY the dominant vector dominates. Walk through the causal chain from the relevant C.A.S. scores → user behavior change → traffic metric shift → dollar outcome. Cite the exact baseline vs effective values where applicable.",
+
+  "secondary_drivers": [
+    "Long sentence describing vector 2: name, daily $, % share, mechanism, which score is responsible, suggested first remediation.",
+    "Same for vector 3.",
+    "Same for vector 4.",
+    "Same for vector 5."
   ],
-  "regulatory_flag": "1-2 sentences. If SPI > 60, state DSA/consumer protection exposure explicitly; otherwise state no current accrual.",
+
+  "score_interaction_diagnosis": "6-9 sentences. Explain how AEA (${aeaScore}), AIS (${aisScore}), and SPI (${spiScore}) interact to produce the observed effective bounce rate of ${impact.effectiveBounceRate.toFixed(
+      2
+    )}% and the ${impact.dailySuppressedConversions.toFixed(
+      2
+    )} daily suppressed conversions. Identify which score is the structural bottleneck and which is the multiplier.",
+
+  "traffic_mechanics_explanation": "4-6 sentences. Walk through how the monthly traffic of ${Number(
+      inputs.monthlyTraffic
+    ).toLocaleString()} visits flows through bounce, session depth, and conversion to produce the per-day numbers shown.",
+
+  "revenue_at_risk_breakdown": {
+    "daily": "${fmt(impact.daily)}",
+    "weekly": "${fmt(impact.weekly)}",
+    "monthly": "${fmt(impact.monthly)}",
+    "quarterly": "${fmt(impact.quarterly)}",
+    "annual": "${fmt(impact.annual)}",
+    "narrative": "3-5 sentences explaining what the annual figure means in operational terms — e.g. equivalent FTEs, equivalent customer acquisition budget, or % of typical sector revenue."
+  },
+
+  "remediation_priorities": [
+    {"priority": 1, "action": "Specific, named intervention (e.g. 'Replace infinite scroll on product feed with paginated 20-item view').", "target_score": "Which C.A.S. score this moves (AEA / AIS / SPI / CCS).", "expected_score_delta": "e.g. 'AIS -8 to -12 points'", "projected_daily_recovery": "$X-$Y range, justified by the dominant vector math.", "rationale": "3-4 sentences linking the action to the score delta to the dollar recovery.", "implementation_horizon": "e.g. '30 days', '60 days', '1 quarter'"},
+    {"priority": 2, "action": "...", "target_score": "...", "expected_score_delta": "...", "projected_daily_recovery": "...", "rationale": "...", "implementation_horizon": "..."},
+    {"priority": 3, "action": "...", "target_score": "...", "expected_score_delta": "...", "projected_daily_recovery": "...", "rationale": "...", "implementation_horizon": "..."},
+    {"priority": 4, "action": "...", "target_score": "...", "expected_score_delta": "...", "projected_daily_recovery": "...", "rationale": "...", "implementation_horizon": "..."}
+  ],
+
+  "regulatory_flag": "4-6 sentences. If SPI > 60, state DSA Article 25 / FTC unfair-design / consumer protection exposure explicitly with the specific risk vector. If AIS > 60, address algorithmic accountability exposure. If both are below 60, state no current accrual but note watch thresholds.",
+
+  "assumptions_and_limitations": "3-5 sentences. State what is assumed (e.g. linearity of AIS amplification on bounce, uniform conversion value, no seasonality adjustment) and what could shift the projection up or down by >20%.",
+
   "confidence_level": "High | Medium | Low",
-  "confidence_rationale": "1 sentence explaining the confidence rating based on input completeness and score alignment."
+  "confidence_rationale": "2-3 sentences explaining the confidence rating based on input completeness, score alignment, and how extreme the values are."
 }`;
 
     const result = await base44.integrations.Core.InvokeLLM({
@@ -122,6 +154,18 @@ Return a JSON object with these exact fields:
           primary_driver_analysis: { type: 'string' },
           secondary_drivers: { type: 'array', items: { type: 'string' } },
           score_interaction_diagnosis: { type: 'string' },
+          traffic_mechanics_explanation: { type: 'string' },
+          revenue_at_risk_breakdown: {
+            type: 'object',
+            properties: {
+              daily: { type: 'string' },
+              weekly: { type: 'string' },
+              monthly: { type: 'string' },
+              quarterly: { type: 'string' },
+              annual: { type: 'string' },
+              narrative: { type: 'string' },
+            },
+          },
           remediation_priorities: {
             type: 'array',
             items: {
@@ -129,12 +173,16 @@ Return a JSON object with these exact fields:
               properties: {
                 priority: { type: 'number' },
                 action: { type: 'string' },
+                target_score: { type: 'string' },
+                expected_score_delta: { type: 'string' },
                 projected_daily_recovery: { type: 'string' },
                 rationale: { type: 'string' },
+                implementation_horizon: { type: 'string' },
               },
             },
           },
           regulatory_flag: { type: 'string' },
+          assumptions_and_limitations: { type: 'string' },
           confidence_level: { type: 'string' },
           confidence_rationale: { type: 'string' },
         },
@@ -147,7 +195,32 @@ Return a JSON object with these exact fields:
       },
     });
 
-    return Response.json({ analysis: result });
+    const generated_at = new Date().toISOString();
+    const payload = {
+      analysis: result,
+      generated_at,
+      inputs,
+      scores: { aeaScore, aisScore, spiScore, ccsScore },
+      impact_snapshot: {
+        daily: impact.daily,
+        weekly: impact.weekly,
+        monthly: impact.monthly,
+        quarterly: impact.quarterly,
+        annual: impact.annual,
+        effectiveBounceRate: impact.effectiveBounceRate,
+        dailySuppressedConversions: impact.dailySuppressedConversions,
+        dominant_loss: impact.dominant_loss,
+      },
+    };
+
+    if (persist && assessment_id) {
+      await base44.entities.Assessment.update(assessment_id, {
+        economic_impact_report: JSON.stringify(payload),
+        economic_impact_report_at: generated_at,
+      });
+    }
+
+    return Response.json({ ...payload, persisted: !!(persist && assessment_id) });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
