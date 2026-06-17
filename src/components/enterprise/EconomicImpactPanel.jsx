@@ -11,6 +11,7 @@ import { computeEconomicImpact } from "@/lib/economicImpact";
 import EconomicImpactInputs from "./EconomicImpactInputs";
 import EconomicImpactResults from "./EconomicImpactResults";
 import EconomicImpactAIPanel from "./EconomicImpactAIPanel";
+import EconomicImpactEstimatorPanel from "./EconomicImpactEstimatorPanel";
 
 const DEFAULT_INPUTS = {
   aeaScore: "",
@@ -143,6 +144,18 @@ export default function EconomicImpactPanel({ refreshKey }) {
           <EconomicImpactInputs inputs={inputs} setInputs={setInputs} />
           <EconomicImpactResults impact={impact} />
         </div>
+
+        <EconomicImpactEstimatorPanel
+          inputs={{
+            monthlyTraffic: inputs.monthlyTraffic,
+            avgSessionDuration: inputs.avgSessionDuration,
+            bounceRate: inputs.bounceRate,
+            conversionRate: inputs.conversionRate,
+            avgRevenuePerConversion: inputs.avgRevenuePerConversion,
+            avgHourlyWage: inputs.avgHourlyWage,
+            aisScore: inputs.aisScore,
+          }}
+        />
 
         <EconomicImpactAIPanel
           assessmentId={selectedId}
