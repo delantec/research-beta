@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,16 @@ import {
 } from "@/components/ui/select";
 import { Upload, Loader2, Zap } from "lucide-react";
 import { PROFILE_CATEGORIES } from "@/lib/enterpriseSystemProfiles";
+import { Progress } from "@/components/ui/progress";
+
+const PIPELINE_STAGES = [
+  "Ingesting input",
+  "Extracting signals",
+  "Normalizing variables",
+  "Computing ASM",
+  "Computing SIA",
+  "Finalizing CAS & Tier",
+];
 
 export default function EnterpriseIntakePanel({ onRun, onRunURL, isRunning }) {
   const [orgName, setOrgName] = useState("");
@@ -16,8 +26,19 @@ export default function EnterpriseIntakePanel({ onRun, onRunURL, isRunning }) {
   const [profile, setProfile] = useState("");
   const [file, setFile] = useState(null);
   const [url, setUrl] = useState("");
+  const [stageIdx, setStageIdx] = useState(0);
+
+  useEffect(() => {
+    if (!isRunning) { setStageIdx(0); return; }
+    setStageIdx(0);
+    const t = setInterval(() => {
+      setStageIdx((i) => (i < PIPELINE_STAGES.length - 1 ? i + 1 : i));
+    }, 1200);
+    return () => clearInterval(t);
+  }, [isRunning]);
 
   const canSubmit = !!file || !!url;
+  const progress = isRunning ? Math.min(95, ((stageIdx + 1) / PIPELINE_STAGES.length) * 100) : 0;
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -116,11 +137,39 @@ export default function EnterpriseIntakePanel({ onRun, onRunURL, isRunning }) {
             className="w-full bg-indigo-600 hover:bg-indigo-500 text-white"
           >
             {isRunning ? (
-              <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Auto-Scoring...</>
+              <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Running Enterprise Pipeline...</>
             ) : (
-              <>Run Auto-Score</>
+              <>Run Enterprise Pipeline</>
             )}
           </Button>
+
+          {isRunning && (
+            <div className="space-y-2 p-3 bg-slate-950 border border-slate-800 rounded-lg">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-slate-300 font-medium">
+                  Stage {stageIdx + 1} of {PIPELINE_STAGES.length}: {PIPELINE_STAGES[stageIdx]}
+                </span>
+                <span className="text-indigo-400 tabular-nums">{Math.round(progress)}%</span>
+              </div>
+              <Progress value={progress} className="h-2 bg-slate-800" />
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {PIPELINE_STAGES.map((s, i) => (
+                  <span
+                    key={s}
+                    className={`text-[10px] px-2 py-0.5 rounded border ${
+                      i < stageIdx
+                        ? "bg-emerald-900/30 border-emerald-700/40 text-emerald-300"
+                        : i === stageIdx
+                        ? "bg-indigo-900/40 border-indigo-600/50 text-indigo-200 animate-pulse"
+                        : "bg-slate-900 border-slate-800 text-slate-500"
+                    }`}
+                  >
+                    {s}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
         </form>
       </CardContent>
     </Card>
