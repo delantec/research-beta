@@ -34,6 +34,8 @@ import EnterpriseAssessmentDetail from './pages/EnterpriseAssessmentDetail';
 import EnterpriseAssessmentsList from './pages/EnterpriseAssessmentsList';
 import EconomicImpactAnalyses from './pages/EconomicImpactAnalyses';
 import EconomicImpactDetail from './pages/EconomicImpactDetail';
+import EconomicImpactComparisons from './pages/EconomicImpactComparisons';
+import EconomicImpactComparisonDetail from './pages/EconomicImpactComparisonDetail';
 
 const { Pages, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -91,6 +93,8 @@ const AuthenticatedApp = () => {
       <Route path="/enterprise-assessments" element={<LayoutWrapper currentPageName="EnterpriseAssessmentsList"><EnterpriseAssessmentsList /></LayoutWrapper>} />
       <Route path="/economic-impact-analyses" element={<LayoutWrapper currentPageName="EconomicImpactAnalyses"><EconomicImpactAnalyses /></LayoutWrapper>} />
       <Route path="/economic-impact-analysis/:id" element={<LayoutWrapper currentPageName="EconomicImpactDetail"><EconomicImpactDetail /></LayoutWrapper>} />
+      <Route path="/economic-impact-comparisons" element={<LayoutWrapper currentPageName="EconomicImpactComparisons"><EconomicImpactComparisons /></LayoutWrapper>} />
+      <Route path="/economic-impact-comparison/:id" element={<LayoutWrapper currentPageName="EconomicImpactComparisonDetail"><EconomicImpactComparisonDetail /></LayoutWrapper>} />
 
       {/* Legacy pages from pagesConfig */}
       {Object.entries(Pages).map(([path, Page]) => (

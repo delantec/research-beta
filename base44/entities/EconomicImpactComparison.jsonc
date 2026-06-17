@@ -1,0 +1,37 @@
+{
+  "name": "EconomicImpactComparison",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Human-readable title for the comparison (e.g. 'TikTok vs Instagram - Q2')"
+    },
+    "description": {
+      "type": "string",
+      "description": "Optional notes about the purpose of the comparison"
+    },
+    "assessment_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Ordered list of Assessment ids included in this comparison"
+    },
+    "platforms_snapshot": {
+      "type": "string",
+      "description": "JSON string of the platforms compared with their key metrics (org name, system, scores, impact snapshot, inputs)"
+    },
+    "comparison_report": {
+      "type": "string",
+      "description": "JSON string of the LLM-generated comparison analysis (winners, deltas, narrative, recommendations, consistency check)"
+    },
+    "generated_at": {
+      "type": "string",
+      "description": "ISO timestamp when the comparison was generated"
+    }
+  },
+  "required": [
+    "title",
+    "assessment_ids"
+  ]
+}
