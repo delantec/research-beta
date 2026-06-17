@@ -376,6 +376,7 @@ export default function AssessmentDetail() {
           {/* ECONOMIC IMPACT TAB */}
           <TabsContent value="economic" className="mt-4">
             <EconomicImpactTab
+              assessment={assessment}
               aeaScore={aeaScore}
               aisScore={aisScore}
               spiScore={spiScore}

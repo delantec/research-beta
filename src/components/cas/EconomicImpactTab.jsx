@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { DollarSign, AlertCircle } from "lucide-react";
 import { computeEconomicImpact } from "@/lib/economicImpact";
+import EconomicImpactAIAnalysis from "./EconomicImpactAIAnalysis";
 
 const PERIODS = [
   { key: "daily", label: "Daily" },
@@ -100,7 +101,7 @@ function VectorCard({ vector, dailyTotal, isDominant }) {
   );
 }
 
-export default function EconomicImpactTab({ aeaScore, aisScore, spiScore }) {
+export default function EconomicImpactTab({ assessment, aeaScore, aisScore, spiScore }) {
   const [inputs, setInputs] = useState(DEFAULTS);
   const [period, setPeriod] = useState("annual");
 
@@ -113,6 +114,10 @@ export default function EconomicImpactTab({ aeaScore, aisScore, spiScore }) {
     () => Object.values(inputs).every((v) => v !== "" && v !== null),
     [inputs]
   );
+
+  const derivedCCS = hasAllScores
+    ? (aeaScore.total + (100 - aisScore.total) + (100 - spiScore.total)) / 3
+    : null;
 
   const impact = useMemo(() => {
     if (!hasAllScores || !hasAllInputs) return null;
@@ -276,6 +281,17 @@ export default function EconomicImpactTab({ aeaScore, aisScore, spiScore }) {
                   ))}
                 </div>
               </div>
+
+              {/* AI Analysis */}
+              <EconomicImpactAIAnalysis
+                assessment={assessment}
+                aeaScore={aeaScore.total}
+                aisScore={aisScore.total}
+                spiScore={spiScore.total}
+                ccsScore={derivedCCS}
+                inputs={inputs}
+                impact={impact}
+              />
 
               {/* Disclaimer */}
               <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-6 leading-relaxed">
