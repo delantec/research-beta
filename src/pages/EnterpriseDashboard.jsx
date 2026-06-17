@@ -147,7 +147,7 @@ export default function EnterpriseDashboard() {
           </div>
           <div>
             <h1 className="text-xl font-bold text-slate-100">Enterprise Dashboard</h1>
-            <p className="text-xs text-slate-500">C.A.S. Enterprise Platform V4.0 · Upload → Parse → Map → Normalize → Compute → Store → Output</p>
+            <p className="text-xs text-slate-500">C.A.S. Enterprise Platform Beta V1.0</p>
           </div>
         </div>
 
