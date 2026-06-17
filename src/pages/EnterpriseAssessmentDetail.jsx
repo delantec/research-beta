@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { ArrowLeft, Download, AlertCircle, Building2, Loader2 } from "lucide-react";
+import ExportGuardButton from "@/components/exports/ExportGuardButton";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TIER_COLORS } from "@/lib/enterpriseCAS";
@@ -44,29 +45,7 @@ export default function EnterpriseAssessmentDetail() {
     return () => { cancelled = true; };
   }, [id]);
 
-  const handleExportPDF = async () => {
-    setExporting(true);
-    try {
-      const res = await base44.functions.invoke("exportEnterpriseReportPDF", { assessment_id: id });
-      const data = res?.data || res;
-      if (data instanceof Blob) {
-        const url = URL.createObjectURL(data);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `CAS-Enterprise-Report-${id}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-      } else if (data?.file_url) {
-        window.open(data.file_url, "_blank");
-      }
-    } catch (e) {
-      setError(e.message || "PDF export failed");
-    } finally {
-      setExporting(false);
-    }
-  };
+  // Direct exports replaced by ExportGuardButton
 
   if (loading) {
     return (
@@ -102,26 +81,7 @@ export default function EnterpriseAssessmentDetail() {
       : null;
   } catch { /* */ }
 
-  const handleExportEconomicPDF = async () => {
-    try {
-      const res = await base44.functions.invoke("exportEconomicImpactPDF", { assessment_id: id });
-      const data = res?.data || res;
-      if (data instanceof Blob) {
-        const url = URL.createObjectURL(data);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `Economic-Impact-${assessment.organization_name || id}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-      } else if (data?.file_url) {
-        window.open(data.file_url, "_blank");
-      }
-    } catch (e) {
-      setError(e.message || "PDF export failed");
-    }
-  };
+
 
   if (!result) {
     return (
@@ -167,14 +127,17 @@ export default function EnterpriseAssessmentDetail() {
           <Button variant="ghost" onClick={() => navigate(-1)} className="text-slate-300">
             <ArrowLeft className="w-4 h-4 mr-1" /> Back
           </Button>
-          <Button
-            onClick={handleExportPDF}
-            disabled={exporting}
+          <ExportGuardButton
+            exportType="enterprise_assessment"
+            targetId={id}
+            targetLabel={`${assessment.organization_name || ""} — ${assessment.system_product_name || ""}`}
+            functionName="exportEnterpriseReportPDF"
+            functionPayload={{ assessment_id: id }}
+            filename={`CAS-Enterprise-Report-${id}.pdf`}
+            label="Export PDF Report"
+            size="default"
             className="bg-indigo-600 hover:bg-indigo-700 text-white"
-          >
-            {exporting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
-            Export PDF Report
-          </Button>
+          />
         </div>
 
         {/* Cover */}
@@ -269,13 +232,16 @@ export default function EnterpriseAssessmentDetail() {
           <ReportSection
             title="Economic Impact Analysis"
             action={
-              <Button
-                size="sm"
-                onClick={handleExportEconomicPDF}
+              <ExportGuardButton
+                exportType="economic_impact_analysis"
+                targetId={id}
+                targetLabel={`${assessment.organization_name || ""} — ${assessment.system_product_name || ""} (Economic Impact)`}
+                functionName="exportEconomicImpactPDF"
+                functionPayload={{ assessment_id: id }}
+                filename={`Economic-Impact-${assessment.organization_name || id}.pdf`}
+                label="Export Analysis PDF"
                 className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs"
-              >
-                <Download className="w-3 h-3 mr-1" /> Export Analysis PDF
-              </Button>
+              />
             }
           >
             <EconomicImpactReportView report={economicReport} />

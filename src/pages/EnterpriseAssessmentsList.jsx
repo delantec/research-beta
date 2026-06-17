@@ -5,15 +5,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Building2, Download, Loader2, Search, FileText } from "lucide-react";
+import { Building2, Loader2, Search, FileText } from "lucide-react";
 import { TIER_COLORS } from "@/lib/enterpriseCAS";
+import ExportGuardButton from "@/components/exports/ExportGuardButton";
 
 export default function EnterpriseAssessmentsList() {
   const navigate = useNavigate();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
-  const [exportingId, setExportingId] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -31,30 +31,6 @@ export default function EnterpriseAssessmentsList() {
     })();
     return () => { cancelled = true; };
   }, []);
-
-  const handleExport = async (row) => {
-    setExportingId(row.id);
-    try {
-      const res = await base44.functions.invoke("exportEnterpriseReportPDF", {
-        assessment_id: row.id,
-      });
-      const data = res?.data || res;
-      if (data instanceof Blob) {
-        const url = URL.createObjectURL(data);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `CAS-Enterprise-Report-${row.organization_name || row.id}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-      } else if (data?.file_url) {
-        window.open(data.file_url, "_blank");
-      }
-    } finally {
-      setExportingId(null);
-    }
-  };
 
   const filtered = rows.filter((r) => {
     if (!query) return true;
@@ -183,19 +159,18 @@ export default function EnterpriseAssessmentsList() {
                               >
                                 View
                               </Button>
-                              <Button
-                                size="sm"
-                                onClick={() => handleExport(row)}
-                                disabled={exportingId === row.id || !row.enterprise_result}
-                                className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs disabled:opacity-50"
-                              >
-                                {exportingId === row.id ? (
-                                  <Loader2 className="w-3 h-3 mr-1 animate-spin" />
-                                ) : (
-                                  <Download className="w-3 h-3 mr-1" />
-                                )}
-                                PDF
-                              </Button>
+                              {row.enterprise_result && (
+                                <ExportGuardButton
+                                  exportType="enterprise_assessment"
+                                  targetId={row.id}
+                                  targetLabel={`${row.organization_name || ""} — ${row.system_product_name || ""}`}
+                                  functionName="exportEnterpriseReportPDF"
+                                  functionPayload={{ assessment_id: row.id }}
+                                  filename={`CAS-Enterprise-Report-${row.organization_name || row.id}.pdf`}
+                                  label="PDF"
+                                  className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs"
+                                />
+                              )}
                             </div>
                           </td>
                         </tr>

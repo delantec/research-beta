@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { ArrowLeft, Download, AlertCircle, Scale, Loader2 } from "lucide-react";
+import { ArrowLeft, AlertCircle, Scale, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import EconomicImpactComparisonView from "@/components/enterprise/EconomicImpactComparisonView";
+import ExportGuardButton from "@/components/exports/ExportGuardButton";
 
 export default function EconomicImpactComparisonDetail() {
   const { id } = useParams();
@@ -11,7 +12,6 @@ export default function EconomicImpactComparisonDetail() {
   const [comparison, setComparison] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -31,32 +31,6 @@ export default function EconomicImpactComparisonDetail() {
     })();
     return () => { cancelled = true; };
   }, [id]);
-
-  const handleExport = async () => {
-    setExporting(true);
-    try {
-      const res = await base44.functions.invoke("exportEconomicImpactComparisonPDF", {
-        comparison_id: id,
-      });
-      const data = res?.data || res;
-      if (data instanceof Blob) {
-        const url = URL.createObjectURL(data);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `Economic-Impact-Comparison-${comparison?.title || id}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-      } else if (data?.file_url) {
-        window.open(data.file_url, "_blank");
-      }
-    } catch (e) {
-      setError(e.message || "PDF export failed");
-    } finally {
-      setExporting(false);
-    }
-  };
 
   if (loading) {
     return (
@@ -102,14 +76,17 @@ export default function EconomicImpactComparisonDetail() {
           <Button variant="ghost" onClick={() => navigate(-1)} className="text-slate-300">
             <ArrowLeft className="w-4 h-4 mr-1" /> Back
           </Button>
-          <Button
-            onClick={handleExport}
-            disabled={exporting}
+          <ExportGuardButton
+            exportType="economic_impact_comparison"
+            targetId={id}
+            targetLabel={`Comparison: ${comparison?.title || id}`}
+            functionName="exportEconomicImpactComparisonPDF"
+            functionPayload={{ comparison_id: id }}
+            filename={`Economic-Impact-Comparison-${comparison?.title || id}.pdf`}
+            label="Export Comparison PDF"
+            size="default"
             className="bg-purple-600 hover:bg-purple-700 text-white"
-          >
-            {exporting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
-            Export Comparison PDF
-          </Button>
+          />
         </div>
 
         {/* Cover */}

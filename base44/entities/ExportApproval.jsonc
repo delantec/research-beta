@@ -1,0 +1,76 @@
+{
+  "name": "ExportApproval",
+  "type": "object",
+  "properties": {
+    "export_type": {
+      "type": "string",
+      "enum": [
+        "assessment",
+        "enterprise_assessment",
+        "economic_impact_analysis",
+        "economic_impact_comparison"
+      ],
+      "description": "Which kind of report is being exported"
+    },
+    "target_id": {
+      "type": "string",
+      "description": "ID of the assessment or comparison being exported"
+    },
+    "target_label": {
+      "type": "string",
+      "description": "Human-readable label (e.g. organization name + system)"
+    },
+    "function_name": {
+      "type": "string",
+      "description": "Backend function used to generate the PDF"
+    },
+    "requester_email": {
+      "type": "string",
+      "description": "Email of the user who requested the export"
+    },
+    "requester_name": {
+      "type": "string",
+      "description": "Display name of the requester"
+    },
+    "requester_role": {
+      "type": "string",
+      "description": "Role of the requester at time of request"
+    },
+    "justification": {
+      "type": "string",
+      "description": "Optional justification supplied by the requester"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "rejected"
+      ],
+      "default": "pending",
+      "description": "Current state of the approval"
+    },
+    "reviewer_email": {
+      "type": "string",
+      "description": "Email of the reviewer who approved/rejected"
+    },
+    "reviewer_name": {
+      "type": "string",
+      "description": "Display name of the reviewer"
+    },
+    "review_notes": {
+      "type": "string",
+      "description": "Notes provided by the reviewer"
+    },
+    "reviewed_at": {
+      "type": "string",
+      "description": "ISO timestamp when the request was reviewed"
+    }
+  },
+  "required": [
+    "export_type",
+    "target_id",
+    "function_name",
+    "requester_email"
+  ]
+}

@@ -5,7 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { DollarSign, Download, Loader2, Search, ExternalLink } from "lucide-react";
+import { DollarSign, Loader2, Search, ExternalLink } from "lucide-react";
+import ExportGuardButton from "@/components/exports/ExportGuardButton";
 
 function formatUSD(n) {
   const v = Number(n);
@@ -22,7 +23,6 @@ export default function EconomicImpactAnalyses() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
-  const [exportingId, setExportingId] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -40,30 +40,6 @@ export default function EconomicImpactAnalyses() {
     })();
     return () => { cancelled = true; };
   }, []);
-
-  const handleExport = async (row) => {
-    setExportingId(row.id);
-    try {
-      const res = await base44.functions.invoke("exportEconomicImpactPDF", {
-        assessment_id: row.id,
-      });
-      const data = res?.data || res;
-      if (data instanceof Blob) {
-        const url = URL.createObjectURL(data);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `Economic-Impact-${row.organization_name || row.id}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-      } else if (data?.file_url) {
-        window.open(data.file_url, "_blank");
-      }
-    } finally {
-      setExportingId(null);
-    }
-  };
 
   const parse = (row) => {
     try { return row.economic_impact_report ? JSON.parse(row.economic_impact_report) : null; } catch { return null; }
@@ -177,19 +153,16 @@ export default function EconomicImpactAnalyses() {
                               >
                                 <ExternalLink className="w-3 h-3 mr-1" /> View
                               </Button>
-                              <Button
-                                size="sm"
-                                onClick={() => handleExport(row)}
-                                disabled={exportingId === row.id}
-                                className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs disabled:opacity-50"
-                              >
-                                {exportingId === row.id ? (
-                                  <Loader2 className="w-3 h-3 mr-1 animate-spin" />
-                                ) : (
-                                  <Download className="w-3 h-3 mr-1" />
-                                )}
-                                PDF
-                              </Button>
+                              <ExportGuardButton
+                                exportType="economic_impact_analysis"
+                                targetId={row.id}
+                                targetLabel={`${row.organization_name || ""} — ${row.system_product_name || ""} (Economic Impact)`}
+                                functionName="exportEconomicImpactPDF"
+                                functionPayload={{ assessment_id: row.id }}
+                                filename={`Economic-Impact-${row.organization_name || row.id}.pdf`}
+                                label="PDF"
+                                className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs"
+                              />
                             </div>
                           </td>
                         </tr>

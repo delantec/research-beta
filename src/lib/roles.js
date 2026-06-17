@@ -15,6 +15,9 @@ export const ROLES = {
   OBSERVER: 'observer',
   RESEARCHER: 'researcher',
   TRAINEE: 'trainee',
+  SUPER_ADMIN: 'super_admin',
+  LEAD_ENTERPRISE_ASSESSOR: 'lead_enterprise_assessor',
+  ENTERPRISE_ASSESSOR: 'enterprise_assessor',
 };
 
 export const ROLE_LABELS = {
@@ -24,6 +27,9 @@ export const ROLE_LABELS = {
   observer: 'Observer',
   researcher: 'Researcher',
   trainee: 'Trainee',
+  super_admin: 'Super Admin',
+  lead_enterprise_assessor: 'Lead Enterprise Assessor',
+  enterprise_assessor: 'Enterprise Assessor',
 };
 
 export const ROLE_COLORS = {
@@ -33,6 +39,9 @@ export const ROLE_COLORS = {
   observer: 'bg-slate-100 text-slate-600 border-slate-200',
   researcher: 'bg-amber-100 text-amber-800 border-amber-200',
   trainee: 'bg-cyan-100 text-cyan-800 border-cyan-200',
+  super_admin: 'bg-rose-100 text-rose-800 border-rose-200',
+  lead_enterprise_assessor: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+  enterprise_assessor: 'bg-sky-100 text-sky-800 border-sky-200',
 };
 
 /** Returns all roles for a user (supports multi-role via `roles` array) */
@@ -69,6 +78,36 @@ export const isResearcherUser = (user) =>
   user?.role === 'researcher' && !hasRole(user, 'admin') && !hasRole(user, 'assessor');
 
 export const canTakeActions = (user) => !isObserverUser(user);
+
+/* ============================================================
+ * Export approval permissions
+ * - Super Admin: full power, can export anything directly + approve
+ * - Lead Enterprise Assessor: can export directly + approve
+ * - Enterprise Assessor: must request approval to export
+ * - Everyone else falls back to legacy admin/authority gating
+ * ============================================================ */
+export const isSuperAdmin = (user) =>
+  user?.role === 'super_admin' || hasRole(user, 'super_admin');
+
+export const isLeadEnterpriseAssessor = (user) =>
+  user?.role === 'lead_enterprise_assessor' || hasRole(user, 'lead_enterprise_assessor');
+
+export const isEnterpriseAssessor = (user) =>
+  user?.role === 'enterprise_assessor' || hasRole(user, 'enterprise_assessor');
+
+/** Can directly export reports without needing approval. */
+export const canExportReports = (user) =>
+  isSuperAdmin(user) ||
+  isLeadEnterpriseAssessor(user) ||
+  user?.role === 'admin' ||
+  hasRole(user, 'admin');
+
+/** Must submit an export approval request before downloading. */
+export const mustRequestExportApproval = (user) => isEnterpriseAssessor(user);
+
+/** Can approve / reject pending export approval requests. */
+export const canApproveExports = (user) =>
+  isSuperAdmin(user) || isLeadEnterpriseAssessor(user);
 
 export const isIntakeComplete = (assessment) => {
   const base = [

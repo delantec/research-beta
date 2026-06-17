@@ -36,6 +36,7 @@ import EconomicImpactAnalyses from './pages/EconomicImpactAnalyses';
 import EconomicImpactDetail from './pages/EconomicImpactDetail';
 import EconomicImpactComparisons from './pages/EconomicImpactComparisons';
 import EconomicImpactComparisonDetail from './pages/EconomicImpactComparisonDetail';
+import ExportApprovals from './pages/ExportApprovals';
 
 const { Pages, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -95,6 +96,7 @@ const AuthenticatedApp = () => {
       <Route path="/economic-impact-analysis/:id" element={<LayoutWrapper currentPageName="EconomicImpactDetail"><EconomicImpactDetail /></LayoutWrapper>} />
       <Route path="/economic-impact-comparisons" element={<LayoutWrapper currentPageName="EconomicImpactComparisons"><EconomicImpactComparisons /></LayoutWrapper>} />
       <Route path="/economic-impact-comparison/:id" element={<LayoutWrapper currentPageName="EconomicImpactComparisonDetail"><EconomicImpactComparisonDetail /></LayoutWrapper>} />
+      <Route path="/export-approvals" element={<LayoutWrapper currentPageName="ExportApprovals"><ExportApprovals /></LayoutWrapper>} />
 
       {/* Legacy pages from pagesConfig */}
       {Object.entries(Pages).map(([path, Page]) => (

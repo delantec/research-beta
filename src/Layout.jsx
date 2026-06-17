@@ -26,6 +26,7 @@ const navItems = [
   { icon: "🏛️", label: "Enterprise Assessments", url: "/enterprise-assessments" },
   { icon: "💰", label: "Economic Impact Analysis", url: "/economic-impact-analyses" },
   { icon: "⚖️", label: "Economic Impact Comparisons", url: "/economic-impact-comparisons" },
+  { icon: "🛡️", label: "Export Approvals", url: "/export-approvals" },
 ];
 
 function SidebarContent({ activePath, dark, toggleTheme, user, onNavClick }) {
