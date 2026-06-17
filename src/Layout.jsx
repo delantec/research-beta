@@ -3,8 +3,14 @@ import { Link, useLocation } from "react-router-dom";
 import { Sun, Moon, LogOut } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import ObserverBanner from "@/components/cas/ObserverBanner";
-import { isObserverUser } from "@/lib/roles";
+import { isObserverUser, getUserRoles } from "@/lib/roles";
 import CassieChat from "@/components/cassie/CassieChat";
+
+const ENTERPRISE_ONLY_ROLES = new Set([
+  "super_admin",
+  "lead_enterprise_assessor",
+  "enterprise_assessor",
+]);
 
 const navItems = [
   { icon: "📊", label: "Dashboard", url: "/cas-dashboard" },
@@ -22,20 +28,27 @@ const navItems = [
   { icon: "🇪🇺", label: "DSA Risk Module", url: "/dsa-risk" },
   { icon: "⚖️", label: "Comparison Dashboard", url: "/comparison" },
   { icon: "✉️", label: "Messages", url: "/messaging" },
-  { icon: "🏢", label: "Enterprise Dashboard", url: "/enterprise-dashboard" },
-  { icon: "🏛️", label: "Enterprise Assessments", url: "/enterprise-assessments" },
-  { icon: "💰", label: "Economic Impact Analysis", url: "/economic-impact-analyses" },
-  { icon: "⚖️", label: "Economic Impact Comparisons", url: "/economic-impact-comparisons" },
-  { icon: "🛡️", label: "Export Approvals", url: "/export-approvals" },
+  { icon: "🏢", label: "Enterprise Dashboard", url: "/enterprise-dashboard", enterpriseOnly: true },
+  { icon: "🏛️", label: "Enterprise Assessments", url: "/enterprise-assessments", enterpriseOnly: true },
+  { icon: "💰", label: "Economic Impact Analysis", url: "/economic-impact-analyses", enterpriseOnly: true },
+  { icon: "⚖️", label: "Economic Impact Comparisons", url: "/economic-impact-comparisons", enterpriseOnly: true },
+  { icon: "🛡️", label: "Export Approvals", url: "/export-approvals", enterpriseOnly: true },
 ];
 
+function canSeeEnterprise(user) {
+  const roles = getUserRoles(user);
+  return roles.some((r) => ENTERPRISE_ONLY_ROLES.has(r));
+}
+
 function SidebarContent({ activePath, dark, toggleTheme, user, onNavClick }) {
+  const enterpriseVisible = canSeeEnterprise(user);
+  const visibleItems = navItems.filter((item) => !item.enterpriseOnly || enterpriseVisible);
   return (
     <div className="w-64 flex-shrink-0 bg-slate-900 border-r border-slate-800 flex flex-col h-full">
       <nav className="flex-1 p-6 overflow-y-auto min-h-0">
         <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-4">Navigation</p>
         <div className="space-y-1">
-          {navItems.map((item) => {
+          {visibleItems.map((item) => {
             const active = activePath === item.url;
             return (
               <Link
