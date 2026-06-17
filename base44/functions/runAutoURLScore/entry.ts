@@ -93,7 +93,7 @@ ${text || '(no readable text extracted)'}
 Score this page. Return AL, EI, CS, DI, AB as numbers between 0 and 1 (two decimals), plus a concise reasoning paragraph explaining the scores and which anchor (if any) applied.`;
 
     const llmRes = await base44.integrations.Core.InvokeLLM({
-      model: 'claude_opus_4_7',
+      model: 'claude_opus_4_8',
       prompt,
       response_json_schema: {
         type: 'object',
