@@ -71,8 +71,9 @@ export default function EconomicImpactPanel({ refreshKey }) {
   };
 
   const canCompute = useMemo(() => {
+    // Results render as soon as traffic + revenue mechanics are present.
+    // C.A.S. scores default to 0 if not yet entered so users see live impact.
     const required = [
-      "aeaScore", "aisScore", "spiScore",
       "monthlyTraffic", "avgSessionDuration",
       "bounceRate", "conversionRate", "avgRevenuePerConversion",
     ];
