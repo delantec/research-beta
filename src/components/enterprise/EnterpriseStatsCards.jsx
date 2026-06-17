@@ -32,17 +32,10 @@ export default function EnterpriseStatsCards({ refreshKey }) {
       ).length;
       const newToday = all.filter((a) => (a.created_date || "").slice(0, 10) === todayStr).length;
 
-      let online = 0;
-      try {
-        const users = await base44.entities.User.list("-updated_date", 200);
-        const cutoff = Date.now() - 15 * 60 * 1000;
-        online = users.filter((u) => new Date(u.updated_date || 0).getTime() > cutoff).length;
-      } catch { /* ignore */ }
-
-      if (!cancelled) setStats({ active, total: all.length, newToday, online });
+      if (!cancelled) setStats({ active, total: all.length, newToday, online: 0 });
     };
     load();
-    const i = setInterval(load, 10000);
+    const i = setInterval(load, 60000);
     return () => { cancelled = true; clearInterval(i); };
   }, [refreshKey]);
 

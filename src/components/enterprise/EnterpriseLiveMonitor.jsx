@@ -33,7 +33,7 @@ export default function EnterpriseLiveMonitor() {
       setHistory(series);
     };
     load();
-    const id = setInterval(load, 5000);
+    const id = setInterval(load, 60000);
     return () => { cancelled = true; clearInterval(id); };
   }, []);
 
@@ -71,7 +71,7 @@ export default function EnterpriseLiveMonitor() {
             </ResponsiveContainer>
           </div>
         )}
-        <p className="text-[11px] text-slate-500 mt-2 text-right">Auto-refreshes every 5s.</p>
+        <p className="text-[11px] text-slate-500 mt-2 text-right">Auto-refreshes every 60s.</p>
       </CardContent>
     </Card>
   );

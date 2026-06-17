@@ -15,7 +15,7 @@ export default function RecentAssessmentsPanel({ refreshKey }) {
       if (!cancelled) setItems(list);
     };
     load();
-    const i = setInterval(load, 8000);
+    const i = setInterval(load, 60000);
     return () => { cancelled = true; clearInterval(i); };
   }, [refreshKey]);
 

@@ -36,7 +36,7 @@ export default function AssessmentSummaryPanel({ refreshKey }) {
       if (!cancelled) setCounts(c);
     };
     load();
-    const i = setInterval(load, 10000);
+    const i = setInterval(load, 60000);
     return () => { cancelled = true; clearInterval(i); };
   }, [refreshKey]);
 

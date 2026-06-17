@@ -44,7 +44,7 @@ export default function ComplianceAlertsBar({ refreshKey }) {
       if (!cancelled) setGroups(grouped);
     };
     load();
-    const i = setInterval(load, 10000);
+    const i = setInterval(load, 60000);
     return () => { cancelled = true; clearInterval(i); };
   }, [refreshKey]);
 
