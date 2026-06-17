@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import {
-  Sparkles, Loader2, AlertTriangle, ShieldAlert, FileText, CheckCircle2,
+  Loader2, AlertTriangle, ShieldAlert, FileText, CheckCircle2,
 } from "lucide-react";
 
 const CONFIDENCE_COLORS = {
@@ -89,8 +89,8 @@ export default function EconomicImpactAIPanel({
     <div className="mt-6 border border-indigo-700/50 rounded-xl bg-gradient-to-br from-indigo-950/40 to-slate-900 p-5">
       <div className="flex items-start justify-between gap-3 flex-wrap mb-4">
         <div>
-          <h4 className="text-sm font-bold text-slate-100 flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-indigo-400" /> Economic Impact Analysis
+          <h4 className="text-sm font-bold text-slate-100">
+            Economic Impact Analysis
           </h4>
           <p className="text-xs text-slate-400 mt-0.5">
             Runs a precision reasoning model against the assessment's C.A.S. scores
@@ -115,10 +115,7 @@ export default function EconomicImpactAIPanel({
                 <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> Analyzing...
               </>
             ) : (
-              <>
-                <Sparkles className="w-3.5 h-3.5 mr-1.5" />
-                {analysis ? "Re-run Analysis" : "Run Analysis"}
-              </>
+              analysis ? "Re-run Analysis" : "Run Analysis"
             )}
           </Button>
           {blockReason && (
