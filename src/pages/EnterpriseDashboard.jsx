@@ -6,6 +6,11 @@ import EnterpriseResultCard from "@/components/enterprise/EnterpriseResultCard";
 import EnterpriseLiveMonitor from "@/components/enterprise/EnterpriseLiveMonitor";
 import EnterpriseRunHistory from "@/components/enterprise/EnterpriseRunHistory";
 import SystemConfigurationPanel from "@/components/enterprise/SystemConfigurationPanel";
+import EnterpriseStatsCards from "@/components/enterprise/EnterpriseStatsCards";
+import ComplianceAlertsBar from "@/components/enterprise/ComplianceAlertsBar";
+import RecentActivityPanel from "@/components/enterprise/RecentActivityPanel";
+import RecentAssessmentsPanel from "@/components/enterprise/RecentAssessmentsPanel";
+import AssessmentSummaryPanel from "@/components/enterprise/AssessmentSummaryPanel";
 import { Building2, AlertCircle } from "lucide-react";
 
 function readFileAsText(file) {
@@ -133,6 +138,21 @@ export default function EnterpriseDashboard() {
           </div>
         )}
 
+        <EnterpriseStatsCards refreshKey={refreshKey} />
+
+        <ComplianceAlertsBar refreshKey={refreshKey} />
+
+        <EnterpriseLiveMonitor key={`monitor-${refreshKey}`} />
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <RecentActivityPanel refreshKey={refreshKey} />
+          <div className="lg:col-span-2">
+            <RecentAssessmentsPanel refreshKey={refreshKey} />
+          </div>
+        </div>
+
+        <AssessmentSummaryPanel refreshKey={refreshKey} />
+
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <EnterpriseIntakePanel onRun={handleRun} onRunURL={handleRunURL} isRunning={isRunning} />
           {currentRun ? (
@@ -153,10 +173,7 @@ export default function EnterpriseDashboard() {
 
         <SystemConfigurationPanel />
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <EnterpriseLiveMonitor key={`monitor-${refreshKey}`} />
-          <EnterpriseRunHistory refreshKey={refreshKey} />
-        </div>
+        <EnterpriseRunHistory refreshKey={refreshKey} />
       </div>
     </div>
   );
