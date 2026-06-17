@@ -172,7 +172,7 @@ export default function EconomicImpactAnalyses() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => navigate(`/enterprise-assessment/${row.id}`)}
+                                onClick={() => navigate(`/economic-impact-analysis/${row.id}`)}
                                 className="text-xs text-slate-300 hover:text-slate-100"
                               >
                                 <ExternalLink className="w-3 h-3 mr-1" /> View
