@@ -30,20 +30,21 @@ function toNum(v, fallback = 0) {
   return Number.isFinite(n) ? n : fallback;
 }
 
-// Map an enterprise result (Variables 0–1 lower=better) onto 0–100 score inputs.
-// We derive AEA/AIS/SPI/CCS approximations from the enterprise variables so
-// the panel can be pre-populated from a real assessment.
+// Populate AEA / AIS / SPI / CCS directly from the selected enterprise
+// assessment's scored result. CCS is composed from the underlying behavior
+// variables (DI + AB) when not present as a top-level score.
 function deriveScoresFromAssessment(assessment) {
   if (!assessment?.enterprise_result) return null;
   let r;
   try { r = JSON.parse(assessment.enterprise_result); } catch { return null; }
   const v = r.Variables || {};
-  const pct = (x) => Math.round(Math.min(1, Math.max(0, x ?? 0)) * 100);
+  const round = (x) => Math.round(Math.min(100, Math.max(0, Number(x) || 0)));
+  const pct01 = (x) => round(Math.min(1, Math.max(0, x ?? 0)) * 100);
   return {
-    aeaScore: pct(v.AL),
-    aisScore: pct(v.EI),
-    spiScore: pct(v.CS),
-    ccsScore: pct((v.DI + v.AB) / 2),
+    aeaScore: round(r.CAS_Score),
+    aisScore: round(r.ASM_Score),
+    spiScore: round(r.SIA_Score),
+    ccsScore: pct01(((v.DI ?? 0) + (v.AB ?? 0)) / 2),
   };
 }
 
