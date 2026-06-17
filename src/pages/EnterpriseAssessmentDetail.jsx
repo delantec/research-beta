@@ -15,6 +15,7 @@ import {
 } from "@/lib/enterpriseReportContent";
 import ReportSection from "@/components/enterprise/ReportSection";
 import VariableReportCard from "@/components/enterprise/VariableReportCard";
+import EconomicImpactReportView from "@/components/enterprise/EconomicImpactReportView";
 
 export default function EnterpriseAssessmentDetail() {
   const { id } = useParams();
@@ -93,6 +94,34 @@ export default function EnterpriseAssessmentDetail() {
 
   let result = null;
   try { result = assessment.enterprise_result ? JSON.parse(assessment.enterprise_result) : null; } catch { /* */ }
+
+  let economicReport = null;
+  try {
+    economicReport = assessment.economic_impact_report
+      ? JSON.parse(assessment.economic_impact_report)
+      : null;
+  } catch { /* */ }
+
+  const handleExportEconomicPDF = async () => {
+    try {
+      const res = await base44.functions.invoke("exportEconomicImpactPDF", { assessment_id: id });
+      const data = res?.data || res;
+      if (data instanceof Blob) {
+        const url = URL.createObjectURL(data);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `Economic-Impact-${assessment.organization_name || id}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } else if (data?.file_url) {
+        window.open(data.file_url, "_blank");
+      }
+    } catch (e) {
+      setError(e.message || "PDF export failed");
+    }
+  };
 
   if (!result) {
     return (
@@ -232,6 +261,24 @@ export default function EnterpriseAssessmentDetail() {
             {result.anchor_applied && result.anchor_applied !== "none" && (
               <p className="text-xs text-slate-500">Calibration anchor applied: {result.anchor_applied}</p>
             )}
+          </ReportSection>
+        )}
+
+        {/* Economic Impact Analysis (if present) */}
+        {economicReport && (
+          <ReportSection
+            title="Economic Impact Analysis"
+            action={
+              <Button
+                size="sm"
+                onClick={handleExportEconomicPDF}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs"
+              >
+                <Download className="w-3 h-3 mr-1" /> Export Analysis PDF
+              </Button>
+            }
+          >
+            <EconomicImpactReportView report={economicReport} />
           </ReportSection>
         )}
 

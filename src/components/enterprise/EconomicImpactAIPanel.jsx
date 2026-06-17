@@ -1,9 +1,27 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import {
   Loader2, AlertTriangle, ShieldAlert, FileText, CheckCircle2,
 } from "lucide-react";
+
+const PROGRESS_STAGES = [
+  { at: 0, label: "Preparing analysis context..." },
+  { at: 15, label: "Compiling C.A.S. scores and traffic mechanics..." },
+  { at: 30, label: "Reasoning through dominant loss vectors..." },
+  { at: 55, label: "Modeling score interactions and revenue at risk..." },
+  { at: 75, label: "Drafting remediation priorities..." },
+  { at: 90, label: "Finalizing report..." },
+];
+
+function stageLabel(p) {
+  let label = PROGRESS_STAGES[0].label;
+  for (const s of PROGRESS_STAGES) {
+    if (p >= s.at) label = s.label;
+  }
+  return label;
+}
 
 const CONFIDENCE_COLORS = {
   High: "bg-emerald-900/40 text-emerald-300 border-emerald-700",
@@ -37,8 +55,10 @@ export default function EconomicImpactAIPanel({
   disabledReason,
 }) {
   const [loading, setLoading] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [report, setReport] = useState(null);
   const [error, setError] = useState(null);
+  const progressTimer = useRef(null);
 
   // Load previously saved report when assessment changes
   useEffect(() => {
@@ -52,10 +72,36 @@ export default function EconomicImpactAIPanel({
     }
   }, [assessmentId, assessment?.economic_impact_report]);
 
+  useEffect(() => {
+    return () => {
+      if (progressTimer.current) clearInterval(progressTimer.current);
+    };
+  }, []);
+
+  const startProgress = () => {
+    setProgress(2);
+    if (progressTimer.current) clearInterval(progressTimer.current);
+    // Asymptotically approach 90% — completes on response
+    progressTimer.current = setInterval(() => {
+      setProgress((p) => {
+        if (p >= 90) return p;
+        const step = p < 30 ? 3 : p < 60 ? 2 : 1;
+        return Math.min(90, p + step);
+      });
+    }, 600);
+  };
+  const stopProgress = (final = 100) => {
+    if (progressTimer.current) clearInterval(progressTimer.current);
+    progressTimer.current = null;
+    setProgress(final);
+    setTimeout(() => setProgress(0), 800);
+  };
+
   const run = async () => {
     if (!canRun || !assessmentId) return;
     setLoading(true);
     setError(null);
+    startProgress();
     try {
       const res = await base44.functions.invoke("analyzeEconomicImpact", {
         assessment_id: assessmentId,
@@ -72,8 +118,10 @@ export default function EconomicImpactAIPanel({
       });
       if (res.data?.error) throw new Error(res.data.error);
       setReport(res.data);
+      stopProgress(100);
     } catch (e) {
       setError(e.message || "Analysis failed");
+      stopProgress(0);
     } finally {
       setLoading(false);
     }
@@ -123,6 +171,24 @@ export default function EconomicImpactAIPanel({
           )}
         </div>
       </div>
+
+      {loading && (
+        <div className="mb-4 p-3 rounded-lg bg-slate-900/60 border border-indigo-800/50">
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-xs text-slate-300 flex items-center gap-2">
+              <Loader2 className="w-3.5 h-3.5 text-indigo-400 animate-spin" />
+              {stageLabel(progress)}
+            </p>
+            <p className="text-xs font-semibold text-indigo-300 tabular-nums">
+              {Math.round(progress)}%
+            </p>
+          </div>
+          <Progress value={progress} className="h-2 bg-slate-800" />
+          <p className="text-[10px] text-slate-500 mt-2">
+            Detailed analyses typically take 30–60 seconds.
+          </p>
+        </div>
+      )}
 
       {error && (
         <div className="flex items-start gap-2 p-3 rounded-lg bg-red-900/30 border border-red-800 text-xs text-red-200 mb-4">

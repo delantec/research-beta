@@ -23,6 +23,8 @@ const navItems = [
   { icon: "⚖️", label: "Comparison Dashboard", url: "/comparison" },
   { icon: "✉️", label: "Messages", url: "/messaging" },
   { icon: "🏢", label: "Enterprise Dashboard", url: "/enterprise-dashboard" },
+  { icon: "🏛️", label: "Enterprise Assessments", url: "/enterprise-assessments" },
+  { icon: "💰", label: "Economic Impact Analysis", url: "/economic-impact-analyses" },
 ];
 
 function SidebarContent({ activePath, dark, toggleTheme, user, onNavClick }) {
