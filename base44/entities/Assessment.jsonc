@@ -223,6 +223,31 @@
     "variance_override_decision_notes": {
       "type": "string",
       "description": "Authority's notes on the override decision"
+    },
+    "is_enterprise": {
+      "type": "boolean",
+      "default": false,
+      "description": "True if this assessment was generated via the Enterprise V4.0 pipeline"
+    },
+    "enterprise_system_profile": {
+      "type": "string",
+      "description": "Name of the system profile selected (e.g. 'Hospital System')"
+    },
+    "enterprise_file_url": {
+      "type": "string",
+      "description": "URL of the uploaded source data file (CSV/JSON)"
+    },
+    "enterprise_file_name": {
+      "type": "string",
+      "description": "Original filename of the uploaded source data file"
+    },
+    "enterprise_result": {
+      "type": "string",
+      "description": "JSON string of the Enterprise V4.0 scoring result (CAS, ASM, SIA, Tier, Variables, Metrics)"
+    },
+    "enterprise_scored_at": {
+      "type": "string",
+      "description": "ISO timestamp of the latest Enterprise scoring run"
     }
   },
   "required": [
