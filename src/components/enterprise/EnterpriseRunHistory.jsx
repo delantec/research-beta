@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { History } from "lucide-react";
@@ -7,6 +8,7 @@ import { TIER_COLORS } from "@/lib/enterpriseCAS";
 
 export default function EnterpriseRunHistory({ refreshKey }) {
   const [runs, setRuns] = useState([]);
+  const navigate = useNavigate();
 
   useEffect(() => {
     let cancelled = false;
@@ -37,7 +39,8 @@ export default function EnterpriseRunHistory({ refreshKey }) {
               return (
                 <div
                   key={r.id}
-                  className="flex items-center justify-between p-3 bg-slate-950 border border-slate-800 rounded-lg"
+                  onClick={() => navigate(`/enterprise-assessment/${r.id}`)}
+                  className="flex items-center justify-between p-3 bg-slate-950 border border-slate-800 rounded-lg cursor-pointer hover:border-indigo-700/60 hover:bg-slate-900 transition-colors"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-slate-100 truncate">

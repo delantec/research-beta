@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -7,6 +8,7 @@ import { TIER_COLORS } from "@/lib/enterpriseCAS";
 
 export default function RecentAssessmentsPanel({ refreshKey }) {
   const [items, setItems] = useState([]);
+  const navigate = useNavigate();
 
   useEffect(() => {
     let cancelled = false;
@@ -45,7 +47,11 @@ export default function RecentAssessmentsPanel({ refreshKey }) {
                   let r = null;
                   try { r = a.enterprise_result ? JSON.parse(a.enterprise_result) : null; } catch { /* */ }
                   return (
-                    <tr key={a.id} className="border-b border-slate-800/60">
+                    <tr
+                      key={a.id}
+                      onClick={() => navigate(`/enterprise-assessment/${a.id}`)}
+                      className="border-b border-slate-800/60 cursor-pointer hover:bg-slate-800/40 transition-colors"
+                    >
                       <td className="py-2 text-slate-200 truncate max-w-[140px]">{a.organization_name}</td>
                       <td className="py-2 text-slate-400 truncate max-w-[160px]">{a.system_product_name}</td>
                       <td className="py-2 text-right text-slate-100 font-semibold tabular-nums">

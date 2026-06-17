@@ -30,6 +30,7 @@ import ComparisonDashboard from './pages/ComparisonDashboard';
 import Messaging from './pages/Messaging';
 import ASMScoring from './pages/ASMScoring';
 import EnterpriseDashboard from './pages/EnterpriseDashboard';
+import EnterpriseAssessmentDetail from './pages/EnterpriseAssessmentDetail';
 
 const { Pages, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -83,6 +84,7 @@ const AuthenticatedApp = () => {
       <Route path="/messaging" element={<LayoutWrapper currentPageName="Messaging"><Messaging /></LayoutWrapper>} />
       <Route path="/asm-scoring" element={<LayoutWrapper currentPageName="ASMScoring"><ASMScoring /></LayoutWrapper>} />
       <Route path="/enterprise-dashboard" element={<LayoutWrapper currentPageName="EnterpriseDashboard"><EnterpriseDashboard /></LayoutWrapper>} />
+      <Route path="/enterprise-assessment/:id" element={<LayoutWrapper currentPageName="EnterpriseAssessmentDetail"><EnterpriseAssessmentDetail /></LayoutWrapper>} />
 
       {/* Legacy pages from pagesConfig */}
       {Object.entries(Pages).map(([path, Page]) => (
