@@ -17,12 +17,22 @@ export default function EconomicImpactAIAnalysis({
   ccsScore,
   inputs,
   impact,
+  hasAllScores = true,
+  hasAllInputs = true,
 }) {
   const [loading, setLoading] = useState(false);
   const [analysis, setAnalysis] = useState(null);
   const [error, setError] = useState(null);
 
+  const canRun = hasAllScores && hasAllInputs && impact;
+  const disabledReason = !hasAllScores
+    ? "Complete AEA, AIS, and SPI scoring first."
+    : !hasAllInputs
+    ? "Enter all six traffic and revenue inputs above."
+    : null;
+
   const run = async () => {
+    if (!canRun) return;
     setLoading(true);
     setError(null);
     setAnalysis(null);
@@ -59,23 +69,30 @@ export default function EconomicImpactAIAnalysis({
             traffic inputs to produce evidence-based remediation priorities.
           </p>
         </div>
-        <Button
-          onClick={run}
-          disabled={loading}
-          size="sm"
-          className="bg-indigo-600 hover:bg-indigo-700 text-white"
-        >
-          {loading ? (
-            <>
-              <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> Analyzing...
-            </>
-          ) : (
-            <>
-              <Sparkles className="w-3.5 h-3.5 mr-1.5" />
-              {analysis ? "Re-run Analysis" : "Run AI Analysis"}
-            </>
+        <div className="flex flex-col items-end gap-1">
+          <Button
+            onClick={run}
+            disabled={loading || !canRun}
+            size="sm"
+            className="bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-50"
+          >
+            {loading ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> Analyzing...
+              </>
+            ) : (
+              <>
+                <Sparkles className="w-3.5 h-3.5 mr-1.5" />
+                {analysis ? "Re-run AI Analysis" : "Run AI Analysis"}
+              </>
+            )}
+          </Button>
+          {disabledReason && (
+            <span className="text-[10px] text-slate-500 dark:text-slate-400">
+              {disabledReason}
+            </span>
           )}
-        </Button>
+        </div>
       </div>
 
       {error && (

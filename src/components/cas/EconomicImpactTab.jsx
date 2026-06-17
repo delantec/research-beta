@@ -203,6 +203,19 @@ export default function EconomicImpactTab({ assessment, aeaScore, aisScore, spiS
           </p>
         </div>
 
+        {/* AI ANALYSIS — always visible so the Run button is reachable */}
+        <EconomicImpactAIAnalysis
+          assessment={assessment}
+          aeaScore={hasAllScores ? aeaScore.total : null}
+          aisScore={hasAllScores ? aisScore.total : null}
+          spiScore={hasAllScores ? spiScore.total : null}
+          ccsScore={derivedCCS}
+          inputs={inputs}
+          impact={impact}
+          hasAllScores={hasAllScores}
+          hasAllInputs={hasAllInputs}
+        />
+
         {/* RESULTS SECTION */}
         <div>
           <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 mb-3">
@@ -281,17 +294,6 @@ export default function EconomicImpactTab({ assessment, aeaScore, aisScore, spiS
                   ))}
                 </div>
               </div>
-
-              {/* AI Analysis */}
-              <EconomicImpactAIAnalysis
-                assessment={assessment}
-                aeaScore={aeaScore.total}
-                aisScore={aisScore.total}
-                spiScore={spiScore.total}
-                ccsScore={derivedCCS}
-                inputs={inputs}
-                impact={impact}
-              />
 
               {/* Disclaimer */}
               <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-6 leading-relaxed">
