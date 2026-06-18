@@ -41,8 +41,11 @@ export default function ExportCenter() {
 
   const visibleAssessments = useMemo(() => {
     if (!user) return [];
-    if (isAdmin) return allAssessments;
-    return allAssessments.filter(
+    // Enterprise assessments are routed through the Export Approvals workflow,
+    // not the standard Export Center.
+    const nonEnterprise = allAssessments.filter((a) => !a.is_enterprise);
+    if (isAdmin) return nonEnterprise;
+    return nonEnterprise.filter(
       (a) => a.assessor_email === user.email || a.created_by === user.email
     );
   }, [allAssessments, user, isAdmin]);
@@ -223,6 +226,8 @@ export default function ExportCenter() {
                       const canDownload = isResearch
                         ? a.status === "research_approved" || a.status === "certified"
                         : a.status === "certified" || a.license_status === "active" || a.status === "denied";
+                      const isScored = ["scoring", "in_review", "pending_approval", "returned"].includes(a.status);
+                      const pendingLabel = isScored ? "Scored" : "Pending";
 
                       return (
                         <div
@@ -265,7 +270,7 @@ export default function ExportCenter() {
                             ) : (
                               <Download className="w-3.5 h-3.5" />
                             )}
-                            {canDownload ? "Export PDF" : "Pending"}
+                            {canDownload ? "Export PDF" : pendingLabel}
                           </Button>
                         </div>
                       );
