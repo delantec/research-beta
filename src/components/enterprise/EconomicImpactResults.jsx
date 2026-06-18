@@ -10,7 +10,8 @@ function formatUSD(n) {
   });
 }
 
-function TimeframeTile({ label, value, accent = false }) {
+function TimeframeTile({ label, value, low, high, accent = false }) {
+  const hasRange = Number.isFinite(low) && Number.isFinite(high) && (low !== value || high !== value);
   return (
     <div
       className={`p-3 rounded-lg border ${
@@ -27,6 +28,11 @@ function TimeframeTile({ label, value, accent = false }) {
       >
         {formatUSD(value)}
       </p>
+      {hasRange && (
+        <p className="text-[9px] text-slate-500 tabular-nums mt-0.5">
+          {formatUSD(low)}–{formatUSD(high)}
+        </p>
+      )}
     </div>
   );
 }
@@ -49,12 +55,25 @@ function VectorRow({ vector, isDominant }) {
             {vector.label}
           </p>
         </div>
-        <p className="text-sm font-bold text-slate-100 tabular-nums flex-shrink-0">
-          {formatUSD(vector.dailyValue)}
-          <span className="text-[10px] text-slate-500 font-normal">/day</span>
-        </p>
+        <div className="text-right flex-shrink-0">
+          <p className="text-sm font-bold text-slate-100 tabular-nums">
+            {formatUSD(vector.dailyValue)}
+            <span className="text-[10px] text-slate-500 font-normal">/day</span>
+          </p>
+          {Number.isFinite(vector.dailyLow) && Number.isFinite(vector.dailyHigh) &&
+            (vector.dailyLow !== vector.dailyValue || vector.dailyHigh !== vector.dailyValue) && (
+              <p className="text-[10px] text-slate-500 tabular-nums">
+                {formatUSD(vector.dailyLow)}–{formatUSD(vector.dailyHigh)}
+              </p>
+            )}
+        </div>
       </div>
       <p className="text-xs text-slate-400 leading-relaxed">{vector.explanation}</p>
+      {vector.coefficient && (
+        <p className="text-[10px] text-slate-500 mt-1">
+          Coefficient: <span className="font-mono">{vector.coefficient}</span>
+        </p>
+      )}
       <p className="text-xs text-slate-500 leading-relaxed mt-1 italic">
         {vector.trafficNote}
       </p>
@@ -80,12 +99,24 @@ export default function EconomicImpactResults({ impact }) {
 
   return (
     <div className="space-y-4">
+      {impact.summaryLine && (
+        <div
+          className={`p-3 rounded-lg border text-xs leading-relaxed ${
+            impact.confidence === "estimate"
+              ? "bg-amber-900/15 border-amber-800/50 text-amber-200"
+              : "bg-emerald-900/15 border-emerald-800/50 text-emerald-200"
+          }`}
+        >
+          {impact.summaryLine}
+        </div>
+      )}
+
       <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
-        <TimeframeTile label="Daily" value={impact.daily} accent />
-        <TimeframeTile label="Weekly" value={impact.weekly} />
-        <TimeframeTile label="Monthly" value={impact.monthly} />
-        <TimeframeTile label="Quarterly" value={impact.quarterly} />
-        <TimeframeTile label="Annual" value={impact.annual} />
+        <TimeframeTile label="Daily" value={impact.daily} low={impact.dailyLow} high={impact.dailyHigh} accent />
+        <TimeframeTile label="Weekly" value={impact.weekly} low={impact.weeklyLow} high={impact.weeklyHigh} />
+        <TimeframeTile label="Monthly" value={impact.monthly} low={impact.monthlyLow} high={impact.monthlyHigh} />
+        <TimeframeTile label="Quarterly" value={impact.quarterly} low={impact.quarterlyLow} high={impact.quarterlyHigh} />
+        <TimeframeTile label="Annual" value={impact.annual} low={impact.annualLow} high={impact.annualHigh} />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3 bg-slate-950 border border-slate-800 rounded-lg">
