@@ -74,22 +74,36 @@ export default function ExportGuardButton({
     setBusy(true);
     setError(null);
     try {
-      const res = await base44.functions.invoke(functionName, functionPayload);
-      const data = res?.data || res;
-      if (data instanceof Blob) {
-        const url = URL.createObjectURL(data);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-      } else if (data?.file_url) {
-        window.open(data.file_url, "_blank");
-      } else if (data?.error) {
-        throw new Error(data.error);
+      const res = await base44.functions.invoke(functionName, functionPayload, {
+        responseType: "blob",
+      });
+      const data = res?.data ?? res;
+
+      // If backend returned a JSON error (still as a Blob), surface it
+      if (data instanceof Blob && data.type && data.type.includes("json")) {
+        const text = await data.text();
+        try {
+          const parsed = JSON.parse(text);
+          throw new Error(parsed.error || "Export failed");
+        } catch {
+          throw new Error(text || "Export failed");
+        }
       }
+
+      // Normalize to a Blob and trigger download
+      const blob =
+        data instanceof Blob
+          ? data
+          : new Blob([data], { type: "application/pdf" });
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) {
       setError(e.message || "Export failed");
     } finally {
