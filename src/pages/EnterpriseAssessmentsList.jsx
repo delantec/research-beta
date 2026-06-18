@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Building2, Loader2, Search, FileText } from "lucide-react";
 import { TIER_COLORS } from "@/lib/enterpriseCAS";
 import ExportGuardButton from "@/components/exports/ExportGuardButton";
+import DeleteConfirmButton from "@/components/shared/DeleteConfirmButton";
 
 export default function EnterpriseAssessmentsList() {
   const navigate = useNavigate();
@@ -171,6 +172,14 @@ export default function EnterpriseAssessmentsList() {
                                   className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs"
                                 />
                               )}
+                              <DeleteConfirmButton
+                                title="Delete enterprise assessment?"
+                                description={`This will permanently delete the assessment for "${row.organization_name || "—"} — ${row.system_product_name || "—"}", including its score result and any economic impact analysis attached to it. This cannot be undone.`}
+                                onConfirm={async () => {
+                                  await base44.entities.Assessment.delete(row.id);
+                                  setRows((prev) => prev.filter((r) => r.id !== row.id));
+                                }}
+                              />
                             </div>
                           </td>
                         </tr>

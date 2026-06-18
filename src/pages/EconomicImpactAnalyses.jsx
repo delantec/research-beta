@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { DollarSign, Loader2, Search, ExternalLink } from "lucide-react";
 import ExportGuardButton from "@/components/exports/ExportGuardButton";
+import DeleteConfirmButton from "@/components/shared/DeleteConfirmButton";
 
 function formatUSD(n) {
   const v = Number(n);
@@ -162,6 +163,17 @@ export default function EconomicImpactAnalyses() {
                                 filename={`Economic-Impact-${row.organization_name || row.id}.pdf`}
                                 label="PDF"
                                 className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs"
+                              />
+                              <DeleteConfirmButton
+                                title="Delete economic impact analysis?"
+                                description={`This will remove the economic impact analysis for "${row.organization_name || "—"} — ${row.system_product_name || "—"}". The underlying enterprise assessment will be kept. This cannot be undone.`}
+                                onConfirm={async () => {
+                                  await base44.entities.Assessment.update(row.id, {
+                                    economic_impact_report: null,
+                                    economic_impact_report_at: null,
+                                  });
+                                  setRows((prev) => prev.filter((r) => r.id !== row.id));
+                                }}
                               />
                             </div>
                           </td>

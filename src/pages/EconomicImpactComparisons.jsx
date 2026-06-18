@@ -12,6 +12,7 @@ import {
   Scale, Plus, Loader2, ExternalLink, AlertTriangle, X,
 } from "lucide-react";
 import ExportGuardButton from "@/components/exports/ExportGuardButton";
+import DeleteConfirmButton from "@/components/shared/DeleteConfirmButton";
 
 const PROGRESS_STAGES = [
   { at: 0, label: "Loading platform data..." },
@@ -353,6 +354,14 @@ export default function EconomicImpactComparisons() {
                                 filename={`Economic-Impact-Comparison-${c.title || c.id}.pdf`}
                                 label="PDF"
                                 className="bg-purple-600 hover:bg-purple-700 text-white text-xs"
+                              />
+                              <DeleteConfirmButton
+                                title="Delete comparison?"
+                                description={`This will permanently delete the comparison "${c.title || c.id}". This cannot be undone.`}
+                                onConfirm={async () => {
+                                  await base44.entities.EconomicImpactComparison.delete(c.id);
+                                  setComparisons((prev) => prev.filter((x) => x.id !== c.id));
+                                }}
                               />
                             </div>
                           </td>
