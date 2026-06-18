@@ -58,26 +58,35 @@ export const hasRole = (user, role) => getUserRoles(user).includes(role);
 
 const effectiveRole = (user) => user?.role ?? '';
 
-// Researchers can only submit Research-type intake forms; full assessments (scoring, certification) are admin-only
-export const canCreateAssessments = (role, user) => ['admin', 'assessor'].includes(role) || hasRole(user, 'assessor');
-export const canCreateResearchIntake = (role, user) => ['admin', 'assessor', 'researcher'].includes(role) || hasRole(user, 'assessor') || hasRole(user, 'researcher');
-export const canRunFullAssessment = (role, user) => role === 'admin' || hasRole(user, 'admin');
-export const canEnterScores = (role, user) => ['admin', 'assessor'].includes(role) || hasRole(user, 'assessor');
-export const canApprove = (role, user) => role === 'admin' || hasRole(user, 'admin');
-export const canManageUsers = (role, user) => role === 'admin' || hasRole(user, 'admin');
-export const canUploadEvidence = (role, user) => ['admin', 'assessor', 'participant', 'researcher'].includes(role) || hasRole(user, 'assessor') || hasRole(user, 'researcher');
-export const canViewAllAssessments = (role, user) => role === 'admin' || hasRole(user, 'admin');
-export const canViewReports = (role, user) => ['admin', 'assessor', 'participant', 'researcher'].includes(role);
+/**
+ * Super Admin = god-mode. Has full access to every feature on the platform,
+ * regardless of what `role` or `roles` are otherwise set. This is checked
+ * first in every permission helper below.
+ */
+export const isSuperAdmin = (user) =>
+  user?.role === 'super_admin' || hasRole(user, 'super_admin');
 
-// Observer = read-only
+// Researchers can only submit Research-type intake forms; full assessments (scoring, certification) are admin-only
+export const canCreateAssessments = (role, user) => isSuperAdmin(user) || ['admin', 'assessor'].includes(role) || hasRole(user, 'assessor');
+export const canCreateResearchIntake = (role, user) => isSuperAdmin(user) || ['admin', 'assessor', 'researcher'].includes(role) || hasRole(user, 'assessor') || hasRole(user, 'researcher');
+export const canRunFullAssessment = (role, user) => isSuperAdmin(user) || role === 'admin' || hasRole(user, 'admin');
+export const canEnterScores = (role, user) => isSuperAdmin(user) || ['admin', 'assessor'].includes(role) || hasRole(user, 'assessor');
+export const canApprove = (role, user) => isSuperAdmin(user) || role === 'admin' || hasRole(user, 'admin');
+export const canManageUsers = (role, user) => isSuperAdmin(user) || role === 'admin' || hasRole(user, 'admin');
+export const canUploadEvidence = (role, user) => isSuperAdmin(user) || ['admin', 'assessor', 'participant', 'researcher'].includes(role) || hasRole(user, 'assessor') || hasRole(user, 'researcher');
+export const canViewAllAssessments = (role, user) => isSuperAdmin(user) || role === 'admin' || hasRole(user, 'admin');
+export const canViewReports = (role, user) => isSuperAdmin(user) || ['admin', 'assessor', 'participant', 'researcher'].includes(role);
+
+// Observer = read-only (super admin is never an observer)
 export const isObserverUser = (user) =>
-  user?.role === 'observer' && !hasRole(user, 'admin') && !hasRole(user, 'assessor');
+  !isSuperAdmin(user) && user?.role === 'observer' && !hasRole(user, 'admin') && !hasRole(user, 'assessor');
 
 // Researcher = can only access Research-type intake + view research assessments they submitted
+// (super admin is never restricted as a researcher)
 export const isResearcherUser = (user) =>
-  user?.role === 'researcher' && !hasRole(user, 'admin') && !hasRole(user, 'assessor');
+  !isSuperAdmin(user) && user?.role === 'researcher' && !hasRole(user, 'admin') && !hasRole(user, 'assessor');
 
-export const canTakeActions = (user) => !isObserverUser(user);
+export const canTakeActions = (user) => isSuperAdmin(user) || !isObserverUser(user);
 
 /* ============================================================
  * Export approval permissions
@@ -86,8 +95,6 @@ export const canTakeActions = (user) => !isObserverUser(user);
  * - Enterprise Assessor: must request approval to export
  * - Everyone else falls back to legacy admin/authority gating
  * ============================================================ */
-export const isSuperAdmin = (user) =>
-  user?.role === 'super_admin' || hasRole(user, 'super_admin');
 
 export const isLeadEnterpriseAssessor = (user) =>
   user?.role === 'lead_enterprise_assessor' || hasRole(user, 'lead_enterprise_assessor');
