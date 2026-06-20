@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { UserX, UserCheck, Users, Loader2, Pencil, UserPlus, Lock, AlertCircle } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import RoleBadge from "../components/cas/RoleBadge";
-import { canManageUsers, ROLE_LABELS, getUserRoles } from "@/lib/roles";
+import { canManageUsers, ROLE_LABELS, getUserRoles, isAdmin } from "@/lib/roles";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/lib/AuthContext";
 import { getNextIdForRole, capitalizeName, getPrefixForRole } from "@/lib/platformId";
@@ -25,11 +25,11 @@ export default function UserManagement() {
 
   const isDelanteUser = currentUser?.email?.toLowerCase() === 'delante@asmcas.com' || currentUser?.email === 'delante@tdelante.com';
   const effectiveRole = currentUser?._app_role || currentUser?.role;
-  const canManage = isDelanteUser || effectiveRole === 'admin' || canManageUsers(effectiveRole, currentUser);
+  const canManage = isDelanteUser || isAdmin(currentUser);
 
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
-  const [inviteRole, setInviteRole] = useState("observer");
+  const [inviteRole, setInviteRole] = useState("researcher");
   const [inviting, setInviting] = useState(false);
 
   const { data: users = [] } = useQuery({
@@ -73,15 +73,10 @@ export default function UserManagement() {
     if (emailVal && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
       errors.contact_email = "Invalid email format";
     }
-    const isResearcher = (form.roles || []).includes("researcher");
-    const isObserverRole = (form.roles || []).includes("observer");
-    if (isResearcher) {
+    if ((form.roles || []).includes("researcher")) {
       if (!form.researcher_institution?.trim()) errors.researcher_institution = "Required for researchers";
       if (!form.researcher_field?.trim()) errors.researcher_field = "Required for researchers";
       if (!form.reason_for_access?.trim()) errors.reason_for_access = "Required for researchers";
-    }
-    if (isObserverRole && !form.reason_for_observation?.trim()) {
-      errors.reason_for_observation = "Required for observers";
     }
     return errors;
   };
@@ -106,7 +101,7 @@ export default function UserManagement() {
       researcher_school_email: u.researcher_school_email || "",
       researcher_field: u.researcher_field || "",
       reason_for_access: u.reason_for_access || "",
-      reason_for_observation: u.reason_for_observation || "",
+      assessment_limit: u.assessment_limit ?? 5,
     });
   };
 
@@ -141,8 +136,7 @@ export default function UserManagement() {
         );
       }
 
-      const isResearcher = (editForm.roles || []).includes("researcher");
-      const isObserverRole = (editForm.roles || []).includes("observer");
+      const isResearcherRole = (editForm.roles || []).includes("researcher");
       const updates = {
         role: primaryRole,
         roles: editForm.roles || [primaryRole],
@@ -153,11 +147,11 @@ export default function UserManagement() {
         contact_email: editForm.contact_email?.trim() || "",
         phone: editForm.phone?.trim() || "",
         affiliation: editForm.affiliation?.trim() || "",
-        researcher_institution: isResearcher ? editForm.researcher_institution?.trim() || "" : "",
-        researcher_school_email: isResearcher ? editForm.researcher_school_email?.trim() || "" : "",
-        researcher_field: isResearcher ? editForm.researcher_field?.trim() || "" : "",
-        reason_for_access: isResearcher ? editForm.reason_for_access?.trim() || "" : "",
-        reason_for_observation: isObserverRole ? editForm.reason_for_observation?.trim() || "" : "",
+        researcher_institution: isResearcherRole ? editForm.researcher_institution?.trim() || "" : "",
+        researcher_school_email: isResearcherRole ? editForm.researcher_school_email?.trim() || "" : "",
+        researcher_field: isResearcherRole ? editForm.researcher_field?.trim() || "" : "",
+        reason_for_access: isResearcherRole ? editForm.reason_for_access?.trim() || "" : "",
+        assessment_limit: Number(editForm.assessment_limit) || 5,
       };
       if (!isSelf) updates.status = editForm.status;
 
@@ -185,7 +179,7 @@ export default function UserManagement() {
       toast({ title: "Invitation sent", description: `${inviteEmail} has been invited as ${ROLE_LABELS[inviteRole] || inviteRole}.` });
       setInviteOpen(false);
       setInviteEmail("");
-      setInviteRole("observer");
+      setInviteRole("researcher");
       queryClient.invalidateQueries(["all-users"]);
     } catch (err) {
       toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -505,23 +499,18 @@ export default function UserManagement() {
                 </div>
               )}
 
-              {/* ── Observer Reason ── */}
-              {(editForm.roles || []).includes("observer") && (
-                <div className="space-y-3 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40 rounded-lg p-4">
-                  <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 uppercase tracking-wide">Observer Information</p>
-                  <div className="space-y-1.5">
-                    <Label>Reason for Observation <span className="text-red-500">*</span></Label>
-                    <textarea
-                      className={`w-full rounded-md border px-3 py-2 text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 resize-none focus:outline-none focus:ring-2 focus:ring-indigo-500 ${formErrors.reason_for_observation ? "border-red-400" : "border-slate-200 dark:border-slate-700"}`}
-                      rows={3}
-                      placeholder="Describe the purpose of your observer access..."
-                      value={editForm.reason_for_observation}
-                      onChange={(e) => setEditForm((f) => ({ ...f, reason_for_observation: e.target.value }))}
-                    />
-                    {formErrors.reason_for_observation && <p className="text-xs text-red-500 flex items-center gap-1"><AlertCircle className="w-3 h-3" />{formErrors.reason_for_observation}</p>}
-                  </div>
-                </div>
-              )}
+              {/* ── Assessment Limit ── */}
+              <div className="space-y-1.5">
+                <Label>Assessment Limit</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  value={editForm.assessment_limit ?? 5}
+                  onChange={(e) => setEditForm((f) => ({ ...f, assessment_limit: parseInt(e.target.value) || 0 }))}
+                  placeholder="5"
+                />
+                <p className="text-xs text-slate-500">Maximum number of assessments this user can create. Set to 0 for unlimited.</p>
+              </div>
 
               {/* ── Status ── */}
               {editTarget.id !== currentUser?.id && (

@@ -3,24 +3,27 @@ import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/use-toast";
-import { Play, Save, RotateCcw, Info, Globe, Plus, BarChart2, ShieldCheck } from "lucide-react";
+import { Play, Save, RotateCcw, Info, Globe, Plus, BarChart2, ShieldCheck, Upload } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import PlatformScoringCard from "@/components/asm/PlatformScoringCard";
 import WebsiteScoringCard from "@/components/asm/WebsiteScoringCard";
 import ManualPlatformImport, { CustomPlatformCard } from "@/components/asm/ManualPlatformImport";
 import AssessmentPlatformCard from "@/components/asm/AssessmentPlatformCard";
 import ASMAnalytics from "@/components/asm/ASMAnalytics";
 import ASMDiagnosticPanel from "@/components/asm/ASMDiagnosticPanel";
-import { generateRandomPlatformValues, getZeroPlatformValues, calculateAPI, runCASSimulation } from "@/lib/casASM";
+import { getZeroPlatformValues, calculateAPI, runCASSimulation } from "@/lib/casASM";
 
 const ACTIVE_PLATFORMS = ["X", "Instagram", "TikTok", "Reddit", "YouTube", "Facebook", "Threads", "Bluesky", "Twitch"];
 
-const buildRandomState = () =>
-  Object.fromEntries(ACTIVE_PLATFORMS.map((p) => [p, { ...generateRandomPlatformValues(p), platform: p }]));
+const buildZeroState = () =>
+  Object.fromEntries(ACTIVE_PLATFORMS.map((p) => [p, { ...getZeroPlatformValues(), platform: p }]));
 
 export default function ASMScoring() {
   const { toast } = useToast();
-  const [platformValues, setPlatformValues] = useState(buildRandomState);
+  const [platformValues, setPlatformValues] = useState(buildZeroState);
   const [cycles, setCycles] = useState(5);
   const [simulationResults, setSimulationResults] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -30,7 +33,9 @@ export default function ASMScoring() {
   const [websiteSimResults, setWebsiteSimResults] = useState({});
   const [assessmentImports, setAssessmentImports] = useState([]);
   const [allScores, setAllScores] = useState([]);
-  const [assessmentSignals, setAssessmentSignals] = useState({}); // keyed by assessment_id
+  const [assessmentSignals, setAssessmentSignals] = useState({});
+  const [jsonInput, setJsonInput] = useState("");
+  const [jsonError, setJsonError] = useState("");
 
   const loadData = async () => {
     try {
@@ -47,19 +52,11 @@ export default function ASMScoring() {
       setAssessmentImports(imports);
       setAllScores(scores || []);
 
-      // Build signals map keyed by assessment_id
       const signals = {};
       imports.forEach((record) => {
         const aId = record.assessment_id;
         if (!aId) return;
-
-        // Get CAS form scores for this assessment
         const formScores = (casScores || []).filter((s) => s.assessment_id === aId);
-        const aeaScore = formScores.find((s) => s.form_type === "AEA");
-        const aisScore = formScores.find((s) => s.form_type === "AIS");
-        const spiScore = formScores.find((s) => s.form_type === "SPI");
-
-        // Count triggered SIA flags from SIARecord
         const siaRecord = (siaRecords || []).find((s) => s.assessment_id === aId);
         let aioCount = null, ddioCount = null, rsioCount = null;
         if (siaRecord) {
@@ -77,17 +74,10 @@ export default function ASMScoring() {
             rsioCount = (Array.isArray(rsio) ? rsio : []).filter((f) => f.triggered).length;
           } catch {}
         }
-
         const signalsDetected = (aioCount !== null || ddioCount !== null || rsioCount !== null)
           ? (aioCount ?? 0) + (ddioCount ?? 0) + (rsioCount ?? 0)
           : null;
-
-        signals[aId] = {
-          aio_signals: aioCount,
-          ddio_signals: ddioCount,
-          rsio_signals: rsioCount,
-          signals_detected: signalsDetected,
-        };
+        signals[aId] = { aio_signals: aioCount, ddio_signals: ddioCount, rsio_signals: rsioCount, signals_detected: signalsDetected };
       });
       setAssessmentSignals(signals);
     } catch (e) {
@@ -103,16 +93,14 @@ export default function ASMScoring() {
   };
 
   const handleRunSimulation = () => {
-    const freshValues = buildRandomState();
-    setPlatformValues(freshValues);
-    const inputs = Object.values(freshValues);
+    const inputs = Object.values(platformValues);
     const results = runCASSimulation(inputs, cycles);
     setSimulationResults(results);
     toast({ title: "ASM Models complete", description: `${cycles} cycles across ${inputs.length} platforms.` });
   };
 
   const handleReset = () => {
-    setPlatformValues(Object.fromEntries(ACTIVE_PLATFORMS.map((p) => [p, { ...getZeroPlatformValues(), platform: p }])));
+    setPlatformValues(buildZeroState());
     setSimulationResults(null);
   };
 
@@ -155,6 +143,42 @@ export default function ASMScoring() {
     setSaving(false);
   };
 
+  const handleJsonImport = () => {
+    setJsonError("");
+    if (!jsonInput.trim()) {
+      setJsonError("Paste JSON data before importing.");
+      return;
+    }
+    try {
+      const data = JSON.parse(jsonInput);
+      const platforms = Array.isArray(data) ? data : data.platforms || [data];
+      let imported = 0;
+      platforms.forEach((item) => {
+        const platformName = item.platform || item.name;
+        if (platformName && ACTIVE_PLATFORMS.includes(platformName)) {
+          const vals = {
+            content_frequency: Number(item.content_frequency) ?? 0,
+            algorithmic_amplification: Number(item.algorithmic_amplification) ?? 0,
+            emotional_salience: Number(item.emotional_salience) ?? 0,
+            engagement_velocity: Number(item.engagement_velocity) ?? 0,
+            feedback_intensity: Number(item.feedback_intensity) ?? 0,
+            platform: platformName,
+          };
+          setPlatformValues((prev) => ({ ...prev, [platformName]: vals }));
+          imported++;
+        }
+      });
+      if (imported > 0) {
+        toast({ title: "Data imported", description: `${imported} platform(s) loaded from JSON.` });
+        setJsonInput("");
+      } else {
+        setJsonError("No matching platforms found in JSON. Use keys like 'platform', 'content_frequency', etc.");
+      }
+    } catch (e) {
+      setJsonError("Invalid JSON. Check syntax and try again.");
+    }
+  };
+
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
       {/* Header */}
@@ -165,7 +189,7 @@ export default function ASMScoring() {
             <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">ASM Scoring</h1>
           </div>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Attention Safeguard Model · Platform Pressure Inputs · Evaluation Reports
+            Attention Safeguard Model · Load your own platform data · Generate evaluation reports
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -191,10 +215,37 @@ export default function ASMScoring() {
       <div className="bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800 rounded-xl p-3 flex items-start gap-3">
         <Info className="w-4 h-4 text-indigo-600 mt-0.5 flex-shrink-0" />
         <p className="text-xs text-indigo-700 dark:text-indigo-300">
-          Platforms are modeled as <strong>external C.A.S. pressure inputs</strong>. API scores emerge from nonlinear C.A.S. dynamics.
-          Running ASM Models on a card generates a full evaluation report that can be linked to an assessment.
+          All platform values start at <strong>zero</strong>. Adjust each slider, paste JSON data, or import from assessments.
+          Running ASM Models generates evaluation reports linked to your platform data.
         </p>
       </div>
+
+      {/* JSON Import Card */}
+      <Card className="border-dashed border-slate-300 dark:border-slate-600">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm flex items-center gap-2 text-slate-700 dark:text-slate-300">
+            <Upload className="w-4 h-4 text-indigo-500" />
+            Import Platform Data (JSON)
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="flex gap-3">
+            <div className="flex-1">
+              <Label className="text-xs text-slate-500 mb-1 block">Paste JSON with platform values</Label>
+              <textarea
+                className="w-full h-24 text-xs font-mono bg-slate-800 dark:bg-slate-900 border border-slate-700 rounded-lg p-3 text-slate-200 placeholder:text-slate-500 resize-none"
+                placeholder='[{"platform": "X", "content_frequency": 72, "algorithmic_amplification": 7.5, ...}]'
+                value={jsonInput}
+                onChange={(e) => { setJsonInput(e.target.value); setJsonError(""); }}
+              />
+            </div>
+          </div>
+          {jsonError && <p className="text-xs text-red-500">{jsonError}</p>}
+          <Button onClick={handleJsonImport} size="sm" variant="outline" className="gap-1">
+            <Upload className="w-3.5 h-3.5" /> Import JSON
+          </Button>
+        </CardContent>
+      </Card>
 
       <Tabs defaultValue="inputs">
         <TabsList className="flex-wrap h-auto">
@@ -271,7 +322,7 @@ export default function ASMScoring() {
           </div>
           {simulationResults && (
             <div className="flex items-center gap-2 pt-4">
-              <input
+              <Input
                 className="border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 w-64"
                 placeholder="Snapshot label (optional)"
                 value={snapshotLabel}
@@ -330,12 +381,12 @@ export default function ASMScoring() {
             <div className="flex flex-col items-center justify-center py-16 text-center text-slate-400 dark:text-slate-500">
               <Info className="w-10 h-10 mb-3 opacity-30" />
               <p className="text-sm font-medium">No platforms imported from assessments yet.</p>
-              <p className="text-xs mt-1">When all C.A.S. scores are saved for a social platform assessment, it appears here automatically.</p>
+              <p className="text-xs mt-1">When C.A.S. scores are saved for a social platform assessment, it appears here automatically.</p>
             </div>
           ) : (
             <div className="space-y-3">
               <p className="text-xs text-slate-500 dark:text-slate-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2">
-                Auto-imported when all C.A.S. scores were saved for a recognized social platform assessment.
+                Auto-imported when C.A.S. scores were saved for a recognized social platform assessment.
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {assessmentImports.map((record) => (

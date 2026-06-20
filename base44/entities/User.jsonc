@@ -6,25 +6,41 @@
       "type": "string",
       "enum": [
         "admin",
-        "authority",
-        "assessor",
-        "researcher",
-        "observer",
-        "cas_admin",
-        "scorer",
-        "super_admin",
-        "lead_enterprise_assessor",
-        "enterprise_assessor"
+        "researcher"
       ],
-      "default": "observer",
+      "default": "researcher",
       "description": "Primary platform role"
     },
-    "roles": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      },
-      "description": "All assigned roles"
+    "first_name": {
+      "type": "string",
+      "description": "First name (required for researchers)"
+    },
+    "last_name": {
+      "type": "string",
+      "description": "Last name (required for researchers)"
+    },
+    "school": {
+      "type": "string",
+      "description": "School or institution name (required for researchers)"
+    },
+    "major": {
+      "type": "string",
+      "description": "Major or field of study (required for researchers)"
+    },
+    "profile_warning_accepted": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the researcher has acknowledged the false information warning"
+    },
+    "assessment_limit": {
+      "type": "number",
+      "default": 5,
+      "description": "Maximum number of assessments this researcher can create"
+    },
+    "assessment_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Current number of assessments created by this researcher"
     },
     "status": {
       "type": "string",
@@ -34,62 +50,7 @@
         "revoked"
       ],
       "default": "active"
-    },
-    "platform_id": {
-      "type": "string",
-      "description": "Role-based platform identifier (e.g. A-1, CA-2)"
-    },
-    "first_name": {
-      "type": "string"
-    },
-    "last_name": {
-      "type": "string"
-    },
-    "contact_email": {
-      "type": "string",
-      "description": "Contact email \u2014 preferably .edu for affiliated users"
-    },
-    "phone": {
-      "type": "string",
-      "description": "Phone number"
-    },
-    "affiliation": {
-      "type": "string",
-      "description": "Organization, school, or employer affiliation"
-    },
-    "researcher_institution": {
-      "type": "string",
-      "description": "School or institution name (researchers only)"
-    },
-    "researcher_school_email": {
-      "type": "string",
-      "description": "School email (researchers only)"
-    },
-    "researcher_field": {
-      "type": "string",
-      "description": "Major or field of study (researchers only)"
-    },
-    "reason_for_access": {
-      "type": "string",
-      "description": "Researcher's stated reason for platform access (researchers only)"
-    },
-    "reason_for_observation": {
-      "type": "string",
-      "description": "Stated reason for observer access (observers only)"
     }
   },
-  "required": [
-    "roles",
-    "platform_id",
-    "first_name",
-    "last_name",
-    "contact_email",
-    "phone",
-    "affiliation",
-    "researcher_institution",
-    "researcher_school_email",
-    "researcher_field",
-    "reason_for_access",
-    "reason_for_observation"
-  ]
+  "required": []
 }

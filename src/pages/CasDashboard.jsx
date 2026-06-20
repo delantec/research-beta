@@ -12,7 +12,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import RoleBadge from "../components/cas/RoleBadge";
 import AssessmentStatusBadge from "../components/cas/AssessmentStatusBadge";
-import { canCreateAssessments, canApprove, canViewAllAssessments, ROLE_LABELS } from "@/lib/roles";
+import ResearcherProfileSetup from "@/components/profile/ResearcherProfileSetup";
+import { canCreateAssessments, canApprove, canViewAllAssessments, ROLE_LABELS, isResearcher } from "@/lib/roles";
 
 export default function CasDashboard() {
   const [user, setUser] = useState(null);
@@ -97,7 +98,7 @@ export default function CasDashboard() {
         {/* Header */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100 mb-1">Cognitive Attentional Standard</h1>
+            <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100 mb-1">C.A.S. Research Beta v1.0</h1>
             <p className="text-lg font-semibold text-slate-700 dark:text-slate-200">
               Welcome, {capitalizeName(user.full_name?.split(" ")[0] || user.email)}
             </p>
@@ -187,6 +188,11 @@ export default function CasDashboard() {
           ))}
         </div>
 
+        {/* Researcher Profile Setup */}
+        {isResearcher(user) && (
+          <ResearcherProfileSetup user={user} onComplete={() => base44.auth.me().then(setUser)} />
+        )}
+
         {/* Alerts section */}
         <div className="space-y-3">
           {/* Authority alert: pending approvals */}
@@ -209,16 +215,16 @@ export default function CasDashboard() {
             </Card>
           )}
 
-          {/* Assessor alert: returned assessments */}
-          {user.role === "assessor" && stats.returned > 0 && (
+          {/* Admin alert: returned assessments */}
+          {canApprove(user.role, user) && stats.returned > 0 && (
             <Card className="border-indigo-200 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-900/20 shadow-md">
               <CardContent className="flex items-center gap-4 p-5">
                 <RotateCcw className="w-6 h-6 text-indigo-600 dark:text-indigo-400 flex-shrink-0" />
                 <div className="flex-1">
                   <p className="font-semibold text-indigo-800 dark:text-indigo-300">
-                    {stats.returned} assessment{stats.returned > 1 ? "s" : ""} returned to you for resubmission
+                    {stats.returned} assessment{stats.returned > 1 ? "s" : ""} returned for resubmission
                   </p>
-                  <p className="text-sm text-indigo-600 dark:text-indigo-400">The Authority has sent these back with feedback — please review and resubmit</p>
+                  <p className="text-sm text-indigo-600 dark:text-indigo-400">Review returned assessments and resubmit</p>
                 </div>
                 <Link to="/assessor-queue">
                   <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700 text-white">

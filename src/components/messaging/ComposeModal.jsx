@@ -4,37 +4,47 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Send, Users } from "lucide-react";
+import { Send } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 
-export default function ComposeModal({ open, onClose, currentUser, users, onSent }) {
-  const [to, setTo] = useState("");
+export default function ComposeModal({ open, onClose, currentUser, users, feedbackOnly, onSent }) {
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
 
-  const isAdmin = currentUser?.role === "admin";
+  const isFeedback = feedbackOnly || currentUser?.role !== "admin";
 
   const handleSend = async () => {
-    if (!to || !subject || !body) return;
+    if (!subject || !body) return;
     setSending(true);
 
-    const isBroadcast = to === "all";
-    const recipientUser = users.find(u => u.email === to);
+    // In feedback mode, researchers can only send to admin.
+    // Find an admin user to be the recipient.
+    let recipientEmail = "admin";
+    let recipientName = "Admin";
+
+    if (isFeedback) {
+      try {
+        const allUsers = await base44.entities.User.list();
+        const admin = allUsers.find(u => u.role === "admin");
+        if (admin) {
+          recipientEmail = admin.email;
+          recipientName = admin.full_name || "Admin";
+        }
+      } catch {}
+    }
 
     await base44.entities.Message.create({
       sender_email: currentUser.email,
       sender_name: currentUser.full_name || currentUser.email,
-      recipient_email: isBroadcast ? "all" : to,
-      recipient_name: isBroadcast ? "All Users" : (recipientUser?.full_name || to),
+      recipient_email: recipientEmail,
+      recipient_name: recipientName,
       subject,
       body,
-      is_broadcast: isBroadcast,
+      is_broadcast: false,
       is_read: false,
     });
 
-    setTo("");
     setSubject("");
     setBody("");
     setSending(false);
@@ -42,42 +52,23 @@ export default function ComposeModal({ open, onClose, currentUser, users, onSent
     onClose();
   };
 
-  const otherUsers = users.filter(u => u.email !== currentUser?.email);
-
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="bg-slate-900 border border-slate-700 text-slate-100 max-w-lg">
         <DialogHeader>
           <DialogTitle className="text-slate-100 flex items-center gap-2">
             <Send className="w-4 h-4 text-indigo-400" />
-            Compose Message
+            {isFeedback ? "Send Feedback" : "Send Message"}
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 mt-2">
-          <div>
-            <Label className="text-slate-400 text-xs mb-1 block">To</Label>
-            <Select value={to} onValueChange={setTo}>
-              <SelectTrigger className="bg-slate-800 border-slate-700 text-slate-100">
-                <SelectValue placeholder="Select recipient..." />
-              </SelectTrigger>
-              <SelectContent className="bg-slate-800 border-slate-700 text-slate-100">
-                {isAdmin && (
-                  <SelectItem value="all" className="text-indigo-300 font-semibold">
-                    <span className="flex items-center gap-2">
-                      <Users className="w-3 h-3" /> All Users (Broadcast)
-                    </span>
-                  </SelectItem>
-                )}
-                {otherUsers.map(u => (
-                  <SelectItem key={u.email} value={u.email}>
-                    {u.full_name || u.email}
-                    <span className="ml-1 text-xs text-slate-500">({u.email})</span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          {isFeedback && (
+            <div className="flex items-center gap-2 p-2.5 bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800 rounded-lg text-xs text-indigo-700 dark:text-indigo-300">
+              <Send className="w-3 h-3 flex-shrink-0" />
+              Your feedback will be sent directly to the admin team.
+            </div>
+          )}
 
           <div>
             <Label className="text-slate-400 text-xs mb-1 block">Subject</Label>
@@ -106,7 +97,7 @@ export default function ComposeModal({ open, onClose, currentUser, users, onSent
             </Button>
             <Button
               onClick={handleSend}
-              disabled={!to || !subject || !body || sending}
+              disabled={!subject || !body || sending}
               className="bg-indigo-600 hover:bg-indigo-700 text-white"
             >
               <Send className="w-3.5 h-3.5 mr-1" />

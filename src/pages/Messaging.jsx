@@ -2,41 +2,35 @@ import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Pencil, Inbox, Send, Users, RefreshCw } from "lucide-react";
+import { Pencil, Inbox, Send, RefreshCw, MessageSquare } from "lucide-react";
 import { format } from "date-fns";
 import ComposeModal from "@/components/messaging/ComposeModal";
 import MessageThread from "@/components/messaging/MessageThread";
+import { isAdmin } from "@/lib/roles";
 
-const TABS = ["Inbox", "Sent", "Broadcasts"];
+const TABS = ["Inbox", "Sent"];
 
 export default function Messaging() {
   const [currentUser, setCurrentUser] = useState(null);
-  const [users, setUsers] = useState([]);
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("Inbox");
   const [selectedMessage, setSelectedMessage] = useState(null);
   const [composeOpen, setComposeOpen] = useState(false);
 
-  const isAdmin = currentUser?.role === "admin";
+  const adminUser = isAdmin(currentUser);
 
   const loadData = async () => {
     setLoading(true);
     const me = await base44.auth.me();
     setCurrentUser(me);
-
-    const [usersRes, allMessages] = await Promise.all([
-      base44.functions.invoke("manageUsers", { action: "listForMessaging" }),
-      base44.entities.Message.list("-created_date", 200),
-    ]);
-    setUsers(usersRes.data?.users || []);
+    const allMessages = await base44.entities.Message.list("-created_date", 200);
     setMessages(allMessages);
     setLoading(false);
   };
 
   useEffect(() => {
     loadData();
-
     const unsub = base44.entities.Message.subscribe((event) => {
       if (event.type === "create") {
         setMessages(prev => [event.data, ...prev]);
@@ -46,7 +40,6 @@ export default function Messaging() {
         setMessages(prev => prev.filter(m => m.id !== event.id));
       }
     });
-
     return unsub;
   }, []);
 
@@ -62,13 +55,10 @@ export default function Messaging() {
   };
 
   const inbox = messages.filter(m =>
-    m.recipient_email === currentUser?.email ||
-    (m.is_broadcast && m.recipient_email === "all")
+    m.recipient_email === currentUser?.email
   );
 
   const sent = messages.filter(m => m.sender_email === currentUser?.email);
-
-  const broadcasts = messages.filter(m => m.is_broadcast);
 
   const unreadCount = inbox.filter(m =>
     !m.is_read && m.recipient_email === currentUser?.email
@@ -77,13 +67,11 @@ export default function Messaging() {
   const tabMessages = {
     Inbox: inbox,
     Sent: sent,
-    Broadcasts: broadcasts,
   }[activeTab] || [];
 
   const tabIcons = {
     Inbox: <Inbox className="w-3.5 h-3.5" />,
     Sent: <Send className="w-3.5 h-3.5" />,
-    Broadcasts: <Users className="w-3.5 h-3.5" />,
   };
 
   return (
@@ -92,19 +80,28 @@ export default function Messaging() {
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h1 className="text-xl font-bold text-slate-100">Internal Messages</h1>
-            <p className="text-xs text-slate-500 mt-0.5">Secure platform messaging</p>
+            <h1 className="text-xl font-bold text-slate-100 flex items-center gap-2">
+              <MessageSquare className="w-5 h-5 text-indigo-400" />
+              Feedback
+            </h1>
+            <p className="text-xs text-slate-500 mt-0.5">
+              {adminUser
+                ? "View and respond to researcher feedback"
+                : "Send feedback directly to the admin team"}
+            </p>
           </div>
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="sm" onClick={loadData} className="text-slate-400 hover:text-slate-200">
               <RefreshCw className="w-4 h-4" />
             </Button>
-            <Button
-              onClick={() => setComposeOpen(true)}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm"
-            >
-              <Pencil className="w-3.5 h-3.5 mr-1.5" /> Compose
-            </Button>
+            {!adminUser && (
+              <Button
+                onClick={() => setComposeOpen(true)}
+                className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm"
+              >
+                <Pencil className="w-3.5 h-3.5 mr-1.5" /> Send Feedback
+              </Button>
+            )}
           </div>
         </div>
 
@@ -143,7 +140,7 @@ export default function Messaging() {
               ) : tabMessages.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-32 text-slate-600">
                   <Inbox className="w-6 h-6 mb-2" />
-                  <p className="text-xs">No messages</p>
+                  <p className="text-xs">No feedback messages</p>
                 </div>
               ) : (
                 tabMessages.map(msg => {
@@ -163,9 +160,8 @@ export default function Messaging() {
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5">
                             {isUnread && <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 flex-shrink-0" />}
-                            {msg.is_broadcast && <Users className="w-3 h-3 text-indigo-400 flex-shrink-0" />}
                             <p className={`text-xs truncate ${isUnread ? "font-semibold text-slate-100" : "text-slate-300"}`}>
-                              {activeTab === "Sent" ? (msg.is_broadcast ? "All Users" : msg.recipient_name) : (msg.sender_name || msg.sender_email)}
+                              {activeTab === "Sent" ? "Admin" : (msg.sender_name || msg.sender_email)}
                             </p>
                           </div>
                           <p className={`text-xs truncate mt-0.5 ${isUnread ? "text-slate-200 font-medium" : "text-slate-400"}`}>
@@ -195,9 +191,11 @@ export default function Messaging() {
               />
             ) : (
               <div className="flex flex-col items-center justify-center h-full text-slate-600">
-                <Inbox className="w-10 h-10 mb-3" />
-                <p className="text-sm">Select a message to read</p>
-                <p className="text-xs mt-1">or compose a new one</p>
+                <MessageSquare className="w-10 h-10 mb-3" />
+                <p className="text-sm">Select a feedback message to read</p>
+                <p className="text-xs mt-1">
+                  {adminUser ? "Reply to researcher feedback" : "Send feedback directly to the admin"}
+                </p>
               </div>
             )}
           </div>
@@ -208,7 +206,8 @@ export default function Messaging() {
         open={composeOpen}
         onClose={() => setComposeOpen(false)}
         currentUser={currentUser}
-        users={users}
+        users={[]}
+        feedbackOnly={true}
         onSent={loadData}
       />
     </div>

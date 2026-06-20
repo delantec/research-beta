@@ -27,11 +27,12 @@ export default function CertificationWorkflow({
   const [saving, setSaving] = useState(false);
   const { toast } = useToast();
 
-  const isAssessor = user?.role === "assessor";
-  const isAuthority = user?.role === "admin";
-  // Admins own any assessment they created (assessor_email may not be set)
-  const isOwnAssessment = assessment.assessor_email === user?.email ||
-    (isAuthority && (!assessment.assessor_email || assessment.created_by === user?.email));
+  const isAdminUser = user?.role === "admin";
+  const isAuthority = isAdminUser;
+  // Admins can submit and approve their own assessments
+  const isOwnAssessment = isAdminUser ||
+    assessment.assessor_email === user?.email ||
+    assessment.created_by === user?.email;
 
   const aeaTotal = aeaScore?.total ?? null;
   const aisTotal = aisScore?.total ?? null;
@@ -42,7 +43,7 @@ export default function CertificationWorkflow({
   const ccs = allScored ? computeCCS(aeaTotal, aisTotal, spiTotal) : null;
 
   const allEthicsChecked = Object.values(ethicsChecked).every(Boolean);
-  const canSubmit = (isAssessor || isAuthority) && isOwnAssessment && allScored && allEthicsChecked && eligibleTier && eligibleTier !== "FAIL" && (assessment.status === "scoring" || assessment.status === "returned");
+  const canSubmit = isAdminUser && isOwnAssessment && allScored && allEthicsChecked && eligibleTier && eligibleTier !== "FAIL" && (assessment.status === "scoring" || assessment.status === "returned");
 
   const logAction = async (action, details) => {
     await base44.functions.invoke("logAction", {
@@ -293,7 +294,7 @@ export default function CertificationWorkflow({
         </div>
       );
     }
-    if (isAssessor && isOwnAssessment) {
+    if (isAdminUser && isOwnAssessment) {
       // Allow resubmission — fall through to submission flow below
     } else {
       return null;
@@ -301,7 +302,7 @@ export default function CertificationWorkflow({
   }
 
   // ─── Assessor / Admin submission flow ──────────────────────────────────────
-  if ((!isAssessor && !isAuthority) || !isOwnAssessment) return null;
+  if (!isAdminUser || !isOwnAssessment) return null;
 
   return (
     <div className="space-y-6">

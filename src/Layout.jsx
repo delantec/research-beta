@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Sun, Moon, LogOut } from "lucide-react";
+import { Sun, Moon, LogOut, Users } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import ObserverBanner from "@/components/cas/ObserverBanner";
-import { isObserverUser, getUserRoles } from "@/lib/roles";
+import { isAdmin } from "@/lib/roles";
 
-const ENTERPRISE_ONLY_ROLES = new Set([
-  "super_admin",
-  "lead_enterprise_assessor",
-  "enterprise_assessor",
+const adminOnlyItems = new Set([
+  "/user-management",
+  "/audit-log",
+  "/approval-queue",
+  "/assessor-queue",
 ]);
 
 const navItems = [
@@ -26,26 +26,24 @@ const navItems = [
   { icon: "🌐", label: "C.A.S. API", url: "/tiktok-cas" },
   { icon: "🇪🇺", label: "DSA Risk Module", url: "/dsa-risk" },
   { icon: "⚖️", label: "Comparison Dashboard", url: "/comparison" },
-  { icon: "✉️", label: "Messages", url: "/messaging" },
-  { icon: "🏢", label: "Enterprise Dashboard", url: "/enterprise-dashboard", enterpriseOnly: true },
-  { icon: "🏛️", label: "Enterprise Assessments", url: "/enterprise-assessments", enterpriseOnly: true },
-  { icon: "💰", label: "Economic Impact Analysis", url: "/economic-impact-analyses", enterpriseOnly: true },
-  { icon: "⚖️", label: "Economic Impact Comparisons", url: "/economic-impact-comparisons", enterpriseOnly: true },
-  { icon: "🛡️", label: "Export Approvals", url: "/export-approvals", enterpriseOnly: true },
+  { icon: "💬", label: "Feedback", url: "/messaging" },
 ];
 
-function canSeeEnterprise(user) {
-  const roles = getUserRoles(user);
-  return roles.some((r) => ENTERPRISE_ONLY_ROLES.has(r));
-}
+function SidebarContent({ activePath, dark, toggleTheme, user, researcherCounts, onNavClick }) {
+  const adminUser = isAdmin(user);
+  const visibleItems = navItems.filter((item) => {
+    if (adminOnlyItems.has(item.url)) return adminUser;
+    return true;
+  });
 
-function SidebarContent({ activePath, dark, toggleTheme, user, onNavClick }) {
-  const enterpriseVisible = canSeeEnterprise(user);
-  const visibleItems = navItems.filter((item) => !item.enterpriseOnly || enterpriseVisible);
   return (
     <div className="w-64 flex-shrink-0 bg-slate-900 border-r border-slate-800 flex flex-col h-full">
-      <nav className="flex-1 p-6 overflow-y-auto min-h-0">
-        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-4">Navigation</p>
+      <div className="p-4 border-b border-slate-800">
+        <h1 className="text-sm font-bold text-indigo-400 tracking-wide">C.A.S. Research Beta v1.0</h1>
+      </div>
+
+      <nav className="flex-1 p-4 overflow-y-auto min-h-0">
+        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">Navigation</p>
         <div className="space-y-1">
           {visibleItems.map((item) => {
             const active = activePath === item.url;
@@ -66,6 +64,25 @@ function SidebarContent({ activePath, dark, toggleTheme, user, onNavClick }) {
             );
           })}
         </div>
+
+        {/* Admin: Researcher Assessment Counts */}
+        {adminUser && researcherCounts && researcherCounts.length > 0 && (
+          <div className="mt-6">
+            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3 flex items-center gap-1.5">
+              <Users className="w-3 h-3" /> Researcher Counts
+            </p>
+            <div className="space-y-1">
+              {researcherCounts.map((r) => (
+                <div key={r.email} className="flex items-center justify-between text-xs py-1.5 px-2 rounded hover:bg-slate-800/30">
+                  <span className="text-slate-300 truncate flex-1">{r.full_name || r.email}</span>
+                  <span className="text-indigo-400 font-mono ml-2 flex-shrink-0">
+                    {r.count}/{r.limit ?? "∞"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </nav>
 
       <div className="border-t border-slate-800 p-4 space-y-3">
@@ -106,6 +123,7 @@ export default function Layout({ children }) {
     return saved ? saved === "dark" : false;
   });
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [researcherCounts, setResearcherCounts] = useState([]);
 
   useEffect(() => {
     const isDark = localStorage.getItem("cas-theme") === "dark";
@@ -128,6 +146,29 @@ export default function Layout({ children }) {
     return () => window.removeEventListener("userProfileUpdated", handler);
   }, []);
 
+  // Load researcher counts for admin sidebar
+  useEffect(() => {
+    if (!user || !isAdmin(user)) return;
+    (async () => {
+      try {
+        const users = await base44.entities.User.list();
+        const researchers = users.filter((u) => u.role === "researcher");
+        const counts = await Promise.all(
+          researchers.map(async (r) => {
+            const assessments = await base44.entities.Assessment.filter({ created_by_id: r.id });
+            return {
+              email: r.email,
+              full_name: r.full_name || `${r.first_name || ""} ${r.last_name || ""}`.trim(),
+              count: assessments.length,
+              limit: r.assessment_limit ?? 5,
+            };
+          })
+        );
+        setResearcherCounts(counts);
+      } catch (e) { /* silent */ }
+    })();
+  }, [user]);
+
   return (
     <div className="min-h-screen flex w-full bg-slate-950 text-slate-100">
       {/* Desktop sidebar */}
@@ -137,6 +178,7 @@ export default function Layout({ children }) {
           dark={dark}
           toggleTheme={toggleTheme}
           user={user}
+          researcherCounts={researcherCounts}
           onNavClick={() => {}}
         />
       </div>
@@ -151,6 +193,7 @@ export default function Layout({ children }) {
               dark={dark}
               toggleTheme={toggleTheme}
               user={user}
+              researcherCounts={researcherCounts}
               onNavClick={() => setMobileOpen(false)}
             />
           </div>
@@ -168,13 +211,11 @@ export default function Layout({ children }) {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
-          <h1 className="text-sm font-bold text-slate-100">Assessment &amp; Certification System</h1>
+          <h1 className="text-sm font-bold text-slate-100">C.A.S. Research Beta v1.0</h1>
         </header>
 
-        {isObserverUser(user) && <ObserverBanner />}
         <div className="flex-1 overflow-auto">{children}</div>
       </div>
-
     </div>
   );
 }
