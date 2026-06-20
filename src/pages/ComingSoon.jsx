@@ -87,7 +87,7 @@ export default function ComingSoon() {
   );
 
   return (
-    <div className="fixed inset-0 bg-[#0a0d14] overflow-hidden flex flex-col items-center justify-center select-none">
+    <div className="fixed inset-0 bg-[#0a0d14] overflow-y-auto flex flex-col items-center justify-center select-none">
       {/* ── Background pattern ── */}
       <div
         className="absolute inset-0 opacity-[0.03]"
@@ -103,7 +103,7 @@ export default function ComingSoon() {
         className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full"
         style={{
           background:
-            "radial-gradient(circle, rgba(0,242,255,0.06) 0%, transparent 70%)",
+            "radial-gradient(circle, rgba(180,190,210,0.05) 0%, transparent 70%)",
           animation: "glowPulse 4s ease-in-out infinite",
         }}
       />
@@ -119,12 +119,12 @@ export default function ComingSoon() {
       ))}
 
       {/* ── Logo container ── */}
-      <div className="relative z-10 flex flex-col items-center px-4">
+      <div className="relative z-10 flex flex-col items-center px-4 py-8">
         {/* Logo image with tracing overlays */}
-        <div className="relative w-full max-w-[520px] mx-auto">
+        <div className="relative w-full max-w-[560px] mx-auto">
           {/* Main logo */}
           <img
-            src="https://media.base44.com/images/public/6a367aa595bf3981c6d0a12e/bd7d7f937_ChatGPTImageJun20202610_29_26AM.png"
+            src="https://media.base44.com/images/public/6a367aa595bf3981c6d0a12e/ee94a9ec9_ChatGPTImageJun20202610_39_37AM.png"
             alt="Cognitive Attentional Standard"
             className="w-full h-auto"
           />
@@ -146,7 +146,7 @@ export default function ComingSoon() {
               style={{
                 animation: "ringTrace 3s linear infinite",
                 background:
-                  "conic-gradient(from 0deg, transparent 0deg, rgba(0,242,255,0.7) 15deg, transparent 30deg, transparent 360deg)",
+                  "conic-gradient(from 0deg, transparent 0deg, rgba(220,220,230,0.85) 12deg, rgba(180,190,210,0.5) 20deg, transparent 28deg, transparent 360deg)",
                 mask: "radial-gradient(circle, transparent 55%, black 56%, black 68%, transparent 69%)",
                 WebkitMask:
                   "radial-gradient(circle, transparent 55%, black 56%, black 68%, transparent 69%)",
@@ -154,31 +154,11 @@ export default function ComingSoon() {
             />
           </div>
 
-          {/* ── Text shimmer overlay ── */}
-          {/* Positioned over the bottom text area */}
-          <div
-            className="absolute pointer-events-none overflow-hidden"
-            style={{
-              bottom: "2%",
-              left: "5%",
-              width: "90%",
-              height: "12%",
-            }}
-          >
-            <div
-              className="w-full h-full"
-              style={{
-                animation: "textShimmer 2.5s ease-in-out infinite",
-                background:
-                  "linear-gradient(105deg, transparent 35%, rgba(0,242,255,0.25) 42%, rgba(255,255,255,0.15) 45%, rgba(0,242,255,0.3) 48%, transparent 55%)",
-                backgroundSize: "200% 100%",
-              }}
-            />
-          </div>
+
         </div>
 
         {/* ── Coming Soon badge ── */}
-        <div className="mt-8 mb-6">
+        <div className="mt-4 mb-4">
           <span
             className="px-5 py-2 text-sm font-semibold tracking-[0.25em] uppercase rounded-full border"
             style={{
@@ -203,7 +183,7 @@ export default function ComingSoon() {
             <React.Fragment key={unit.label}>
               <div className="flex flex-col items-center min-w-[64px] md:min-w-[80px]">
                 <span
-                  className="text-3xl md:text-5xl font-bold tabular-nums"
+                  className="text-2xl md:text-4xl font-bold tabular-nums"
                   style={{
                     color: "#c5a059",
                     textShadow: "0 0 20px rgba(197,160,89,0.3)",
@@ -216,7 +196,7 @@ export default function ComingSoon() {
                 </span>
               </div>
               {i < 3 && (
-                <span className="text-2xl md:text-4xl font-light text-slate-600 mb-5">
+                <span className="text-xl md:text-3xl font-light text-slate-600 mb-4">
                   :
                 </span>
               )}
@@ -224,10 +204,7 @@ export default function ComingSoon() {
           ))}
         </div>
 
-        {/* ── Date label ── */}
-        <p className="mt-6 text-sm text-slate-500 tracking-wide">
-          Wednesday, June 24 &middot; 12:00 PM Eastern
-        </p>
+
       </div>
 
       {/* ── Global keyframe styles ── */}
@@ -235,10 +212,6 @@ export default function ComingSoon() {
         @keyframes ringTrace {
           0% { transform: rotate(0deg); }
           100% { transform: rotate(360deg); }
-        }
-        @keyframes textShimmer {
-          0% { background-position: 200% 0; }
-          100% { background-position: -200% 0; }
         }
         @keyframes glowPulse {
           0%, 100% { opacity: 0.5; }
