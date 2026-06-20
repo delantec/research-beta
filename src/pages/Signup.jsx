@@ -20,7 +20,7 @@ export default function SignupPage() {
         <img
           src="https://media.base44.com/images/public/6a367aa595bf3981c6d0a12e/e3a44413f_Screenshot2026-06-20at101134AM.png"
           alt="C.A.S. Logo"
-          className="w-full h-40 object-cover"
+          className="w-full h-auto object-contain"
         />
 
         <CardContent className="space-y-6 pt-6">
