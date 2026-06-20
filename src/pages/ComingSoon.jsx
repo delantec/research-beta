@@ -78,13 +78,13 @@ export default function ComingSoon() {
           margin: 0 !important;
           padding: 0 !important;
         }
-        @keyframes traceC {
-          0%   { stroke-dashoffset: 500; }
-          100% { stroke-dashoffset: 0; }
+        @keyframes metallicSweep {
+          0%   { left: -60%; }
+          100% { left: 120%; }
         }
-        @keyframes traceGlow {
-          0%, 100% { opacity: 0.3; filter: blur(3px); }
-          50% { opacity: 1; filter: blur(1px); }
+        @keyframes radialBreathe {
+          0%, 100% { opacity: 0.15; transform: scale(0.92); }
+          50% { opacity: 0.35; transform: scale(1.05); }
         }
         @keyframes circuitPulse {
           0%, 100% { opacity: 0.1; }
@@ -124,51 +124,40 @@ export default function ComingSoon() {
             style={{ width: "100%", height: "100%", objectFit: "cover" }}
           />
 
-          {/* C-tracing: SVG arc tracing the top portion of the ring with a gap at the bottom */}
-          <svg
+          {/* Breathing radial glow behind the logo */}
+          <div
             className="absolute pointer-events-none"
             style={{
               top: "50%", left: "50%",
               transform: "translate(-50%, -50%)",
-              width: "52%", height: "52%",
+              width: "45%", height: "45%",
+              borderRadius: "50%",
+              background: "radial-gradient(circle, rgba(197,160,89,0.25) 0%, transparent 70%)",
+              animation: "radialBreathe 4s ease-in-out infinite",
             }}
-            viewBox="0 0 500 500"
+          />
+
+          {/* Metallic light sweep across the logo */}
+          <div
+            className="absolute pointer-events-none overflow-hidden"
+            style={{
+              top: "12%", left: "12%",
+              width: "76%", height: "76%",
+            }}
           >
-            <defs>
-              <filter id="cGlow">
-                <feGaussianBlur stdDeviation="3" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
-            </defs>
-
-            {/* C arc: from ~7:30 to ~4:30 going counter-clockwise through the top (SVG sweep=0) */}
-            {/* Gap at the bottom forms the "C" shape */}
-            <path
-              d="M 175 325 A 105 105 0 0 0 325 325"
-              fill="none"
-              stroke="rgba(235,235,245,0.25)"
-              strokeWidth="16"
-              strokeLinecap="round"
-            />
-
-            {/* Tracing light on the C arc — draws forward then reverses */}
-            <path
-              d="M 175 325 A 105 105 0 0 0 325 325"
-              fill="none"
-              stroke="rgba(235,235,245,0.9)"
-              strokeWidth="16"
-              strokeLinecap="round"
-              strokeDasharray="500"
-              strokeDashoffset="500"
-              filter="url(#cGlow)"
+            <div
               style={{
-                animation: "traceC 3s ease-in-out infinite alternate",
+                position: "absolute",
+                top: 0,
+                left: "-60%",
+                width: "30%",
+                height: "200%",
+                transform: "skewX(-25deg)",
+                background: "linear-gradient(90deg, transparent, rgba(235,235,245,0.12) 40%, rgba(235,235,245,0.25) 50%, rgba(235,235,245,0.12) 60%, transparent)",
+                animation: "metallicSweep 5s ease-in-out infinite",
               }}
             />
-          </svg>
+          </div>
         </div>
       </div>
 
