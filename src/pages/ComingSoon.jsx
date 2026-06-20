@@ -79,12 +79,8 @@ export default function ComingSoon() {
           padding: 0 !important;
         }
         @keyframes traceC {
-          0%   { stroke-dashoffset: 1570; }
+          0%   { stroke-dashoffset: 500; }
           100% { stroke-dashoffset: 0; }
-        }
-        @keyframes traceCReverse {
-          0%   { stroke-dashoffset: 0; }
-          100% { stroke-dashoffset: 1570; }
         }
         @keyframes traceGlow {
           0%, 100% { opacity: 0.3; filter: blur(3px); }
@@ -128,7 +124,7 @@ export default function ComingSoon() {
             style={{ width: "100%", height: "100%", objectFit: "cover" }}
           />
 
-          {/* C-tracing: SVG arc that traces the "C" portion of the ring */}
+          {/* C-tracing: SVG arc tracing the top portion of the ring with a gap at the bottom */}
           <svg
             className="absolute pointer-events-none"
             style={{
@@ -148,9 +144,10 @@ export default function ComingSoon() {
               </filter>
             </defs>
 
-            {/* C arc path: from ~8 o'clock to ~4 o'clock going clockwise through the top */}
+            {/* C arc: from ~7:30 to ~4:30 going counter-clockwise through the top (SVG sweep=0) */}
+            {/* Gap at the bottom forms the "C" shape */}
             <path
-              d="M 145 400 A 105 105 0 1 1 355 400"
+              d="M 175 325 A 105 105 0 0 0 325 325"
               fill="none"
               stroke="rgba(235,235,245,0.25)"
               strokeWidth="16"
@@ -159,13 +156,13 @@ export default function ComingSoon() {
 
             {/* Tracing light on the C arc — draws forward then reverses */}
             <path
-              d="M 145 400 A 105 105 0 1 1 355 400"
+              d="M 175 325 A 105 105 0 0 0 325 325"
               fill="none"
               stroke="rgba(235,235,245,0.9)"
               strokeWidth="16"
               strokeLinecap="round"
-              strokeDasharray="1570"
-              strokeDashoffset="1570"
+              strokeDasharray="500"
+              strokeDashoffset="500"
               filter="url(#cGlow)"
               style={{
                 animation: "traceC 3s ease-in-out infinite alternate",
