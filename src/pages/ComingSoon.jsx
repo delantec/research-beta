@@ -72,16 +72,23 @@ export default function ComingSoon() {
 
   return (
     <div className="fixed inset-0 bg-[#0a0d14] select-none overflow-hidden">
-      {/* Force dark background on body/root to prevent any white bleeding */}
       <style>{`
         html, body, #root {
           background: #0a0d14 !important;
           margin: 0 !important;
           padding: 0 !important;
         }
-        @keyframes traceCArc {
-          0%   { transform: rotate(180deg); }
-          100% { transform: rotate(480deg); }
+        @keyframes traceC {
+          0%   { stroke-dashoffset: 1570; }
+          100% { stroke-dashoffset: 0; }
+        }
+        @keyframes traceCReverse {
+          0%   { stroke-dashoffset: 0; }
+          100% { stroke-dashoffset: 1570; }
+        }
+        @keyframes traceGlow {
+          0%, 100% { opacity: 0.3; filter: blur(3px); }
+          50% { opacity: 1; filter: blur(1px); }
         }
         @keyframes circuitPulse {
           0%, 100% { opacity: 0.1; }
@@ -106,15 +113,13 @@ export default function ComingSoon() {
       {circuits.map((c, i) => <CircuitLine key={`c-${i}`} {...c} />)}
       {particles.map((p, i) => <Particle key={`p-${i}`} {...p} />)}
 
-      {/* Logo layer — overscanned to push transparent padding off-screen */}
+      {/* Logo layer */}
       <div className="absolute inset-0 overflow-hidden z-10">
         <div
           style={{
             position: "absolute",
-            top: "-15vw",
-            left: "-15vw",
-            width: "130vw",
-            height: "130vw",
+            top: "-15vw", left: "-15vw",
+            width: "130vw", height: "130vw",
           }}
         >
           <img
@@ -123,27 +128,50 @@ export default function ComingSoon() {
             style={{ width: "100%", height: "100%", objectFit: "cover" }}
           />
 
-          {/* C-ring tracing */}
-          <div
+          {/* C-tracing: SVG arc that traces the "C" portion of the ring */}
+          <svg
             className="absolute pointer-events-none"
             style={{
               top: "50%", left: "50%",
               transform: "translate(-50%, -50%)",
-              width: "52%", aspectRatio: "1",
+              width: "52%", height: "52%",
             }}
+            viewBox="0 0 500 500"
           >
-            <div
-              className="w-full h-full rounded-full"
+            <defs>
+              <filter id="cGlow">
+                <feGaussianBlur stdDeviation="3" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
+            {/* C arc path: from ~8 o'clock to ~4 o'clock going clockwise through the top */}
+            <path
+              d="M 145 400 A 105 105 0 1 1 355 400"
+              fill="none"
+              stroke="rgba(235,235,245,0.25)"
+              strokeWidth="16"
+              strokeLinecap="round"
+            />
+
+            {/* Tracing light on the C arc — draws forward then reverses */}
+            <path
+              d="M 145 400 A 105 105 0 1 1 355 400"
+              fill="none"
+              stroke="rgba(235,235,245,0.9)"
+              strokeWidth="16"
+              strokeLinecap="round"
+              strokeDasharray="1570"
+              strokeDashoffset="1570"
+              filter="url(#cGlow)"
               style={{
-                animation: "traceCArc 4s ease-in-out infinite alternate",
-                background:
-                  "conic-gradient(from 0deg, transparent 0deg, rgba(235,235,245,1) 4deg, rgba(200,210,225,0.8) 12deg, rgba(160,170,190,0.4) 22deg, transparent 32deg, transparent 360deg)",
-                mask: "radial-gradient(circle, transparent 55%, black 56%, black 68%, transparent 69%)",
-                WebkitMask:
-                  "radial-gradient(circle, transparent 55%, black 56%, black 68%, transparent 69%)",
+                animation: "traceC 3s ease-in-out infinite alternate",
               }}
             />
-          </div>
+          </svg>
         </div>
       </div>
 
