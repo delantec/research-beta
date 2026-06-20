@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { FlaskConical, BookOpen, ArrowRight, AlertTriangle } from "lucide-react";
+import { FlaskConical, ArrowRight, AlertTriangle } from "lucide-react";
 
 export default function SignupPage() {
   const [accepted, setAccepted] = useState(false);
@@ -16,9 +16,11 @@ export default function SignupPage() {
     <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
       <Card className="max-w-lg w-full border-slate-700 bg-slate-900 shadow-2xl">
         <CardHeader className="text-center pb-2">
-          <div className="inline-flex items-center justify-center w-16 h-16 mb-4 rounded-full bg-indigo-900/50 border border-indigo-700">
-            <BookOpen className="w-8 h-8 text-indigo-400" />
-          </div>
+          <img
+            src="https://media.base44.com/images/public/6a367aa595bf3981c6d0a12e/e3a44413f_Screenshot2026-06-20at101134AM.png"
+            alt="C.A.S. Logo"
+            className="w-24 h-24 mx-auto mb-4 object-contain"
+          />
           <CardTitle className="text-2xl font-bold text-slate-100">
             C.A.S. Research Beta v1.0
           </CardTitle>
