@@ -13,7 +13,8 @@ import { Button } from "@/components/ui/button";
 import RoleBadge from "../components/cas/RoleBadge";
 import AssessmentStatusBadge from "../components/cas/AssessmentStatusBadge";
 import ResearcherProfileSetup from "@/components/profile/ResearcherProfileSetup";
-import { canCreateAssessments, canApprove, canViewAllAssessments, ROLE_LABELS, isResearcher } from "@/lib/roles";
+import ResearcherMonthlyTracker from "@/components/admin/ResearcherMonthlyTracker";
+import { canCreateAssessments, canApprove, canViewAllAssessments, ROLE_LABELS, isResearcher, isAdmin } from "@/lib/roles";
 
 export default function CasDashboard() {
   const [user, setUser] = useState(null);
@@ -188,10 +189,13 @@ export default function CasDashboard() {
           ))}
         </div>
 
-        {/* Researcher Profile Setup */}
+        {/* Researcher Profile Setup (researcher view) */}
         {isResearcher(user) && (
           <ResearcherProfileSetup user={user} onComplete={() => base44.auth.me().then(setUser)} />
         )}
+
+        {/* Admin: Monthly Researcher Tracking */}
+        {isAdmin(user) && <ResearcherMonthlyTracker />}
 
         {/* Alerts section */}
         <div className="space-y-3">
