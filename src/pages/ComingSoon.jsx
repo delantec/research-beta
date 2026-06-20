@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
 
-// ── Countdown target: June 24, 2026 at 12:00 PM Eastern ──
 const TARGET = new Date("2026-06-24T12:00:00-04:00").getTime();
 
 function pad(n) {
@@ -18,34 +17,26 @@ function calcRemaining() {
   };
 }
 
-// ── Animated circuit line component ──
 function CircuitLine({ top, left, width, angle, delay, duration }) {
   return (
     <div
       className="absolute h-px opacity-30"
       style={{
-        top: `${top}%`,
-        left: `${left}%`,
-        width: `${width}px`,
+        top: `${top}%`, left: `${left}%`, width: `${width}px`,
         transform: `rotate(${angle}deg)`,
         animation: `circuitPulse ${duration}s ease-in-out ${delay}s infinite`,
-        background:
-          "linear-gradient(90deg, transparent, rgba(0,242,255,0.8), transparent)",
+        background: "linear-gradient(90deg, transparent, rgba(0,242,255,0.8), transparent)",
       }}
     />
   );
 }
 
-// ── Particle dot ──  
 function Particle({ top, left, delay, size }) {
   return (
     <div
       className="absolute rounded-full"
       style={{
-        top: `${top}%`,
-        left: `${left}%`,
-        width: size,
-        height: size,
+        top: `${top}%`, left: `${left}%`, width: size, height: size,
         background: "rgba(0,242,255,0.6)",
         animation: `particleFloat 4s ease-in-out ${delay}s infinite`,
       }}
@@ -61,34 +52,48 @@ export default function ComingSoon() {
     return () => clearInterval(t);
   }, []);
 
-  // Memoize static particle/circuit positions
-  const particles = useMemo(
-    () => [
-      { top: 12, left: 8, delay: 0, size: 3 },
-      { top: 22, left: 85, delay: 1, size: 2 },
-      { top: 78, left: 12, delay: 2, size: 3 },
-      { top: 85, left: 92, delay: 0.5, size: 2 },
-      { top: 45, left: 6, delay: 1.5, size: 4 },
-      { top: 65, left: 90, delay: 2.5, size: 3 },
-      { top: 35, left: 94, delay: 0.8, size: 2 },
-      { top: 15, left: 50, delay: 1.8, size: 3 },
-    ],
-    []
-  );
+  const particles = useMemo(() => [
+    { top: 12, left: 8, delay: 0, size: 3 },
+    { top: 22, left: 85, delay: 1, size: 2 },
+    { top: 78, left: 12, delay: 2, size: 3 },
+    { top: 85, left: 92, delay: 0.5, size: 2 },
+    { top: 45, left: 6, delay: 1.5, size: 4 },
+    { top: 65, left: 90, delay: 2.5, size: 3 },
+    { top: 35, left: 94, delay: 0.8, size: 2 },
+    { top: 15, left: 50, delay: 1.8, size: 3 },
+  ], []);
 
-  const circuits = useMemo(
-    () => [
-      { top: 18, left: 5, width: 120, angle: 15, delay: 0, duration: 3 },
-      { top: 82, left: 70, width: 100, angle: -10, delay: 1.5, duration: 3.5 },
-      { top: 25, left: 80, width: 80, angle: -25, delay: 2, duration: 4 },
-      { top: 75, left: 10, width: 90, angle: 5, delay: 0.7, duration: 3.2 },
-    ],
-    []
-  );
+  const circuits = useMemo(() => [
+    { top: 18, left: 5, width: 120, angle: 15, delay: 0, duration: 3 },
+    { top: 82, left: 70, width: 100, angle: -10, delay: 1.5, duration: 3.5 },
+    { top: 25, left: 80, width: 80, angle: -25, delay: 2, duration: 4 },
+    { top: 75, left: 10, width: 90, angle: 5, delay: 0.7, duration: 3.2 },
+  ], []);
 
   return (
-    <div className="fixed inset-0 bg-[#0a0d14] overflow-y-auto flex flex-col items-center justify-center select-none">
-      {/* ── Background pattern ── */}
+    <div className="fixed inset-0 bg-[#0a0d14] select-none overflow-hidden">
+      {/* Force dark background on body/root to prevent any white bleeding */}
+      <style>{`
+        html, body, #root {
+          background: #0a0d14 !important;
+          margin: 0 !important;
+          padding: 0 !important;
+        }
+        @keyframes traceCArc {
+          0%   { transform: rotate(180deg); }
+          100% { transform: rotate(480deg); }
+        }
+        @keyframes circuitPulse {
+          0%, 100% { opacity: 0.1; }
+          50% { opacity: 0.5; }
+        }
+        @keyframes particleFloat {
+          0%, 100% { opacity: 0.2; transform: translateY(0); }
+          50% { opacity: 0.7; transform: translateY(-8px); }
+        }
+      `}</style>
+
+      {/* Background pattern */}
       <div
         className="absolute inset-0 opacity-[0.03]"
         style={{
@@ -98,67 +103,71 @@ export default function ComingSoon() {
         }}
       />
 
-      {/* ── Subtle radial glow behind logo ── */}
-      <div
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full"
-        style={{
-          background:
-            "radial-gradient(circle, rgba(180,190,210,0.05) 0%, transparent 70%)",
-          animation: "glowPulse 4s ease-in-out infinite",
-        }}
-      />
+      {circuits.map((c, i) => <CircuitLine key={`c-${i}`} {...c} />)}
+      {particles.map((p, i) => <Particle key={`p-${i}`} {...p} />)}
 
-      {/* ── Circuit lines ── */}
-      {circuits.map((c, i) => (
-        <CircuitLine key={`c-${i}`} {...c} />
-      ))}
-
-      {/* ── Floating particles ── */}
-      {particles.map((p, i) => (
-        <Particle key={`p-${i}`} {...p} />
-      ))}
-
-      {/* ── Logo container ── */}
-      <div className="relative z-10 flex flex-col items-center px-4 py-8">
-        {/* Logo image with tracing overlays */}
-        <div className="relative w-full max-w-[560px] mx-auto">
-          {/* Main logo */}
+      {/* Logo layer — overscanned to push transparent padding off-screen */}
+      <div className="absolute inset-0 overflow-hidden z-10">
+        <div
+          style={{
+            position: "absolute",
+            top: "-15vw",
+            left: "-15vw",
+            width: "130vw",
+            height: "130vw",
+          }}
+        >
           <img
             src="https://media.base44.com/images/public/6a367aa595bf3981c6d0a12e/ee94a9ec9_ChatGPTImageJun20202610_39_37AM.png"
-            alt="Cognitive Attentional Standard"
-            className="w-full h-auto"
+            alt=""
+            style={{ width: "100%", height: "100%", objectFit: "cover" }}
           />
 
-          {/* ── Ring tracing animation ── */}
-          {/* Overlay positioned over the circular ring area */}
+          {/* C-ring tracing */}
           <div
             className="absolute pointer-events-none"
             style={{
-              top: "8%",
-              left: "50%",
-              transform: "translateX(-50%)",
-              width: "52%",
-              height: "52%",
+              top: "50%", left: "50%",
+              transform: "translate(-50%, -50%)",
+              width: "52%", aspectRatio: "1",
             }}
           >
             <div
               className="w-full h-full rounded-full"
               style={{
-                animation: "ringTrace 3s linear infinite",
+                animation: "traceCArc 4s ease-in-out infinite alternate",
                 background:
-                  "conic-gradient(from 0deg, transparent 0deg, rgba(220,220,230,0.85) 12deg, rgba(180,190,210,0.5) 20deg, transparent 28deg, transparent 360deg)",
+                  "conic-gradient(from 0deg, transparent 0deg, rgba(235,235,245,1) 4deg, rgba(200,210,225,0.8) 12deg, rgba(160,170,190,0.4) 22deg, transparent 32deg, transparent 360deg)",
                 mask: "radial-gradient(circle, transparent 55%, black 56%, black 68%, transparent 69%)",
                 WebkitMask:
                   "radial-gradient(circle, transparent 55%, black 56%, black 68%, transparent 69%)",
               }}
             />
           </div>
+        </div>
+      </div>
 
+      {/* Bottom fade overlay */}
+      <div
+        className="absolute bottom-0 left-0 right-0 z-20 pointer-events-none"
+        style={{
+          height: "50vh",
+          background: "linear-gradient(to bottom, transparent 0%, rgba(10,13,20,0.8) 40%, #0a0d14 100%)",
+        }}
+      />
 
+      {/* Bottom content */}
+      <div className="absolute bottom-0 left-0 right-0 z-30 flex flex-col items-center pb-8 px-4">
+        <div className="text-center mb-4" style={{ color: "#c5a059", textShadow: "0 0 24px rgba(197,160,89,0.25)" }}>
+          <h2 className="text-sm md:text-lg font-semibold tracking-[0.15em] uppercase">
+            Cognitive Attentional Standard
+          </h2>
+          <h3 className="text-xs md:text-sm font-medium tracking-[0.2em] uppercase mt-1 opacity-80">
+            Research Platform
+          </h3>
         </div>
 
-        {/* ── Coming Soon badge ── */}
-        <div className="mt-4 mb-4">
+        <div className="mb-4">
           <span
             className="px-5 py-2 text-sm font-semibold tracking-[0.25em] uppercase rounded-full border"
             style={{
@@ -172,7 +181,6 @@ export default function ComingSoon() {
           </span>
         </div>
 
-        {/* ── Countdown timer ── */}
         <div className="flex items-center gap-3 md:gap-5">
           {[
             { label: "Days", value: remaining.days },
@@ -184,10 +192,7 @@ export default function ComingSoon() {
               <div className="flex flex-col items-center min-w-[64px] md:min-w-[80px]">
                 <span
                   className="text-2xl md:text-4xl font-bold tabular-nums"
-                  style={{
-                    color: "#c5a059",
-                    textShadow: "0 0 20px rgba(197,160,89,0.3)",
-                  }}
+                  style={{ color: "#c5a059", textShadow: "0 0 20px rgba(197,160,89,0.3)" }}
                 >
                   {pad(unit.value)}
                 </span>
@@ -195,37 +200,11 @@ export default function ComingSoon() {
                   {unit.label}
                 </span>
               </div>
-              {i < 3 && (
-                <span className="text-xl md:text-3xl font-light text-slate-600 mb-4">
-                  :
-                </span>
-              )}
+              {i < 3 && <span className="text-xl md:text-3xl font-light text-slate-600 mb-4">:</span>}
             </React.Fragment>
           ))}
         </div>
-
-
       </div>
-
-      {/* ── Global keyframe styles ── */}
-      <style>{`
-        @keyframes ringTrace {
-          0% { transform: rotate(0deg); }
-          100% { transform: rotate(360deg); }
-        }
-        @keyframes glowPulse {
-          0%, 100% { opacity: 0.5; }
-          50% { opacity: 1; }
-        }
-        @keyframes circuitPulse {
-          0%, 100% { opacity: 0.1; }
-          50% { opacity: 0.5; }
-        }
-        @keyframes particleFloat {
-          0%, 100% { opacity: 0.2; transform: translateY(0); }
-          50% { opacity: 0.7; transform: translateY(-8px); }
-        }
-      `}</style>
     </div>
   );
 }
