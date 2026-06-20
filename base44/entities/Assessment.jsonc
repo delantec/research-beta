@@ -41,7 +41,7 @@
         "Facebook"
       ],
       "default": "None",
-      "description": "Platform with a native API integration available for this assessment"
+      "description": "Platform with a native API integration available"
     },
     "assessment_type": {
       "type": "string",
@@ -52,6 +52,10 @@
         "Research"
       ],
       "description": "Type of assessment"
+    },
+    "citation": {
+      "type": "string",
+      "description": "Research citation automatically applied to all assessments"
     },
     "scope_description": {
       "type": "string",
@@ -75,15 +79,15 @@
     },
     "researcher_full_name": {
       "type": "string",
-      "description": "Researcher's full legal name (Research assessments only)"
+      "description": "Researcher's full legal name"
     },
     "researcher_school": {
       "type": "string",
-      "description": "School/institution the researcher attends (Research assessments only)"
+      "description": "School/institution the researcher attends"
     },
     "researcher_school_email": {
       "type": "string",
-      "description": "Researcher's school email address (Research assessments only)"
+      "description": "Researcher's school email address"
     },
     "status": {
       "type": "string",
@@ -100,7 +104,7 @@
         "research_approved"
       ],
       "default": "draft",
-      "description": "Current workflow status of the assessment"
+      "description": "Current workflow status"
     },
     "assessor_email": {
       "type": "string",
@@ -117,28 +121,22 @@
         "approved",
         "denied"
       ],
-      "default": "pending",
-      "description": "CAS Authority final decision"
+      "default": "pending"
     },
     "authority_notes": {
-      "type": "string",
-      "description": "Notes from CAS Authority on their decision"
+      "type": "string"
     },
     "violation_notes": {
-      "type": "string",
-      "description": "Assessor/authority notes on rule violations found during certification review"
+      "type": "string"
     },
     "returned_reason": {
-      "type": "string",
-      "description": "Reason provided by Authority when returning assessment"
+      "type": "string"
     },
     "returned_at": {
-      "type": "string",
-      "description": "ISO timestamp when assessment was returned"
+      "type": "string"
     },
     "certification_issued_at": {
-      "type": "string",
-      "description": "Timestamp when certification was issued"
+      "type": "string"
     },
     "certification_tier": {
       "type": "string",
@@ -147,16 +145,13 @@
         "Silver",
         "Gold",
         "Platinum"
-      ],
-      "description": "Certification tier awarded at the time of certification (Bronze/Silver/Gold/Platinum)"
+      ]
     },
     "research_approved_at": {
-      "type": "string",
-      "description": "Timestamp when research assessment was approved by admin"
+      "type": "string"
     },
     "research_approved_by": {
-      "type": "string",
-      "description": "Email of admin who approved the research assessment"
+      "type": "string"
     },
     "license_status": {
       "type": "string",
@@ -166,28 +161,22 @@
         "suspended",
         "revoked"
       ],
-      "default": "inactive",
-      "description": "CAS license status"
+      "default": "inactive"
     },
     "crawler_data": {
-      "type": "string",
-      "description": "JSON string of raw crawler results"
+      "type": "string"
     },
     "detected_signals": {
-      "type": "string",
-      "description": "JSON string of automated AEA/AIS/SPI signal detection results"
+      "type": "string"
     },
     "preliminary_report": {
-      "type": "string",
-      "description": "JSON string of the auto-generated CAS Preliminary Assessment document"
+      "type": "string"
     },
     "output_documents": {
-      "type": "string",
-      "description": "JSON string of auto-generated output documents"
+      "type": "string"
     },
     "algorithm_detection_report": {
-      "type": "string",
-      "description": "JSON string of the website algorithm/manipulation detection report"
+      "type": "string"
     },
     "variance_override_status": {
       "type": "string",
@@ -197,65 +186,50 @@
         "approved",
         "denied"
       ],
-      "default": "none",
-      "description": "Stability Safeguard override workflow status. Triggered only when stability safeguard fires."
+      "default": "none"
     },
     "variance_override_justification": {
-      "type": "string",
-      "description": "Certified Assessor's written justification (e.g. low SPI reflects extremely low pressure, not failure)"
+      "type": "string"
     },
     "variance_override_requested_by": {
-      "type": "string",
-      "description": "Email of the Certified CAS Assessor who requested the override"
+      "type": "string"
     },
     "variance_override_requested_at": {
-      "type": "string",
-      "description": "ISO timestamp when override was requested"
+      "type": "string"
     },
     "variance_override_decided_by": {
-      "type": "string",
-      "description": "Email of the Authority who approved or denied the override"
+      "type": "string"
     },
     "variance_override_decided_at": {
-      "type": "string",
-      "description": "ISO timestamp when override decision was made"
+      "type": "string"
     },
     "variance_override_decision_notes": {
-      "type": "string",
-      "description": "Authority's notes on the override decision"
+      "type": "string"
     },
     "is_enterprise": {
       "type": "boolean",
-      "default": false,
-      "description": "True if this assessment was generated via the Enterprise V4.0 pipeline"
+      "default": false
     },
     "enterprise_system_profile": {
-      "type": "string",
-      "description": "Name of the system profile selected (e.g. 'Hospital System')"
+      "type": "string"
     },
     "enterprise_file_url": {
-      "type": "string",
-      "description": "URL of the uploaded source data file (CSV/JSON)"
+      "type": "string"
     },
     "enterprise_file_name": {
-      "type": "string",
-      "description": "Original filename of the uploaded source data file"
+      "type": "string"
     },
     "enterprise_result": {
-      "type": "string",
-      "description": "JSON string of the Enterprise V4.0 scoring result (CAS, ASM, SIA, Tier, Variables, Metrics)"
+      "type": "string"
     },
     "enterprise_scored_at": {
-      "type": "string",
-      "description": "ISO timestamp of the latest Enterprise scoring run"
+      "type": "string"
     },
     "economic_impact_report": {
-      "type": "string",
-      "description": "JSON string of the latest AI-generated Economic Impact Analysis report (Enterprise only)"
+      "type": "string"
     },
     "economic_impact_report_at": {
-      "type": "string",
-      "description": "ISO timestamp of the latest Economic Impact AI analysis run"
+      "type": "string"
     }
   },
   "required": [

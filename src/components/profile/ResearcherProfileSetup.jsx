@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { AlertTriangle, CheckCircle2, User, School, BookOpen, Loader2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, User, School, BookOpen, Loader2, FlaskConical } from "lucide-react";
 
 export default function ResearcherProfileSetup({ user, onComplete }) {
   const [firstName, setFirstName] = useState(user?.first_name || "");
@@ -12,9 +12,10 @@ export default function ResearcherProfileSetup({ user, onComplete }) {
   const [school, setSchool] = useState(user?.school || "");
   const [major, setMajor] = useState(user?.major || "");
   const [accepted, setAccepted] = useState(user?.profile_warning_accepted || false);
+  const [disclaimerAccepted, setDisclaimerAccepted] = useState(user?.research_disclaimer_accepted || false);
   const [saving, setSaving] = useState(false);
 
-  const isComplete = firstName.trim() && lastName.trim() && school.trim() && major.trim() && accepted;
+  const isComplete = firstName.trim() && lastName.trim() && school.trim() && major.trim() && accepted && disclaimerAccepted;
 
   const handleSave = async () => {
     if (!isComplete) return;
@@ -26,6 +27,7 @@ export default function ResearcherProfileSetup({ user, onComplete }) {
         school: school.trim(),
         major: major.trim(),
         profile_warning_accepted: true,
+        research_disclaimer_accepted: true,
       });
       onComplete?.();
     } catch (e) {
@@ -137,6 +139,27 @@ export default function ResearcherProfileSetup({ user, onComplete }) {
               className="mt-1"
             />
           </div>
+        </div>
+
+        {/* Research disclaimer checkbox */}
+        <div className="p-4 bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-700 rounded-xl space-y-3">
+          <div className="flex items-start gap-3">
+            <FlaskConical className="w-5 h-5 text-indigo-600 dark:text-indigo-400 mt-0.5 flex-shrink-0" />
+            <p className="text-sm text-indigo-800 dark:text-indigo-300 font-medium leading-relaxed">
+              By using this platform, you acknowledge that any assessment generated will include an automatic citation listed on the assessment: <span className="font-bold">Clark, D. (2026). Cognitive Attentional Standards Platform (C.A.S.).</span>
+            </p>
+          </div>
+          <label className="flex items-start gap-3 cursor-pointer group ml-8">
+            <input
+              type="checkbox"
+              checked={disclaimerAccepted}
+              onChange={(e) => setDisclaimerAccepted(e.target.checked)}
+              className="mt-0.5 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+            />
+            <span className="text-xs text-slate-600 dark:text-slate-400 group-hover:text-slate-800 dark:group-hover:text-slate-200">
+              I have read and agree to the research citation terms. I understand this citation will appear on every assessment I create.
+            </span>
+          </label>
         </div>
 
         {/* Acceptance checkbox */}

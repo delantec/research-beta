@@ -58,6 +58,7 @@ export default function IntakeForm({ onSuccess, restrictToResearch = false }) {
         status: "research_approved",
         assessor_email: user.email,
         intake_completed_at: new Date().toISOString(),
+        citation: "Clark, D. (2026). Cognitive Attentional Standards Platform (C.A.S.)",
       });
       await base44.functions.invoke("logAction", {
         action: "created_assessment",
