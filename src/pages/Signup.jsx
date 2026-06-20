@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { FlaskConical, ArrowRight, AlertTriangle } from "lucide-react";
 
 export default function SignupPage() {
@@ -14,22 +14,25 @@ export default function SignupPage() {
 
   return (
     <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
-      <Card className="max-w-lg w-full border-slate-700 bg-slate-900 shadow-2xl">
-        <CardHeader className="text-center pb-2">
-          <img
-            src="https://media.base44.com/images/public/6a367aa595bf3981c6d0a12e/e3a44413f_Screenshot2026-06-20at101134AM.png"
-            alt="C.A.S. Logo"
-            className="w-24 h-24 mx-auto mb-4 object-contain"
-          />
-          <CardTitle className="text-2xl font-bold text-slate-100">
-            C.A.S. Research Beta v1.0
-          </CardTitle>
-          <p className="text-sm text-slate-400 mt-1">
-            Research Registration
-          </p>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          {/* Warning */}
+      <Card className="max-w-lg w-full border-slate-700 bg-slate-900 shadow-2xl overflow-hidden p-0">
+        
+        {/* Logo spans full width, flush with card edges */}
+        <img
+          src="https://media.base44.com/images/public/6a367aa595bf3981c6d0a12e/e3a44413f_Screenshot2026-06-20at101134AM.png"
+          alt="C.A.S. Logo"
+          className="w-full h-40 object-cover"
+        />
+
+        <CardContent className="space-y-6 pt-6">
+          <div className="text-center">
+            <h2 className="text-xl font-bold text-slate-100">
+              Research Registration
+            </h2>
+            <p className="text-xs text-slate-500 mt-1">
+              C.A.S. Research Beta v1.0
+            </p>
+          </div>
+
           <div className="flex items-start gap-3 p-4 bg-amber-900/30 border border-amber-700/40 rounded-xl">
             <AlertTriangle className="w-5 h-5 text-amber-400 mt-0.5 flex-shrink-0" />
             <div>
@@ -42,7 +45,6 @@ export default function SignupPage() {
             </div>
           </div>
 
-          {/* Research Disclaimer */}
           <div className="p-4 bg-indigo-900/20 border border-indigo-700/40 rounded-xl space-y-3">
             <div className="flex items-start gap-3">
               <FlaskConical className="w-5 h-5 text-indigo-400 mt-0.5 flex-shrink-0" />
@@ -55,7 +57,6 @@ export default function SignupPage() {
             </div>
           </div>
 
-          {/* Required Checkbox */}
           <label className="flex items-start gap-3 cursor-pointer group p-3 rounded-lg hover:bg-slate-800/50 transition-colors">
             <input
               type="checkbox"
@@ -68,7 +69,6 @@ export default function SignupPage() {
             </span>
           </label>
 
-          {/* Proceed Button */}
           <Button
             onClick={handleProceed}
             disabled={!accepted}
