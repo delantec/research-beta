@@ -11,6 +11,7 @@ import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 
 // CAS Platform pages
+import Signup from './pages/Signup';
 import CasDashboard from './pages/CasDashboard';
 import NewAssessment from './pages/NewAssessment';
 import AssessmentList from './pages/AssessmentList';
@@ -71,6 +72,7 @@ const AuthenticatedApp = () => {
   return (
     <Routes>
       {/* CAS Platform routes — wrapped in Layout */}
+      <Route path="/signup" element={<Signup />} />
       <Route path="/" element={<LayoutWrapper currentPageName="CasDashboard"><CasDashboard /></LayoutWrapper>} />
       <Route path="/cas-dashboard" element={<LayoutWrapper currentPageName="CasDashboard"><CasDashboard /></LayoutWrapper>} />
       <Route path="/new-assessment" element={<LayoutWrapper currentPageName="NewAssessment"><NewAssessment /></LayoutWrapper>} />
