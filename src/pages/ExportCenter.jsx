@@ -55,41 +55,9 @@ export default function ExportCenter() {
   const doExport = async (assessment) => {
     setExporting(true);
     try {
-      // Fetch ASM + pressure data for this assessment
-      const [asmRuns, pressureInputs] = await Promise.all([
-        base44.entities.ASMRun.filter({ assessment_id: assessment.id }, '-created_date', 50).catch(() => []),
-        base44.entities.SocialPressureInput.filter({ assessment_id: assessment.id }, '-created_date', 50).catch(() => []),
-      ]);
+      const res = await base44.functions.invoke("exportAssessmentPDF", { assessmentId: assessment.id });
 
-      // Only include DSA snapshot if THIS assessment was actually linked to one
-      // (linkDSASnapshotToAssessment writes the snapshot id into algorithm_detection_report)
-      let dsaRiskIds = [];
-      try {
-        if (assessment.algorithm_detection_report) {
-          const parsed = JSON.parse(assessment.algorithm_detection_report);
-          if (parsed?.dsa_snapshot_id) {
-            dsaRiskIds = [parsed.dsa_snapshot_id];
-          }
-        }
-      } catch (_) { /* no DSA linked */ }
-
-      const res = await base44.functions.invoke("exportCompanyPDF", {
-        query: assessment.organization_name,
-        assessmentIds: [assessment.id],
-        runIds: asmRuns.map(r => r.id),
-        pressureIds: pressureInputs.map(p => p.id),
-        dsaRiskIds,
-        logoUrl: logoUrl || null,
-        exportedByName: user?.full_name || user?.email || "Unknown",
-        exportedByEmail: user?.email || "",
-        exportComments: exportComments.trim() || null,
-      });
-
-      const base64 = res.data.pdf;
-      const byteChars = atob(base64);
-      const byteArr = new Uint8Array(byteChars.length);
-      for (let i = 0; i < byteChars.length; i++) byteArr[i] = byteChars.charCodeAt(i);
-      const blob = new Blob([byteArr], { type: "application/pdf" });
+      const blob = new Blob([res.data], { type: "application/pdf" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
@@ -223,9 +191,7 @@ export default function ExportCenter() {
                   <div className="divide-y divide-slate-100 dark:divide-slate-700/50">
                     {visibleAssessments.map((a) => {
                       const isResearch = a.assessment_type === "Research";
-                      const canDownload = isResearch
-                        ? a.status === "research_approved" || a.status === "certified"
-                        : a.status === "certified" || a.license_status === "active" || a.status === "denied";
+                      const canDownload = true; // Research beta — all assessments exportable
                       const isScored = ["scoring", "in_review", "pending_approval", "returned"].includes(a.status);
                       const pendingLabel = isScored ? "Scored" : "Pending";
 

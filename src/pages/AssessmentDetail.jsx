@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   ArrowLeft, ClipboardList, Upload, FileText,
-  ExternalLink, Shield, Lock, Award, Globe, FileSearch, Download, Users, ScanSearch, DollarSign
+  ExternalLink, Shield, Lock, Award, Globe, FileSearch, Download, Users, ScanSearch
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import AssessmentStatusBadge from "../components/cas/AssessmentStatusBadge";
@@ -32,7 +32,6 @@ import ResearchMetadataBlock from "../components/cas/ResearchMetadataBlock";
 import AlgorithmScanReport from "../components/cas/AlgorithmScanReport.jsx";
 import ContributorsPanel from "../components/cas/ContributorsPanel.jsx";
 import ResearchExportBlock from "../components/cas/ResearchExportBlock.jsx";
-import EconomicImpactTab from "../components/cas/EconomicImpactTab.jsx";
 
 export default function AssessmentDetail() {
   const [user, setUser] = useState(null);
@@ -106,14 +105,13 @@ export default function AssessmentDetail() {
     setExporting(true);
     try {
       const response = await base44.functions.invoke('exportAssessmentPDF', { assessmentId: id });
-      const fileUrl = response.data.fileUrl;
+      const blob = new Blob([response.data], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
-      link.href = fileUrl;
+      link.href = url;
       link.download = `${assessment.system_product_name}-C.A.S.-Assessment.pdf`;
-      link.target = '_blank';
-      document.body.appendChild(link);
       link.click();
-      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
     } catch (error) {
       console.error('Export failed:', error);
       alert('Failed to export PDF');
@@ -185,9 +183,6 @@ export default function AssessmentDetail() {
             </TabsTrigger>
             <TabsTrigger value="sia" className="rounded-lg font-semibold text-xs px-3 py-2 shrink-0">
               <Users className="w-4 h-4 mr-1.5 shrink-0" /> SIA
-            </TabsTrigger>
-            <TabsTrigger value="economic" className="rounded-lg font-semibold text-xs px-3 py-2 shrink-0">
-              <DollarSign className="w-4 h-4 mr-1.5 shrink-0" /> Economic Impact
             </TabsTrigger>
             <TabsTrigger value="algorithm" className="rounded-lg font-semibold text-xs px-3 py-2 shrink-0">
               <ScanSearch className="w-4 h-4 mr-1.5 shrink-0" /> Algo Scan
@@ -373,14 +368,6 @@ export default function AssessmentDetail() {
             </Card>
           </TabsContent>
 
-          {/* ECONOMIC IMPACT TAB */}
-          <TabsContent value="economic" className="mt-4">
-            <EconomicImpactTab
-              aeaScore={aeaScore}
-              aisScore={aisScore}
-              spiScore={spiScore}
-            />
-          </TabsContent>
 
           {/* DOCUMENTS TAB */}
           <TabsContent value="documents" className="mt-4">

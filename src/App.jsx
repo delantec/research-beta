@@ -24,7 +24,7 @@ import AlgorithmDetection from './pages/AlgorithmDetection';
 import SIADashboard from './pages/SIADashboard';
 import ApprovalQueue from './pages/ApprovalQueue';
 import AssessorQueue from './pages/AssessorQueue';
-import TikTokCASAssessment from './pages/TikTokCASAssessment';
+import CASAPIAssessment from './pages/CASAPIAssessment';
 import DSARiskDashboard from './pages/DSARiskDashboard';
 import ComparisonDashboard from './pages/ComparisonDashboard';
 import Messaging from './pages/Messaging';
@@ -84,7 +84,7 @@ const AuthenticatedApp = () => {
       <Route path="/sia-dashboard" element={<LayoutWrapper currentPageName="SIADashboard"><SIADashboard /></LayoutWrapper>} />
       <Route path="/approval-queue" element={<LayoutWrapper currentPageName="ApprovalQueue"><ApprovalQueue /></LayoutWrapper>} />
       <Route path="/assessor-queue" element={<LayoutWrapper currentPageName="AssessorQueue"><AssessorQueue /></LayoutWrapper>} />
-      <Route path="/tiktok-cas" element={<TikTokCASAssessment />} />
+      <Route path="/tiktok-cas" element={<CASAPIAssessment />} />
       <Route path="/dsa-risk" element={<LayoutWrapper currentPageName="DSARiskDashboard"><DSARiskDashboard /></LayoutWrapper>} />
       <Route path="/comparison" element={<LayoutWrapper currentPageName="ComparisonDashboard"><ComparisonDashboard /></LayoutWrapper>} />
       <Route path="/messaging" element={<LayoutWrapper currentPageName="Messaging"><Messaging /></LayoutWrapper>} />

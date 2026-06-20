@@ -31,17 +31,17 @@ export default function NewAssessment() {
             <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">New Assessment</h1>
             <p className="text-slate-500 dark:text-slate-400 text-sm">
               {isResearcher
-                ? "Submit a Research intake form for admin review and approval."
-                : "Complete all fields to initiate a C.A.S. certification assessment"}
+                ? "Create a Research assessment. No admin approval needed — research beta."
+                : "Complete all fields to initiate a C.A.S. research assessment"}
             </p>
           </div>
         </div>
 
         {isResearcher && (
-          <Card className="border-amber-200 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 shadow-sm">
+          <Card className="border-emerald-200 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-900/20 shadow-sm">
             <CardContent className="py-4 px-5">
-              <p className="text-amber-800 dark:text-amber-300 text-sm font-medium">
-                <strong>Researcher Access:</strong> You may submit Research-type intake forms. Scoring, certification, and full assessment workflows require admin authorization. Your submission will be reviewed by a C.A.S. Authority.
+              <p className="text-emerald-800 dark:text-emerald-300 text-sm font-medium">
+                <strong>Researcher Access (Beta):</strong> Research assessments are created with no admin approval needed. Full scoring, SIA, and export are available immediately.
               </p>
             </CardContent>
           </Card>
@@ -67,7 +67,7 @@ export default function NewAssessment() {
               <CardTitle className="text-slate-800 dark:text-slate-100">Assessment Intake Form</CardTitle>
               <CardDescription>
                 {isResearcher
-                  ? "Complete the Research intake form. Your submission will be reviewed by a C.A.S. Authority before proceeding."
+                  ? "Complete the Research intake form. Scoring is available immediately after creation."
                   : "All fields are required. Scoring functionality will be unlocked after this form is completed."}
               </CardDescription>
             </CardHeader>

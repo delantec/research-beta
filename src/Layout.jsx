@@ -4,7 +4,6 @@ import { Sun, Moon, LogOut } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import ObserverBanner from "@/components/cas/ObserverBanner";
 import { isObserverUser, getUserRoles } from "@/lib/roles";
-import CassieChat from "@/components/cassie/CassieChat";
 
 const ENTERPRISE_ONLY_ROLES = new Set([
   "super_admin",
@@ -176,7 +175,6 @@ export default function Layout({ children }) {
         <div className="flex-1 overflow-auto">{children}</div>
       </div>
 
-      <CassieChat />
     </div>
   );
 }
