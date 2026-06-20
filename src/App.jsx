@@ -5,12 +5,13 @@ import { queryClientInstance } from '@/lib/query-client'
 import VisualEditAgent from '@/lib/VisualEditAgent'
 import NavigationTracker from '@/lib/NavigationTracker'
 import { pagesConfig } from './pages.config'
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, useLocation } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 
 // CAS Platform pages
+import ComingSoon from './pages/ComingSoon';
 import Signup from './pages/Signup';
 import CasDashboard from './pages/CasDashboard';
 import NewAssessment from './pages/NewAssessment';
@@ -48,6 +49,12 @@ const LayoutWrapper = ({ children, currentPageName }) =>
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, isAuthenticated, navigateToLogin } = useAuth();
+  const location = useLocation();
+
+  // Coming Soon — shown regardless of auth state
+  if (location.pathname === '/' || location.pathname === '/coming-soon') {
+    return <ComingSoon />;
+  }
 
   if (isLoadingPublicSettings || isLoadingAuth) {
     return (
