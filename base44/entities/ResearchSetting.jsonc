@@ -1,0 +1,55 @@
+{
+  "name": "ResearchSetting",
+  "type": "object",
+  "properties": {
+    "setting_key": {
+      "type": "string",
+      "description": "Unique key for this research setting"
+    },
+    "setting_value": {
+      "type": "string",
+      "description": "JSON-encoded setting value"
+    },
+    "setting_type": {
+      "type": "string",
+      "enum": [
+        "boolean",
+        "number",
+        "string",
+        "json"
+      ],
+      "description": "Data type of the setting"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "scoring",
+        "display",
+        "access",
+        "export",
+        "data_collection",
+        "notifications"
+      ],
+      "description": "Category of research setting"
+    },
+    "label": {
+      "type": "string",
+      "description": "Human-readable label"
+    },
+    "description": {
+      "type": "string",
+      "description": "Description of what this setting controls"
+    },
+    "is_editable": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether researchers can modify this setting"
+    }
+  },
+  "required": [
+    "setting_key",
+    "setting_value",
+    "category",
+    "label"
+  ]
+}

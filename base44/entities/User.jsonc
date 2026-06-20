@@ -77,5 +77,19 @@
       "type": "string",
       "description": "Stated reason for observer access (observers only)"
     }
-  }
+  },
+  "required": [
+    "roles",
+    "platform_id",
+    "first_name",
+    "last_name",
+    "contact_email",
+    "phone",
+    "affiliation",
+    "researcher_institution",
+    "researcher_school_email",
+    "researcher_field",
+    "reason_for_access",
+    "reason_for_observation"
+  ]
 }

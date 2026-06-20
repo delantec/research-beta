@@ -1,0 +1,62 @@
+{
+  "name": "ScoringModel",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Model name identifier"
+    },
+    "version": {
+      "type": "string",
+      "description": "Semantic version of the scoring model"
+    },
+    "model_type": {
+      "type": "string",
+      "enum": [
+        "AEA",
+        "AIS",
+        "SPI",
+        "CCS",
+        "ASM",
+        "DSA"
+      ],
+      "description": "Which scoring domain this model applies to"
+    },
+    "weights": {
+      "type": "string",
+      "description": "JSON string of dimension weights"
+    },
+    "thresholds": {
+      "type": "string",
+      "description": "JSON string of classification thresholds"
+    },
+    "normalization_offset": {
+      "type": "number",
+      "default": 0.125,
+      "description": "Global normalization bias offset"
+    },
+    "stability_threshold": {
+      "type": "number",
+      "default": 50,
+      "description": "Variance threshold for stability safeguard"
+    },
+    "tiers": {
+      "type": "string",
+      "description": "JSON string of tier definitions with score ranges"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether this model is currently active"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Release notes or changelog for this version"
+    }
+  },
+  "required": [
+    "name",
+    "model_type",
+    "weights"
+  ]
+}
