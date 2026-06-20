@@ -171,31 +171,30 @@ export default function ComingSoon() {
       />
 
       {/* Bottom content */}
-      <div className="absolute bottom-0 left-0 right-0 z-30 flex flex-col items-center pb-8 px-4">
-        <div className="text-center mb-4" style={{ color: "#c5a059", textShadow: "0 0 24px rgba(197,160,89,0.25)" }}>
-          <h2 className="text-sm md:text-lg font-semibold tracking-[0.15em] uppercase">
+      <div className="absolute bottom-0 left-0 right-0 z-30 flex flex-col items-center pb-6 px-2 sm:px-4">
+        <div className="text-center mb-4 px-2" style={{ color: "#c5a059", textShadow: "0 0 24px rgba(197,160,89,0.25)" }}>
+          <h2 className="text-[11px] sm:text-sm md:text-lg font-semibold tracking-[0.1em] sm:tracking-[0.15em] uppercase whitespace-nowrap">
             Cognitive Attentional Standard
           </h2>
-          <h3 className="text-xs md:text-sm font-medium tracking-[0.2em] uppercase mt-1 opacity-80">
+          <h3 className="text-[10px] sm:text-xs md:text-sm font-medium tracking-[0.15em] sm:tracking-[0.2em] uppercase mt-1 opacity-80">
             Research Platform
           </h3>
         </div>
 
         <div className="mb-4">
           <span
-            className="px-5 py-2 text-sm font-semibold tracking-[0.25em] uppercase rounded-full border"
+            className="px-4 sm:px-5 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold tracking-[0.15em] sm:tracking-[0.25em] uppercase rounded-full border"
             style={{
               color: "rgba(0,242,255,0.9)",
               borderColor: "rgba(0,242,255,0.25)",
               background: "rgba(0,242,255,0.05)",
-              letterSpacing: "0.3em",
             }}
           >
             Coming Soon
           </span>
         </div>
 
-        <div className="flex items-center gap-3 md:gap-5">
+        <div className="flex items-center gap-1 sm:gap-3 md:gap-5">
           {[
             { label: "Days", value: remaining.days },
             { label: "Hours", value: remaining.hours },
@@ -203,18 +202,18 @@ export default function ComingSoon() {
             { label: "Seconds", value: remaining.seconds },
           ].map((unit, i) => (
             <React.Fragment key={unit.label}>
-              <div className="flex flex-col items-center min-w-[64px] md:min-w-[80px]">
+              <div className="flex flex-col items-center w-[52px] sm:w-[64px] md:w-[80px]">
                 <span
-                  className="text-2xl md:text-4xl font-bold tabular-nums"
+                  className="text-xl sm:text-2xl md:text-4xl font-bold tabular-nums"
                   style={{ color: "#c5a059", textShadow: "0 0 20px rgba(197,160,89,0.3)" }}
                 >
                   {pad(unit.value)}
                 </span>
-                <span className="text-[10px] md:text-xs uppercase tracking-[0.2em] mt-2 text-slate-500">
+                <span className="text-[8px] sm:text-[10px] md:text-xs uppercase tracking-[0.15em] mt-1.5 sm:mt-2 text-slate-500">
                   {unit.label}
                 </span>
               </div>
-              {i < 3 && <span className="text-xl md:text-3xl font-light text-slate-600 mb-4">:</span>}
+              {i < 3 && <span className="text-base sm:text-xl md:text-3xl font-light text-slate-600 mb-3 sm:mb-4">:</span>}
             </React.Fragment>
           ))}
         </div>
