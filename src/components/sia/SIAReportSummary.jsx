@@ -3,6 +3,41 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, MinusCircle, Users, Flag, ShieldAlert, Wrench, FileText } from "lucide-react";
 
+// Severity weights for SIA impact scoring
+const SEVERITY_WEIGHTS = { critical: 100, high: 75, severe: 75, moderate: 45, low: 20 };
+
+function getSeverityFromHPA(hpa) {
+  if (!hpa) return "low";
+  const text = JSON.stringify(hpa).toLowerCase();
+  if (text.includes("critical") || text.includes("severe")) return "critical";
+  if (text.includes("high")) return "high";
+  if (text.includes("moderate")) return "moderate";
+  return "low";
+}
+
+function computeSIAScore(aioTriggers, ddio, rsio, mode) {
+  if (mode === "B_exempt") return null; // Exempt mode has no SIA score
+  const allFlags = [
+    ...aioTriggers.map(t => ({ hpa: t.hpa_override || t.hpa, confirmed: t.confirmed !== false })),
+    ...ddio.map(f => ({ hpa: f.hpa_override || f.hpa, confirmed: f.confirmed !== false })),
+    ...rsio.map(f => ({ hpa: f.hpa_override || f.hpa, confirmed: f.confirmed !== false })),
+  ];
+  if (allFlags.length === 0) return 0;
+  const confirmedFlags = allFlags.filter(f => f.confirmed);
+  if (confirmedFlags.length === 0) return 0;
+  const total = confirmedFlags.reduce((sum, f) => sum + (SEVERITY_WEIGHTS[getSeverityFromHPA(f.hpa)] || 20), 0);
+  const maxPossible = confirmedFlags.length * 100;
+  return Math.min(100, Math.round((total / maxPossible) * 100));
+}
+
+function getSIAClassification(score) {
+  if (score === null) return null;
+  if (score >= 75) return { label: "Critical Risk", color: "text-red-600 dark:text-red-400", bg: "bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-700" };
+  if (score >= 50) return { label: "High Risk", color: "text-orange-600 dark:text-orange-400", bg: "bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-700" };
+  if (score >= 25) return { label: "Moderate Risk", color: "text-yellow-600 dark:text-yellow-400", bg: "bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-700" };
+  return { label: "Low Risk", color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-700" };
+}
+
 export default function SIAReportSummary({ siaRecord }) {
   if (!siaRecord) return null;
 
@@ -17,6 +52,9 @@ export default function SIAReportSummary({ siaRecord }) {
   const aioTriggers = aio?.triggers || [];
   const totalFlags = aioTriggers.length + ddio.length + rsio.length;
 
+  const siaScore = computeSIAScore(aioTriggers, ddio, rsio, mode);
+  const siaClass = getSIAClassification(siaScore);
+
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-3 p-4 bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-indigo-900/30 dark:to-purple-900/30 border border-indigo-100 dark:border-indigo-800 rounded-xl">
@@ -28,6 +66,19 @@ export default function SIAReportSummary({ siaRecord }) {
           {mode === "A_include" ? "Mode A — Included" : "Mode B — Exempted"}
         </Badge>
       </div>
+
+      {/* SIA Score */}
+      {siaScore !== null && siaClass && (
+        <div className={`p-4 rounded-xl border ${siaClass.bg} flex items-center justify-between`}>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider opacity-70 mb-0.5">SIA Impact Score</p>
+            <p className={`text-4xl font-bold ${siaClass.color}`}>{siaScore} <span className="text-base font-medium opacity-60">/100</span></p>
+            <p className={`text-sm font-bold mt-1 ${siaClass.color}`}>{siaClass.label}</p>
+            <p className="text-xs opacity-60 mt-0.5">Based on {aioTriggers.length + ddio.length + rsio.length} confirmed sociological flags across AIO, DDIO, and RSIO</p>
+          </div>
+          <Badge className={`text-sm px-3 py-1 ${siaClass.color} bg-transparent border-current`}>{siaClass.label}</Badge>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
