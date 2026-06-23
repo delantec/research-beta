@@ -34,7 +34,7 @@ import ResearchMetadataBlock from "../components/cas/ResearchMetadataBlock";
 import AlgorithmScanReport from "../components/cas/AlgorithmScanReport.jsx";
 import ContributorsPanel from "../components/cas/ContributorsPanel.jsx";
 import ResearchExportBlock from "../components/cas/ResearchExportBlock.jsx";
-import ASMScoring from "./ASMScoring";
+import AssessmentASMPanel from "../components/asm/AssessmentASMPanel";
 
 export default function AssessmentDetail() {
   const [user, setUser] = useState(null);
@@ -405,7 +405,18 @@ export default function AssessmentDetail() {
           </TabsContent>
           {/* ASM TAB */}
           <TabsContent value="asm" className="mt-4">
-            <ASMScoring />
+            <Card className="border-none shadow-xl">
+              <CardHeader className="border-b border-slate-100 dark:border-slate-700">
+                <CardTitle className="text-slate-800 dark:text-slate-100">ASM Scoring — {assessment.system_product_name}</CardTitle>
+              </CardHeader>
+              <CardContent className="pt-5">
+                <AssessmentASMPanel
+                  assessment={assessment}
+                  allScores={allScores}
+                  siaRecord={siaRecord}
+                />
+              </CardContent>
+            </Card>
           </TabsContent>
 
           {/* SIA TAB */}
