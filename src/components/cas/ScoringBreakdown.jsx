@@ -5,7 +5,6 @@ import { Loader2 } from "lucide-react";
 const DOMAIN_META = {
   AEA: {
     title: "Attention Extraction Assessment",
-    formula: "AEA = (Notification Pressure + Infinite Scroll + Variable Rewards + Engagement Loops) / 4",
     accent: "amber",
     indicators: {
       NotificationPressure: { label: "Notification Pressure", desc: "Volume and urgency of push notifications designed to pull users back." },
@@ -16,7 +15,6 @@ const DOMAIN_META = {
   },
   AIS: {
     title: "Algorithmic Influence Scoring",
-    formula: "AIS = (Personalization Depth + Algorithm Opacity + Recommendation Strength + Behavioral Prediction) / 4",
     accent: "violet",
     indicators: {
       PersonalizationDepth: { label: "Personalization Depth", desc: "How deeply content is tailored to the individual." },
@@ -27,7 +25,6 @@ const DOMAIN_META = {
   },
   SPI: {
     title: "Social Pressure Indicators",
-    formula: "SPI = (Social Validation + Scarcity Mechanics + FOMO + Peer Influence) / 4",
     accent: "emerald",
     indicators: {
       SocialValidation: { label: "Social Validation", desc: "Reliance on likes, follows, and approval signals." },
@@ -114,13 +111,6 @@ function DomainBreakdown({ formType, total, indicators }) {
                 );
               })}
             </div>
-
-            <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-lg space-y-1">
-              <p className="text-xs font-mono text-slate-600 dark:text-slate-300">
-                Calculation: ({vals.join(" + ")}) / {keys.length} = {(sum / (keys.length || 1)).toFixed(2)}
-              </p>
-              <p className="text-xs text-slate-400 dark:text-slate-500">{meta.formula}</p>
-            </div>
           </>
         )}
 
@@ -185,9 +175,9 @@ export default function ScoringBreakdown({ assessmentId, rawScores }) {
   return (
     <div className="space-y-3">
       <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-        Each domain score is the average of four indicators, each rated 0–100 (0=None, 20=Minimal, 40=Low,
-        60=Moderate, 80=High, 100=Severe). The breakdown below shows how every indicator contributed and why
-        the domain landed in its classification band.
+        Each indicator is rated on a 0–100 intensity scale (None, Minimal, Low, Moderate, High, Severe). The
+        breakdown below explains what each indicator measures, its rated level, and why each domain landed in
+        its classification band.
       </p>
       {domains.filter((d) => d.present).map((d) => (
         <DomainBreakdown key={d.formType} formType={d.formType} total={d.total} indicators={d.indicators} />
