@@ -191,22 +191,27 @@ export default function AssessmentPlatformCard({ record, onSaved, platformInputV
           { key: "engagement_velocity", label: "Engagement Velocity", max: 10 },
           { key: "feedback_intensity", label: "Feedback Intensity", max: 10 },
         ].map(({ key, label, max, unit }) => {
+          const rawVal = values[key];
+          const isCritical = max === 10 && rawVal > 10;
           const color = key === "content_frequency"
-            ? getContentFrequencyColor(values[key])
-            : getMetricColor(values[key]);
+            ? getContentFrequencyColor(rawVal)
+            : getMetricColor(Math.min(rawVal, max));
+          const barPct = Math.min((rawVal / max) * 100, 100);
           return (
             <div key={key}>
-              <div className={`flex justify-between text-xs mb-1 ${color.color}`}>
+              <div className={`flex justify-between text-xs mb-1 ${isCritical ? "text-red-600 dark:text-red-400" : color.color}`}>
                 <span>{label}</span>
-                <span className="font-semibold">{values[key]}{unit || ""}</span>
+                <span className="font-semibold">{rawVal}{unit || ""}</span>
               </div>
-              <Slider
-                value={[values[key]]}
-                min={0} max={max} step={0.5}
-                onValueChange={() => {}}
-                disabled
-                className="w-full opacity-70 pointer-events-none"
-              />
+              <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2">
+                <div
+                  className={`h-2 rounded-full transition-all duration-500 ${isCritical ? "bg-red-500" : color.bar || "bg-indigo-500"}`}
+                  style={{ width: `${barPct}%` }}
+                />
+              </div>
+              {isCritical && (
+                <p className="text-xs font-bold text-red-500 mt-0.5">CRITICAL</p>
+              )}
             </div>
           );
         })}
