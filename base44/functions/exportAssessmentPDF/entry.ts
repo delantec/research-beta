@@ -343,7 +343,7 @@ ${JSON.stringify(llmContext, null, 2)}`;
 
     // ── COVER PAGE ──
     const cover = reportContent.title || 'Cognitive Attentional Standards Assessment Report';
-    const sub = reportContent.subtitle || `${assessment.organization_name}: ${assessment.system_product_name}`;
+    const sub = 'Cognitive Attentional Standards Research Platform';
 
     y = margin + 80;
     doc.setFont(HEADING_FONT, 'bold');
