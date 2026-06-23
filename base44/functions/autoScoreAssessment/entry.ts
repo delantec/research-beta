@@ -12,26 +12,31 @@ const CAS_FRAMEWORK_DOCS = [
 ];
 
 const AEA_SUBMETRICS = [
-  { key: "AGD", label: "Attention Group Distribution", description: "How equitably attention-demanding features are distributed across all user groups." },
-  { key: "CDV", label: "Content Diversity Visibility", description: "The degree to which diverse content types receive equitable algorithmic visibility." },
-  { key: "EDB", label: "Engagement Distribution Balance", description: "Balance of engagement mechanisms across different user demographics and content categories." },
-  { key: "ADI", label: "Amplification Disparity Index", description: "Degree to which amplification mechanisms treat content and users equitably." },
+  { key: "NotificationPressure", label: "Notification Pressure", description: "Volume and urgency of push notifications designed to pull users back to the platform." },
+  { key: "InfiniteScroll", label: "Infinite Scroll", description: "Presence and intensity of bottomless feed mechanics that remove natural stopping cues." },
+  { key: "VariableRewards", label: "Variable Rewards", description: "Unpredictable reward intervals (likes, content) that create compulsive checking behavior." },
+  { key: "EngagementLoops", label: "Engagement Loops", description: "Designed feedback loops that cycle users back into platform interactions." },
 ];
 
 const AIS_SUBMETRICS = [
-  { key: "OAB", label: "Outcome Allocation Bias", description: "Bias in how outcomes/visibility are allocated across user groups." },
-  { key: "RDI", label: "Representational Disparity Index", description: "Disparity in representation of user groups and content types." },
-  { key: "IEB", label: "Interaction Equity Burden", description: "Burden placed on certain groups in their interactions with the system." },
-  { key: "VSB", label: "Visibility Suppression Bias", description: "Degree to which certain content or users are suppressed." },
-  { key: "TLI", label: "Transparency & Limitation Index", description: "Lack of transparency / disclosure about algorithmic limitations." },
+  { key: "PersonalizationDepth", label: "Personalization Depth", description: "How deeply the algorithm tailors content to individual users, reducing exposure diversity." },
+  { key: "AlgorithmOpacity", label: "Algorithm Opacity", description: "Lack of transparency in how the recommendation system operates and makes decisions." },
+  { key: "RecommendationStrength", label: "Recommendation Strength", description: "Forcefulness with which the algorithm steers users toward specific content or actions." },
+  { key: "BehavioralPrediction", label: "Behavioral Prediction", description: "Extent to which the system predicts and preemptively exploits user behavioral patterns." },
 ];
 
 const SPI_SUBMETRICS = [
-  { key: "ERP", label: "Engagement Reinforcement Pressure", description: "Pressure exerted by engagement reinforcement mechanisms (likes, streaks, etc.)." },
-  { key: "SMP", label: "Social Motivation Pressure", description: "Social/peer-based pressure mechanisms driving user behavior." },
-  { key: "NCF", label: "Notification & Cue Frequency", description: "Frequency and intensity of notifications and attentional cues." },
-  { key: "FOMO", label: "Fear of Missing Out Mechanics", description: "Designs that exploit fear of missing out (ephemerality, streaks, scarcity)." },
-  { key: "RPI", label: "Reciprocity Pressure Index", description: "Pressure to reciprocate social actions (follow-backs, replies, etc.)." },
+  { key: "SocialValidation", label: "Social Validation", description: "Use of visible social proof mechanisms (likes, shares, follower counts) to drive behavior through social comparison." },
+  { key: "ScarcityMechanics", label: "Scarcity Mechanics", description: "Artificial scarcity signals (limited time offers, countdown timers) that create urgency and pressure." },
+  { key: "FOMO", label: "Fear of Missing Out (FOMO)", description: "Design features that exploit fear of missing out to drive compulsive platform usage." },
+  { key: "PeerInfluence", label: "Peer Influence", description: "Mechanisms that leverage peer activity, trends, and social norms to pressure user behavior." },
+];
+
+const CCS_SUBMETRICS = [
+  { key: "CognitiveLoad", label: "Cognitive Load", description: "Volume and complexity of information presented simultaneously, overwhelming user decision-making capacity." },
+  { key: "DecisionFatigue", label: "Decision Fatigue", description: "Degree to which the platform forces excessive micro-decisions that erode user willpower and autonomy." },
+  { key: "AttentionFragmentation", label: "Attention Fragmentation", description: "Extent to which the interface breaks sustained attention through interruptions, notifications, and context switches." },
+  { key: "InterfaceComplexity", label: "Interface Complexity", description: "Complexity and density of the UI that obscures user control and increases cognitive burden." },
 ];
 
 Deno.serve(async (req) => {
@@ -97,20 +102,20 @@ ${signalsSummary || 'None'}
     let prompt = '';
     let schema = {};
 
+    const SCALE_NOTE = "Use multiples of 20 only: 0=None, 20=Minimal, 40=Low, 60=Moderate, 80=High, 100=Severe.";
+
     if (form_type === 'AEA') {
-      prompt = `You are a CAS (Cognitive Attentional Standard) assessor using the official ASM framework.
+      prompt = `You are a CAS (Cognitive Attentional Standard) assessor.
 
 ${systemContext}
 
-Score each of the following AEA (Attention Equity Assessment) sub-metrics on a 0–100 scale based on what the system's design, content, crawler data, and detected signals reveal.
-- 0 = Severe inequity / worst case
-- 50 = Moderate
-- 100 = Acceptable / fully equitable
+Score each AEA (Attention Extraction Assessment) indicator based on the system's design and evidence.
+${SCALE_NOTE}
 
-Sub-metrics:
+Indicators:
 ${AEA_SUBMETRICS.map(m => `- ${m.key} (${m.label}): ${m.description}`).join('\n')}
 
-Return JSON with numeric integer scores 0–100 for each key, plus a brief overall rationale.`;
+Return JSON with scores (multiples of 20, 0–100) for each key, plus a brief rationale.`;
       schema = {
         type: 'object',
         properties: {
@@ -121,45 +126,38 @@ Return JSON with numeric integer scores 0–100 for each key, plus a brief overa
         additionalProperties: false,
       };
     } else if (form_type === 'AIS') {
-      prompt = `You are a CAS (Cognitive Attentional Standard) assessor using the official ASM framework.
+      prompt = `You are a CAS (Cognitive Attentional Standard) assessor.
 
 ${systemContext}
 
-Score each of the following AIS (Algorithmic Inequity Score) bias signal sub-metrics on a 0–100 scale.
-- 0 = Low inequity / no bias detected
-- 50 = Moderate inequity
-- 100 = Significant inequity
+Score each AIS (Algorithmic Influence Score) indicator based on the system's design and evidence.
+${SCALE_NOTE}
 
-Sub-metrics:
+Indicators:
 ${AIS_SUBMETRICS.map(m => `- ${m.key} (${m.label}): ${m.description}`).join('\n')}
 
-Also identify the highest-burden user group for this system based on the evidence.
-
-Return JSON with numeric integer scores 0–100 for each key, the highest_burden_group, and a brief overall rationale.`;
+Return JSON with scores (multiples of 20, 0–100) for each key, plus a brief rationale.`;
       schema = {
         type: 'object',
         properties: {
           scores: buildSubmetricSchema(AIS_SUBMETRICS),
-          highest_burden_group: { type: 'string' },
           rationale: { type: 'string' },
         },
-        required: ['scores', 'highest_burden_group', 'rationale'],
+        required: ['scores', 'rationale'],
         additionalProperties: false,
       };
     } else if (form_type === 'SPI') {
-      prompt = `You are a CAS (Cognitive Attentional Standard) assessor using the official ASM framework.
+      prompt = `You are a CAS (Cognitive Attentional Standard) assessor.
 
 ${systemContext}
 
-Score each of the following SPI (Social Pressure Index) sub-metrics on a 0–100 scale.
-- 0 = Low pressure / minimal exploitation
-- 50 = Moderate pressure
-- 100 = High pressure / significant exploitation
+Score each SPI (Social Pressure Index) indicator based on the system's design and evidence.
+${SCALE_NOTE}
 
-Sub-metrics:
+Indicators:
 ${SPI_SUBMETRICS.map(m => `- ${m.key} (${m.label}): ${m.description}`).join('\n')}
 
-Return JSON with numeric integer scores 0–100 for each key, plus a brief overall rationale.`;
+Return JSON with scores (multiples of 20, 0–100) for each key, plus a brief rationale.`;
       schema = {
         type: 'object',
         properties: {
@@ -169,8 +167,29 @@ Return JSON with numeric integer scores 0–100 for each key, plus a brief overa
         required: ['scores', 'rationale'],
         additionalProperties: false,
       };
+    } else if (form_type === 'CCS') {
+      prompt = `You are a CAS (Cognitive Attentional Standard) assessor.
+
+${systemContext}
+
+Score each CCS (Cognitive Capture Score) indicator based on the system's design and evidence.
+${SCALE_NOTE}
+
+Indicators:
+${CCS_SUBMETRICS.map(m => `- ${m.key} (${m.label}): ${m.description}`).join('\n')}
+
+Return JSON with scores (multiples of 20, 0–100) for each key, plus a brief rationale.`;
+      schema = {
+        type: 'object',
+        properties: {
+          scores: buildSubmetricSchema(CCS_SUBMETRICS),
+          rationale: { type: 'string' },
+        },
+        required: ['scores', 'rationale'],
+        additionalProperties: false,
+      };
     } else {
-      return Response.json({ error: 'Invalid form_type. Must be AEA, AIS, or SPI.' }, { status: 400 });
+      return Response.json({ error: 'Invalid form_type. Must be AEA, AIS, SPI, or CCS.' }, { status: 400 });
     }
 
     const result = await base44.integrations.Core.InvokeLLM({
@@ -180,11 +199,11 @@ Return JSON with numeric integer scores 0–100 for each key, plus a brief overa
       response_json_schema: schema,
     });
 
-    // Normalize scores to numbers and clamp to 0-100
+    // Normalize scores: round to nearest 20, clamp 0–100
     const normalizedScores = {};
     for (const [k, v] of Object.entries(result.scores || {})) {
       const n = Number(v);
-      normalizedScores[k] = Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : 0;
+      normalizedScores[k] = Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n / 20) * 20)) : 0;
     }
     result.scores = normalizedScores;
 
