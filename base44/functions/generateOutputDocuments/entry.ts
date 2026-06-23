@@ -63,6 +63,12 @@ Deno.serve(async (req) => {
       });
     } catch (_) { /* skip */ }
 
+    // Fetch ASM diagnostic scores linked directly to this assessment (from the ASM Scoring tab)
+    let asmScores = [];
+    try {
+      asmScores = await base44.entities.ASMScore.filter({ assessment_id });
+    } catch (_) { /* skip */ }
+
     // Preliminary report
     let prelim = null;
     try { prelim = assessment.preliminary_report ? JSON.parse(assessment.preliminary_report) : null; } catch (_) { /* skip */ }
@@ -105,7 +111,15 @@ ASM Scorer Run: ${r.run_identifier}
 - Report Status: ${r.report_status}
 - Started: ${r.started_at || 'N/A'} | Terminated: ${r.terminated_at || 'N/A'}
 ${r.scorer_annotations ? `- Scorer Annotations: ${r.scorer_annotations}` : ''}
-`).join('\n') : 'ASM Scorer: No linked ASM runs found for this assessment target.';
+`).join('\n') : (asmScores.length > 0 ? asmScores.map((a) => `
+ASM Diagnostic Score (${a.snapshot_label || a.platform}):
+- Platform: ${a.platform}
+- ASM Score: ${a.asm_score ?? 'N/A'} / 100 (higher = better attention regulation)
+- Attention Pressure Index: ${a.attention_pressure_index ?? 'N/A'}
+- Safeguard Activation Frequency: ${a.safeguard_activation_frequency ?? 'N/A'} / 10
+- Attention Load Volatility: ${a.attention_load_volatility ?? 'N/A'} / 10
+- Recovery Score: ${a.recovery_score ?? 'N/A'} / 10
+`).join('\n') : 'ASM Scorer: No linked ASM runs found for this assessment target.');
 
     // Preliminary report section text
     const prelimSection = prelim ? `
@@ -294,6 +308,15 @@ CRITICAL WRITING RULE: Do not use hyphens or em-dashes anywhere in your written 
         started_at: r.started_at,
         terminated_at: r.terminated_at,
         scorer_annotations: r.scorer_annotations,
+      })),
+      asm_scores: asmScores.map((a) => ({
+        platform: a.platform,
+        snapshot_label: a.snapshot_label,
+        asm_score: a.asm_score,
+        attention_pressure_index: a.attention_pressure_index,
+        safeguard_activation_frequency: a.safeguard_activation_frequency,
+        attention_load_volatility: a.attention_load_volatility,
+        recovery_score: a.recovery_score,
       })),
       certification: {
         status: assessment.status,

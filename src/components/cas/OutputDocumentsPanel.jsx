@@ -420,6 +420,37 @@ export default function OutputDocumentsPanel({ assessment, onRefresh }) {
                 ))}
                 <InfoBlock label="ASM Narrative (from Compliance Report)" value={docs.compliance_report?.asm_section} />
               </>
+            ) : raw?.asm_scores?.length > 0 ? (
+              <>
+                {raw.asm_scores.map((a, i) => (
+                  <div key={i} className="p-4 bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-700 rounded-xl space-y-3">
+                    <div className="flex items-start justify-between gap-2 flex-wrap">
+                      <div>
+                        <p className="font-semibold text-sm text-slate-800 dark:text-slate-100">{a.snapshot_label || a.platform}</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">Platform: {a.platform}</p>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-2xl font-bold text-purple-700 dark:text-purple-300">{a.asm_score != null ? Number(a.asm_score).toFixed(2) : '—'}<span className="text-sm font-normal">/100</span></div>
+                        <p className="text-xs font-semibold text-purple-600 dark:text-purple-400">ASM Score (higher = better)</p>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                      {[
+                        { label: "Attention Pressure", value: a.attention_pressure_index },
+                        { label: "Safeguard Activation", value: a.safeguard_activation_frequency },
+                        { label: "Load Volatility", value: a.attention_load_volatility },
+                        { label: "Recovery", value: a.recovery_score },
+                      ].map((m) => (
+                        <div key={m.label} className="flex flex-col items-center p-2 rounded-lg border border-purple-100 dark:border-purple-800 bg-white dark:bg-slate-800 text-center">
+                          <span className="text-base font-bold text-purple-700 dark:text-purple-300">{m.value != null ? Number(m.value).toFixed(2) : '—'}</span>
+                          <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5 leading-tight">{m.label}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+                <InfoBlock label="ASM Narrative (from Compliance Report)" value={docs.compliance_report?.asm_section} />
+              </>
             ) : (
               <p className="text-sm text-slate-500 dark:text-slate-400 italic">No ASM Scorer runs linked to this assessment target.</p>
             )}
