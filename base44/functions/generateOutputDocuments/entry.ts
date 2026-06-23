@@ -167,7 +167,9 @@ Generate a comprehensive CAS Compliance Report with:
 - asm_section: narrative of ASM Scorer results if available
 - preliminary_findings: key takeaways from the preliminary crawl/signal scan
 - ethics_disclaimer: standard CAS ethics disclaimer
-- validity: validity period statement`,
+- validity: validity period statement
+
+CRITICAL WRITING RULE: Do not use hyphens or em-dashes anywhere in your written text. Use commas instead of hyphens to separate clauses or list items.`,
         response_json_schema: {
           type: 'object',
           properties: {
@@ -198,7 +200,9 @@ Generate a CAS Certification Statement with:
 - scope_limits: what the certification covers
 - ethics_disclaimer: standard ethics disclaimer
 - valid_from: "${validFrom}"
-- valid_until: "${validUntil}"`,
+- valid_until: "${validUntil}"
+
+CRITICAL WRITING RULE: Do not use hyphens or em-dashes anywhere in your written text. Use commas instead of hyphens to separate clauses or list items.`,
         response_json_schema: {
           type: 'object',
           properties: {
@@ -225,7 +229,9 @@ Generate a CAS Improvement Roadmap with at least 3-5 specific recommendations pe
 - sia_recommendations: array of specific items based on SIA flags (AIO, DDIO, RSIO findings)
 - asm_recommendations: array of items for ASM Scorer improvements
 - ethics_disclaimer: standard ethics disclaimer
-- validity: validity statement`,
+- validity: validity statement
+
+CRITICAL WRITING RULE: Do not use hyphens or em-dashes anywhere in your written text. Use commas instead of hyphens to separate clauses or list items.`,
         response_json_schema: {
           type: 'object',
           properties: {

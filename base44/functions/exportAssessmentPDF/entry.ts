@@ -171,11 +171,11 @@ Deno.serve(async (req) => {
     y += 8;
     doc.setFontSize(12);
     doc.setFont(undefined, 'normal');
-    doc.text(`${assessment.organization_name} — ${assessment.system_product_name}`, margin, y);
+    doc.text(`${assessment.organization_name}, ${assessment.system_product_name}`, margin, y);
     y += 6;
     doc.setFontSize(9);
     doc.setTextColor(100, 100, 100);
-    doc.text(`Generated: ${new Date().toLocaleString()} · Assessment ID: ${assessmentId}`, margin, y);
+    doc.text(`Generated: ${new Date().toLocaleString()}, Assessment ID: ${assessmentId}`, margin, y);
     doc.setTextColor(0, 0, 0);
     y += 12;
 
@@ -561,7 +561,7 @@ Deno.serve(async (req) => {
         checkNewPage(12);
         doc.setFontSize(9); doc.setFont(undefined, 'bold');
         doc.setTextColor(...asmRGB);
-        doc.text(`ASM Score: ${(score.asm_score || 0).toFixed(1)} / 100  —  ${determination}`, margin + 5, y); y += 6;
+        doc.text(`ASM Score: ${(score.asm_score || 0).toFixed(1)} / 100, ${determination}`, margin + 5, y); y += 6;
         doc.setTextColor(0, 0, 0);
 
         addField('API Pressure', `${(score.attention_pressure_index || 0).toFixed(1)} / 100`);
@@ -803,7 +803,7 @@ Deno.serve(async (req) => {
     for (let p = 1; p <= totalPages; p++) {
       doc.setPage(p);
       doc.setFontSize(7); doc.setFont(undefined, 'normal'); doc.setTextColor(150, 150, 150);
-      doc.text(`C.A.S. Full Assessment Report · ${assessment.organization_name} · Generated ${new Date().toLocaleString()} · Page ${p}/${totalPages}`, margin, pageHeight - 8);
+      doc.text(`C.A.S. Full Assessment Report, ${assessment.organization_name}, Generated ${new Date().toLocaleString()}, Page ${p}/${totalPages}`, margin, pageHeight - 8);
       doc.setTextColor(0, 0, 0);
     }
 

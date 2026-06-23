@@ -70,9 +70,10 @@ ${signals ? JSON.stringify(signals, null, 2) : 'No automated signals available y
 ${siaContext}
 
 Generate a professional CAS Preliminary Website Assessment document. 
-IMPORTANT: Every signal must be labeled "Automated Signal – Human Review Required".
+IMPORTANT: Every signal must be labeled "Automated Signal, Human Review Required".
 The report must include a disclaimer that this does not constitute CAS certification.
-All outputs are informational only — no scores, no grades.
+All outputs are informational only, no scores, no grades.
+Do not use hyphens or em-dashes in any written text, use commas instead.
 Be specific about which pages/elements triggered each signal where data is available.`,
       response_json_schema: {
         type: 'object',
