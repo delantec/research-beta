@@ -7,6 +7,7 @@ import {
   Flag, Wrench, ShieldAlert, Activity
 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
+import ScoringBreakdown from "@/components/cas/ScoringBreakdown";
 
 function DocSection({ title, icon, children, defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -229,6 +230,10 @@ export default function OutputDocumentsPanel({ assessment, onRefresh }) {
                   {raw.scores.ais && <p>AIS Assessor: {raw.scores.ais.assessor_email} · {raw.scores.ais.saved_at ? new Date(raw.scores.ais.saved_at).toLocaleDateString() : 'N/A'}{raw.scores.ais.highest_burden_group ? ` · Highest Burden Group: ${raw.scores.ais.highest_burden_group}` : ''}</p>}
                   {raw.scores.spi && <p>SPI Assessor: {raw.scores.spi.assessor_email} · {raw.scores.spi.saved_at ? new Date(raw.scores.spi.saved_at).toLocaleDateString() : 'N/A'}</p>}
                 </div>
+
+                {/* Detailed indicator-level breakdown explaining how & why each score was reached */}
+                <ScoringBreakdown assessmentId={assessment.id} rawScores={raw.scores} />
+
                 <InfoBlock label="Scores Summary" value={docs.compliance_report?.scores_summary} />
               </>
             ) : (

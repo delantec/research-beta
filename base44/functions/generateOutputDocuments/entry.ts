@@ -265,9 +265,9 @@ CRITICAL WRITING RULE: Do not use hyphens or em-dashes anywhere in your written 
     const rawSnapshot = {
       preliminary_report: prelim,
       scores: {
-        aea: aeaScore ? { total: aeaScore.total, assessor_email: aeaScore.assessor_email, saved_at: aeaScore.saved_at } : null,
-        ais: aisScore ? { total: aisScore.total, assessor_email: aisScore.assessor_email, saved_at: aisScore.saved_at, highest_burden_group: aisScore.highest_burden_group } : null,
-        spi: spiScore ? { total: spiScore.total, assessor_email: spiScore.assessor_email, saved_at: spiScore.saved_at } : null,
+        aea: aeaScore ? { total: aeaScore.total, assessor_email: aeaScore.assessor_email, saved_at: aeaScore.saved_at, indicators: (() => { try { return aeaScore.scores ? JSON.parse(aeaScore.scores) : null; } catch (_) { return null; } })() } : null,
+        ais: aisScore ? { total: aisScore.total, assessor_email: aisScore.assessor_email, saved_at: aisScore.saved_at, highest_burden_group: aisScore.highest_burden_group, indicators: (() => { try { return aisScore.scores ? JSON.parse(aisScore.scores) : null; } catch (_) { return null; } })() } : null,
+        spi: spiScore ? { total: spiScore.total, assessor_email: spiScore.assessor_email, saved_at: spiScore.saved_at, indicators: (() => { try { return spiScore.scores ? JSON.parse(spiScore.scores) : null; } catch (_) { return null; } })() } : null,
       },
       sia: sia ? {
         mode: sia.mode,
