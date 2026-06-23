@@ -8,6 +8,7 @@ import { calculateAPI, API_RISK_LEVEL, ASM_REGULATION_LEVEL, BEHAVIOR_LABELS, ru
 import { useToast } from "@/components/ui/use-toast";
 import SIAPanelFindings from "@/components/sia/SIAPanelFindings";
 import { getContentFrequencyColor, getAPIColor, getMetricColor } from "@/lib/colorUtils";
+import ASMDetailedReport from "@/components/asm/ASMDetailedReport";
 
 const PLATFORM_ICONS = {
   X: "𝕏", Instagram: "📸", TikTok: "🎵", Reddit: "🤖",
@@ -230,6 +231,9 @@ export default function AssessmentPlatformCard({ record, onSaved, platformInputV
           {deleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
         </Button>
       </div>
+
+      {/* Detailed Score Report */}
+      <ASMDetailedReport record={record} simulationResult={lastSimCycle} />
 
       {/* SIA findings */}
       <SIAPanelFindings
