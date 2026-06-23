@@ -109,7 +109,8 @@ export default function ASMDetailedReport({ record, simulationResult }) {
         <CardContent className="pt-4 space-y-6">
           {Object.entries(METRIC_DESCRIPTIONS).map(([key, meta]) => {
             const val = values[key] ?? 0;
-            const pct = (val / meta.max) * 100;
+            const isCritical = val > meta.max;
+            const pct = Math.min((val / meta.max) * 100, 100);
             return (
               <div key={key} className="space-y-1.5">
                 <div className="flex items-start justify-between gap-4">
@@ -118,11 +119,12 @@ export default function ASMDetailedReport({ record, simulationResult }) {
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{meta.description}</p>
                   </div>
                   <div className="text-right flex-shrink-0">
-                    <span className={`text-xl font-bold ${getRiskColor(val, meta.max)}`}>{val}{meta.unit}</span>
+                    <span className={`text-xl font-bold ${isCritical ? "text-red-600 dark:text-red-400" : getRiskColor(val, meta.max)}`}>{val}{meta.unit}</span>
+                    {isCritical && <p className="text-xs font-bold text-red-500">CRITICAL</p>}
                   </div>
                 </div>
                 <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2">
-                  <div className={`h-2 rounded-full transition-all ${getRiskBarColor(val, meta.max)}`} style={{ width: `${pct}%` }} />
+                  <div className={`h-2 rounded-full transition-all ${isCritical ? "bg-red-500" : getRiskBarColor(val, meta.max)}`} style={{ width: `${pct}%` }} />
                 </div>
                 <div className="flex flex-wrap gap-2 mt-1">
                   {meta.thresholds.map((t) => (
