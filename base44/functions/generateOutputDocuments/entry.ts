@@ -176,7 +176,7 @@ ${prelimSection}`;
     // platform and no certifications are issued from assessment reports.
     const [complianceRaw, roadmapRaw] = await Promise.all([
       base44.integrations.Core.InvokeLLM({
-        model: 'gpt_5_4',
+        model: 'claude_opus_4_8',
         prompt: `You are a CAS (Cognitive Accessibility Standards) compliance expert. Generate a detailed CAS Compliance Report for the following assessment. Be specific, reference actual scores and findings. Do NOT use placeholders.
 
 ${context}
@@ -210,7 +210,7 @@ CRITICAL WRITING RULE: Do not use hyphens or em-dashes anywhere in your written 
         },
       }),
       base44.integrations.Core.InvokeLLM({
-        model: 'gpt_5_4',
+        model: 'claude_opus_4_8',
         prompt: `You are a CAS (Cognitive Accessibility Standards) improvement advisor. Generate a detailed, actionable CAS Improvement Roadmap for the following assessment. Each recommendation must be specific to this organization and reference actual findings.
 
 ${context}
