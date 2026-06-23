@@ -7,42 +7,29 @@ import { Slider } from "@/components/ui/slider";
 import { Save, Loader2, Info, Sparkles, RotateCcw, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import ScoreRerunModal from "./ScoreRerunModal";
-import { computeSPI, getSPIClassification } from "@/lib/casScoring";
+import { computeSPI, getDomainClassification } from "@/lib/casScoring";
 
 const SPI_METRICS = [
-  {
-    key: "ERP",
-    label: "Engagement Reinforcement Pressure (ERP)",
-    description: "Degree to which the platform uses engagement mechanics to create compulsive participation loops.",
-    weight: "30%",
-  },
-  {
-    key: "SMP",
-    label: "Social Metric Pressure (SMP)",
-    description: "Pressure exerted by visible social metrics (likes, follower counts, shares) on user behavior.",
-    weight: "25%",
-  },
-  {
-    key: "NCF",
-    label: "Norm Conformity Force (NCF)",
-    description: "Strength of implicit or explicit forces pushing users toward socially normative behavior.",
-    weight: "20%",
-  },
-  {
-    key: "FOMO",
-    label: "Fear of Missing Out Index (FOMO)",
-    description: "Design features that exploit fear of missing out to drive compulsive usage.",
-    weight: "15%",
-  },
-  {
-    key: "RPI",
-    label: "Reputation Pressure Index (RPI)",
-    description: "Degree to which reputation mechanisms create harmful social pressure on users.",
-    weight: "10%",
-  },
+  { key: "SocialValidation", label: "Social Validation", description: "Use of visible social proof mechanisms (likes, shares, follower counts) to drive behavior through social comparison." },
+  { key: "ScarcityMechanics", label: "Scarcity Mechanics", description: "Artificial scarcity signals (limited time offers, countdown timers) that create urgency and pressure." },
+  { key: "FOMO", label: "Fear of Missing Out (FOMO)", description: "Design features that exploit fear of missing out to drive compulsive platform usage." },
+  { key: "PeerInfluence", label: "Peer Influence", description: "Mechanisms that leverage peer activity, trends, and social norms to pressure user behavior." },
 ];
 
-const DEFAULT_VALUES = { ERP: 50, SMP: 50, NCF: 50, FOMO: 50, RPI: 50 };
+const LEVELS = [
+  { value: 0, label: "None" },
+  { value: 20, label: "Minimal" },
+  { value: 40, label: "Low" },
+  { value: 60, label: "Moderate" },
+  { value: 80, label: "High" },
+  { value: 100, label: "Severe" },
+];
+
+const DEFAULT_VALUES = { SocialValidation: 0, ScarcityMechanics: 0, FOMO: 0, PeerInfluence: 0 };
+
+function levelLabel(v) {
+  return LEVELS.find(l => l.value === v)?.label ?? v;
+}
 
 export default function SPIForm({ assessmentId, assessorEmail, existingScore, onSaved }) {
   const [metrics, setMetrics] = useState(DEFAULT_VALUES);
@@ -62,16 +49,14 @@ export default function SPIForm({ assessmentId, assessorEmail, existingScore, on
       initialized.current = true;
       try {
         const parsed = JSON.parse(existingScore.scores);
-        if (parsed.ERP !== undefined) setMetrics(parsed);
+        if (parsed.SocialValidation !== undefined) setMetrics(parsed);
       } catch (_) {}
     }
   }, [existingScore]);
 
   const setMetric = (key, val) => setMetrics(m => ({ ...m, [key]: val }));
-
   const spiScore = computeSPI(metrics);
-  const classification = getSPIClassification(spiScore);
-  const capActive = metrics.ERP < 40 && metrics.SMP < 40;
+  const classification = getDomainClassification(spiScore);
 
   const handleAutoScore = async () => {
     setAutoScoring(true);
@@ -79,9 +64,9 @@ export default function SPIForm({ assessmentId, assessorEmail, existingScore, on
     try {
       const res = await base44.functions.invoke("autoScoreAssessment", { assessment_id: assessmentId, form_type: "SPI" });
       const { scores: newScores, rationale } = res.data?.result || {};
-      if (newScores?.ERP !== undefined) setMetrics(newScores);
+      if (newScores?.SocialValidation !== undefined) setMetrics(newScores);
       if (rationale) setAutoRationale(rationale);
-      toast({ title: "SPI Auto-Scored", description: "Review sub-metric scores and save when ready." });
+      toast({ title: "SPI Auto-Scored", description: "Review indicators and save when ready." });
     } catch (err) {
       toast({ title: "Auto-score failed", description: err.message, variant: "destructive" });
     } finally {
@@ -97,7 +82,7 @@ export default function SPIForm({ assessmentId, assessorEmail, existingScore, on
         form_type: "SPI",
         assessor_email: assessorEmail,
         scores: JSON.stringify(metrics),
-        total: spiScore,
+        total: parseFloat(spiScore.toFixed(2)),
         saved_at: new Date().toISOString(),
         rerun_status: 'none',
       };
@@ -121,22 +106,17 @@ export default function SPIForm({ assessmentId, assessorEmail, existingScore, on
     }
   };
 
-  const classColor = {
-    red: "text-red-600 dark:text-red-400",
-    amber: "text-amber-600 dark:text-amber-400",
-    emerald: "text-emerald-600 dark:text-emerald-400",
-  }[classification.color];
+  const classColorMap = { emerald: "text-emerald-600 dark:text-emerald-400", green: "text-green-600 dark:text-green-400", amber: "text-amber-600 dark:text-amber-400", orange: "text-orange-600 dark:text-orange-400", red: "text-red-600 dark:text-red-400" };
+  const classColor = classColorMap[classification.color] ?? "text-slate-600";
 
   return (
     <div className="space-y-6">
-      {/* AI Auto-Score Banner */}
       <div className="flex items-start justify-between gap-3 p-3 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-700 rounded-lg">
         <div className="flex items-start gap-2 flex-1">
           <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400 mt-0.5 flex-shrink-0" />
           <div className="text-sm text-emerald-700 dark:text-emerald-300">
-            {autoRationale
-              ? <span><strong>AI Rationale:</strong> {autoRationale}</span>
-              : <span><strong>Auto-Score:</strong> AI evaluates ERP, SMP, NCF, FOMO, and RPI pressure signals using the SPI weighted formula.</span>}
+            {autoRationale ? <span><strong>AI Rationale:</strong> {autoRationale}</span>
+              : <span><strong>Auto-Score:</strong> AI evaluates Social Validation, Scarcity Mechanics, FOMO, and Peer Influence.</span>}
           </div>
         </div>
         <Button size="sm" onClick={handleAutoScore} disabled={autoScoring} className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-8 flex-shrink-0">
@@ -144,29 +124,17 @@ export default function SPIForm({ assessmentId, assessorEmail, existingScore, on
         </Button>
       </div>
 
-      {/* Formula Info */}
       <div className="flex items-start gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg text-sm text-blue-700 dark:text-blue-300">
         <Info className="w-4 h-4 mt-0.5 flex-shrink-0" />
-        <div>
-          <strong>SPI Formula:</strong> (0.30×ERP) + (0.25×SMP) + (0.20×NCF) + (0.15×FOMO) + (0.10×RPI) — each metric scored 0–100.
-          Critical fix: IF ERP &lt; 40 AND SMP &lt; 40, SPI is capped at Moderate (≤70).
-        </div>
+        <div><strong>SPI Formula:</strong> (SocialValidation + ScarcityMechanics + FOMO + PeerInfluence) ÷ 4 — each indicator: 0=None · 20=Minimal · 40=Low · 60=Moderate · 80=High · 100=Severe</div>
       </div>
 
-      {capActive && (
-        <div className="flex items-center gap-2 p-2.5 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-lg text-xs text-blue-700 dark:text-blue-300">
-          <Info className="w-3.5 h-3.5 flex-shrink-0" />
-          ERP and SMP are both below 40 — SPI capped at Moderate (70) per critical fix.
-        </div>
-      )}
-
-      {/* Sub-metric sliders */}
       <Card className="border border-slate-200 dark:border-slate-700 shadow-sm">
         <CardHeader className="pb-3 border-b border-slate-100 dark:border-slate-700">
-          <CardTitle className="text-base text-slate-800 dark:text-slate-100">SPI Pressure Signal Sub-Metrics</CardTitle>
+          <CardTitle className="text-base text-slate-800 dark:text-slate-100">SPI Indicators — Social Pressure</CardTitle>
         </CardHeader>
         <CardContent className="pt-4 space-y-8">
-          {SPI_METRICS.map(({ key, label, description, weight }) => (
+          {SPI_METRICS.map(({ key, label, description }) => (
             <div key={key} className="space-y-2">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1">
@@ -174,87 +142,59 @@ export default function SPIForm({ assessmentId, assessorEmail, existingScore, on
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{description}</p>
                 </div>
                 <div className="text-right flex-shrink-0">
-                  <span className={`text-xl font-bold ${metrics[key] <= 40 ? 'text-emerald-600 dark:text-emerald-400' : metrics[key] > 70 ? 'text-red-600 dark:text-red-400' : 'text-amber-600 dark:text-amber-400'}`}>
-                    {metrics[key]}
-                  </span>
-                  <p className="text-xs text-slate-400 dark:text-slate-500">Weight: {weight}</p>
+                  <span className="text-xl font-bold text-emerald-600 dark:text-emerald-400">{metrics[key]}</span>
+                  <p className="text-xs text-slate-400 dark:text-slate-500">{levelLabel(metrics[key])}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <span className="text-xs text-slate-400 w-4">0</span>
-                <Slider
-                  min={0} max={100} step={1}
-                  value={[metrics[key]]}
-                  onValueChange={([v]) => setMetric(key, v)}
-                  className="flex-1"
-                />
-                <span className="text-xs text-slate-400 w-8">100</span>
+                <span className="text-xs text-slate-400 w-6">0</span>
+                <Slider min={0} max={100} step={20} value={[metrics[key]]} onValueChange={([v]) => setMetric(key, v)} className="flex-1" />
+                <span className="text-xs text-slate-400 w-10">100</span>
               </div>
-              <div className="flex justify-between text-xs text-slate-400 dark:text-slate-500">
-                <span>Low Pressure</span>
-                <span>Moderate</span>
-                <span>High Coercive</span>
+              <div className="flex justify-between text-xs text-slate-400 dark:text-slate-500 px-6">
+                <span>None</span><span>Minimal</span><span>Low</span><span>Moderate</span><span>High</span><span>Severe</span>
               </div>
             </div>
           ))}
         </CardContent>
       </Card>
 
-      {/* Rerun status banners */}
       {isPendingRerun && (
         <div className="flex items-start gap-2 p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-600 rounded-lg text-sm text-amber-800 dark:text-amber-300">
           <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-          <div>
-            <p className="font-semibold">Rerun Pending Admin Approval</p>
-            <p className="text-xs mt-0.5">Scores are locked until an admin reviews this rerun request. Reason: <em>"{existingScore.rerun_reason}"</em></p>
-          </div>
+          <div><p className="font-semibold">Rerun Pending Admin Approval</p><p className="text-xs mt-0.5">Reason: <em>"{existingScore.rerun_reason}"</em></p></div>
         </div>
       )}
       {isRejectedRerun && (
         <div className="flex items-start gap-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-300 dark:border-red-600 rounded-lg text-sm text-red-800 dark:text-red-300">
           <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-          <div>
-            <p className="font-semibold">Rerun Rejected</p>
-            <p className="text-xs mt-0.5">Scores reverted. {existingScore.admin_rerun_notes && <span>Admin notes: <em>"{existingScore.admin_rerun_notes}"</em></span>}</p>
-          </div>
+          <div><p className="font-semibold">Rerun Rejected</p><p className="text-xs mt-0.5">{existingScore.admin_rerun_notes && <span>Admin notes: <em>"{existingScore.admin_rerun_notes}"</em></span>}</p></div>
         </div>
       )}
       {isApprovedRerun && (
         <div className="flex items-start gap-2 p-3 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-300 dark:border-emerald-600 rounded-lg text-sm text-emerald-800 dark:text-emerald-300">
-          <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5" />
-          <p className="font-semibold">Rerun Approved by Admin</p>
+          <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5" /><p className="font-semibold">Rerun Approved by Admin</p>
         </div>
       )}
 
-      {/* Score Summary */}
       <Card className="border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20">
         <CardContent className="pt-5 pb-5">
           <div className="flex items-center justify-between flex-wrap gap-4">
             <div>
-              <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300 mb-1">SPI Composite Score</p>
-              <p className="text-3xl font-bold text-emerald-900 dark:text-emerald-100">
-                {spiScore.toFixed(1)} <span className="text-base font-medium text-emerald-400 dark:text-emerald-500">/ 100</span>
-              </p>
+              <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300 mb-1">SPI Domain Score</p>
+              <p className="text-3xl font-bold text-emerald-900 dark:text-emerald-100">{spiScore.toFixed(1)} <span className="text-base font-medium text-emerald-400">/100</span></p>
               <p className={`text-sm font-semibold mt-1 ${classColor}`}>{classification.label}</p>
-              {spiScore <= 5 && (
-                <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 mt-1 flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> 0 = No pressure detected (compliant — not a failure)
-                </p>
-              )}
-              <p className="text-xs text-emerald-400 dark:text-emerald-500 mt-0.5">0–40 = Low Pressure (compliant) · 41–70 = Moderate · 71–100 = High Coercive</p>
+              <p className="text-xs text-emerald-400 mt-0.5">0–19=Minimal · 20–39=Low · 40–59=Moderate · 60–79=Elevated · 80–89=Severe · 90–100=Critical</p>
             </div>
             <div className="flex gap-2 flex-wrap">
               {existingScore?.id && !isPendingRerun && (
-                <Button onClick={() => setShowRerunModal(true)} variant="outline"
-                  className="border-amber-400 text-amber-700 hover:bg-amber-50 dark:border-amber-600 dark:text-amber-400 dark:hover:bg-amber-900/20 gap-2">
+                <Button onClick={() => setShowRerunModal(true)} variant="outline" className="border-amber-400 text-amber-700 hover:bg-amber-50 dark:border-amber-600 dark:text-amber-400 gap-2">
                   <RotateCcw className="w-4 h-4" /> Request Rerun
                 </Button>
               )}
               {!isPendingRerun && (
-                <Button onClick={handleSave} disabled={saving}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-md">
-                  {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-                  Save SPI Scores
+                <Button onClick={handleSave} disabled={saving} className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-md">
+                  {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />} Save SPI
                 </Button>
               )}
             </div>
@@ -262,15 +202,7 @@ export default function SPIForm({ assessmentId, assessorEmail, existingScore, on
         </CardContent>
       </Card>
 
-      <ScoreRerunModal
-        open={showRerunModal}
-        onClose={() => setShowRerunModal(false)}
-        existingScore={existingScore}
-        formType="SPI"
-        newScores={JSON.stringify(metrics)}
-        newTotal={spiScore}
-        onSubmitted={onSaved}
-      />
+      <ScoreRerunModal open={showRerunModal} onClose={() => setShowRerunModal(false)} existingScore={existingScore} formType="SPI" newScores={JSON.stringify(metrics)} newTotal={spiScore} onSubmitted={onSaved} />
     </div>
   );
 }

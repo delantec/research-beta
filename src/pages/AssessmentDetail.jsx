@@ -19,6 +19,8 @@ import { getViolations } from "@/lib/casRules";
 import AEAForm from "../components/scoring/AEAForm";
 import AISForm from "../components/scoring/AISForm";
 import SPIForm from "../components/scoring/SPIForm";
+import CCSForm from "../components/scoring/CCSForm";
+import { computeFinalCAS, getCASClassification } from "@/lib/casScoring";
 import RuleEnforcementPanel from "../components/cas/RuleEnforcementPanel";
 import ViolationNotesPanel from "../components/cas/ViolationNotesPanel";
 import CertificationWorkflow from "../components/cas/CertificationWorkflow";
@@ -79,6 +81,21 @@ export default function AssessmentDetail() {
   const aeaScore = allScores.find((s) => s.form_type === "AEA");
   const aisScore = allScores.find((s) => s.form_type === "AIS");
   const spiScore = allScores.find((s) => s.form_type === "SPI");
+  const ccsScore = allScores.find((s) => s.form_type === "CCS");
+
+  // Live Final CAS computation (only when all 4 domains are scored)
+  const finalCASResult = (aeaScore?.scores && aisScore?.scores && spiScore?.scores && ccsScore?.scores)
+    ? (() => {
+        try {
+          return computeFinalCAS(
+            JSON.parse(aeaScore.scores),
+            JSON.parse(aisScore.scores),
+            JSON.parse(spiScore.scores),
+            JSON.parse(ccsScore.scores)
+          );
+        } catch (_) { return null; }
+      })()
+    : null;
 
   const navigate = useNavigate();
 
@@ -327,6 +344,30 @@ export default function AssessmentDetail() {
               <AccessDenied message="Only the assigned assessor for this assessment may enter scores." />
             ) : (
               <Tabs defaultValue="aea">
+                {/* Final CAS Score banner — shown once all 4 domains are saved */}
+                {finalCASResult && (() => {
+                  const cls = getCASClassification(finalCASResult.FinalCAS);
+                  const clrMap = { emerald: "border-emerald-400 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300", green: "border-green-400 bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300", amber: "border-amber-400 bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300", orange: "border-orange-400 bg-orange-50 dark:bg-orange-900/20 text-orange-700 dark:text-orange-300", red: "border-red-400 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300" };
+                  const clr = clrMap[cls.color] ?? "border-slate-300 bg-slate-50 text-slate-700";
+                  return (
+                    <div className={`mb-4 p-4 rounded-xl border-2 ${clr}`}>
+                      <div className="flex items-center justify-between flex-wrap gap-3">
+                        <div>
+                          <p className="text-xs font-semibold uppercase tracking-wider opacity-70 mb-0.5">C.A.S. Final Score</p>
+                          <p className="text-4xl font-bold">{finalCASResult.FinalCAS} <span className="text-base font-medium opacity-60">/100</span></p>
+                          <p className="text-sm font-bold mt-1">{cls.label}</p>
+                        </div>
+                        <div className="text-xs space-y-1 opacity-80">
+                          <p>Influence Pressure: <strong>{finalCASResult.InfluencePressure}</strong></p>
+                          <p>Behavioral Reinforcement: <strong>{finalCASResult.BehavioralReinforcement}</strong></p>
+                          <p>CAS Base: <strong>{finalCASResult.CAS_Base}</strong> · Amplifier: +<strong>{finalCASResult.AmplifierContribution}</strong></p>
+                          {finalCASResult.escalation > 0 && <p>Escalation: +<strong>{finalCASResult.escalation}</strong></p>}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+
                 <TabsList className="bg-slate-100 dark:bg-slate-800 p-1 rounded-xl mb-4">
                   <TabsTrigger value="aea" className="rounded-lg font-semibold text-sm px-4">
                     AEA {aeaScore && <span className="ml-1.5 text-xs bg-indigo-200 text-indigo-800 px-1.5 py-0.5 rounded-full">{parseFloat(aeaScore.total.toFixed(2))}</span>}
@@ -337,6 +378,9 @@ export default function AssessmentDetail() {
                   <TabsTrigger value="spi" className="rounded-lg font-semibold text-sm px-4">
                     SPI {spiScore && <span className="ml-1.5 text-xs bg-emerald-200 text-emerald-800 px-1.5 py-0.5 rounded-full">{parseFloat(spiScore.total.toFixed(2))}</span>}
                   </TabsTrigger>
+                  <TabsTrigger value="ccs" className="rounded-lg font-semibold text-sm px-4">
+                    CCS {ccsScore && <span className="ml-1.5 text-xs bg-cyan-200 text-cyan-800 px-1.5 py-0.5 rounded-full">{parseFloat(ccsScore.total.toFixed(2))}</span>}
+                  </TabsTrigger>
                 </TabsList>
                 <TabsContent value="aea">
                   <AEAForm assessmentId={id} assessorEmail={user?.email} existingScore={aeaScore} onSaved={() => { refetchScores(); refetchAssessment(); }} />
@@ -346,6 +390,9 @@ export default function AssessmentDetail() {
                 </TabsContent>
                 <TabsContent value="spi">
                   <SPIForm assessmentId={id} assessorEmail={user?.email} existingScore={spiScore} onSaved={() => { refetchScores(); refetchAssessment(); }} />
+                </TabsContent>
+                <TabsContent value="ccs">
+                  <CCSForm assessmentId={id} assessorEmail={user?.email} existingScore={ccsScore} onSaved={() => { refetchScores(); refetchAssessment(); }} />
                 </TabsContent>
               </Tabs>
             )}
