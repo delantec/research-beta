@@ -56,14 +56,14 @@ export default function ExportCenter() {
     setExporting(true);
     try {
       const res = await base44.functions.invoke("exportAssessmentPDF", { assessmentId: assessment.id });
+      const fileUrl = res?.data?.fileUrl;
+      if (!fileUrl) throw new Error(res?.data?.error || "PDF was not generated.");
 
-      const blob = new Blob([res.data], { type: "application/pdf" });
-      const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
-      link.href = url;
+      link.href = fileUrl;
       link.download = `C.A.S._Report_${assessment.system_product_name.replace(/\s+/g, "_")}_${new Date().toISOString().slice(0, 10)}.pdf`;
+      link.target = "_blank";
       link.click();
-      URL.revokeObjectURL(url);
 
       toast({ title: "Export Complete", description: "Your PDF report has been downloaded." });
     } catch (err) {
