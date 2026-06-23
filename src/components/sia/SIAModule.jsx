@@ -17,7 +17,15 @@ export default function SIAModule({ assessmentId, assessorEmail, existingRecord,
   const [record, setRecord] = useState(existingRecord || null);
   const [mode, setMode] = useState(existingRecord?.mode || null);
   const [aerEntries, setAerEntries] = useState(() => existingRecord?.aer_entries ? JSON.parse(existingRecord.aer_entries) : []);
-  const [aioFindings, setAioFindings] = useState(() => existingRecord?.aio_findings ? JSON.parse(existingRecord.aio_findings) : null);
+  const [aioFindings, setAioFindings] = useState(() => {
+    if (!existingRecord?.aio_findings) return { primary_cohort: "", triggers: [] };
+    try {
+      const parsed = JSON.parse(existingRecord.aio_findings);
+      // Handle legacy array format or null
+      if (!parsed || Array.isArray(parsed)) return { primary_cohort: "", triggers: Array.isArray(parsed) ? parsed : [] };
+      return parsed;
+    } catch { return { primary_cohort: "", triggers: [] }; }
+  });
   const [ddioFlags, setDdioFlags] = useState(() => existingRecord?.ddio_flags ? JSON.parse(existingRecord.ddio_flags) : []);
   const [rsioFlags, setRsioFlags] = useState(() => existingRecord?.rsio_flags ? JSON.parse(existingRecord.rsio_flags) : []);
   const [treFixes, setTreFixes] = useState(() => existingRecord?.tre_fixes ? JSON.parse(existingRecord.tre_fixes) : []);
@@ -108,7 +116,12 @@ export default function SIAModule({ assessmentId, assessorEmail, existingRecord,
       setRecord(existingRecord);
       setMode(existingRecord.mode);
       if (existingRecord.aer_entries) setAerEntries(JSON.parse(existingRecord.aer_entries));
-      if (existingRecord.aio_findings) setAioFindings(JSON.parse(existingRecord.aio_findings));
+      if (existingRecord.aio_findings) {
+        try {
+          const parsed = JSON.parse(existingRecord.aio_findings);
+          setAioFindings(!parsed || Array.isArray(parsed) ? { primary_cohort: "", triggers: Array.isArray(parsed) ? parsed : [] } : parsed);
+        } catch { setAioFindings({ primary_cohort: "", triggers: [] }); }
+      }
       if (existingRecord.ddio_flags) setDdioFlags(JSON.parse(existingRecord.ddio_flags));
       if (existingRecord.rsio_flags) setRsioFlags(JSON.parse(existingRecord.rsio_flags));
       if (existingRecord.tre_fixes) setTreFixes(JSON.parse(existingRecord.tre_fixes));
@@ -132,7 +145,7 @@ export default function SIAModule({ assessmentId, assessorEmail, existingRecord,
         assessor_email: assessorEmail,
         mode,
         aer_entries: JSON.stringify(aerEntries),
-        aio_findings: JSON.stringify(aioFindings),
+        aio_findings: JSON.stringify(aioFindings || { primary_cohort: "", triggers: [] }),
         ddio_flags: JSON.stringify(ddioFlags),
         rsio_flags: JSON.stringify(rsioFlags),
         tre_fixes: JSON.stringify(treFixes),
@@ -310,7 +323,7 @@ export default function SIAModule({ assessmentId, assessorEmail, existingRecord,
             siaRecord={{
               mode,
               aer_entries: JSON.stringify(aerEntries),
-              aio_findings: JSON.stringify(aioFindings),
+              aio_findings: JSON.stringify(aioFindings || { primary_cohort: "", triggers: [] }),
               ddio_flags: JSON.stringify(ddioFlags),
               rsio_flags: JSON.stringify(rsioFlags),
               tre_fixes: JSON.stringify(treFixes),

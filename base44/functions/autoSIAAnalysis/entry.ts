@@ -23,7 +23,7 @@ Deno.serve(async (req) => {
     const defaultSIA = {
       mode: 'A_include',
       aer_entries: '[]',
-      aio_findings: '[]',
+      aio_findings: '{"primary_cohort":"","triggers":[]}',
       ddio_flags: '[]',
       rsio_flags: '[]',
       hpa_entries: '[]',
