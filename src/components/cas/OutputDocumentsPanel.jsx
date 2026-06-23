@@ -241,50 +241,6 @@ export default function OutputDocumentsPanel({ assessment, onRefresh }) {
             )}
           </DocSection>
 
-          {/* ── CERTIFICATION ── */}
-          <DocSection
-            title="C.A.S. Certification"
-            icon={<Award className="w-4 h-4 text-emerald-600" />}
-            defaultOpen={false}
-          >
-            {raw?.certification ? (
-              <>
-                <div className={`p-3 rounded-xl border text-sm font-semibold ${
-                  raw.certification.status === 'certified'
-                    ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300'
-                    : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
-                }`}>
-                  Status: {raw.certification.status?.replace(/_/g, ' ').toUpperCase()} · Authority Decision: {raw.certification.authority_decision?.toUpperCase()}
-                </div>
-                {raw.certification.certification_issued_at && (
-                  <div className="grid grid-cols-2 gap-3">
-                    <InfoBlock label="Valid From" value={raw.certification.valid_from} />
-                    <InfoBlock label="Valid Until" value={raw.certification.valid_until} />
-                  </div>
-                )}
-                <InfoBlock label="License Status" value={raw.certification.license_status?.toUpperCase()} />
-                {raw.certification.authority_notes && (
-                  <InfoBlock label="Authority Notes" value={raw.certification.authority_notes} />
-                )}
-                {/* Certification Statement */}
-                {docs.certification_statement && raw.certification.status === 'certified' && (
-                  <div className="p-4 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-xl space-y-2">
-                    <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300 uppercase tracking-wide">Formal Certification Statement</p>
-                    <p className="text-sm text-emerald-800 dark:text-emerald-200 leading-relaxed">{docs.certification_statement?.body}</p>
-                    <div className="p-2 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg text-xs text-amber-700 dark:text-amber-300">
-                      {docs.certification_statement?.ethics_disclaimer}
-                    </div>
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="flex items-center gap-2 p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-500 dark:text-slate-400">
-                <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-                Certification details not yet available.
-              </div>
-            )}
-          </DocSection>
-
           {/* ── SIA REPORT ── */}
           <DocSection
             title="Sociological Impact Assessment (SIA) Report"

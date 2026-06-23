@@ -171,8 +171,10 @@ ${siaSection}
 ${asmSection}
 ${prelimSection}`;
 
-    // Generate all three documents in parallel
-    const [complianceRaw, certRaw, roadmapRaw] = await Promise.all([
+    // Generate compliance report and improvement roadmap in parallel
+    // Note: Certification statement is intentionally NOT generated — this is a research-only
+    // platform and no certifications are issued from assessment reports.
+    const [complianceRaw, roadmapRaw] = await Promise.all([
       base44.integrations.Core.InvokeLLM({
         model: 'gpt_5_4',
         prompt: `You are a CAS (Cognitive Accessibility Standards) compliance expert. Generate a detailed CAS Compliance Report for the following assessment. Be specific, reference actual scores and findings. Do NOT use placeholders.
@@ -204,35 +206,6 @@ CRITICAL WRITING RULE: Do not use hyphens or em-dashes anywhere in your written 
             asm_section: { type: 'string' },
             ethics_disclaimer: { type: 'string' },
             validity: { type: 'string' },
-          },
-        },
-      }),
-      base44.integrations.Core.InvokeLLM({
-        model: 'gpt_5_4',
-        prompt: `You are a CAS (Cognitive Accessibility Standards) certification authority. Generate a formal CAS Certification Statement for the following assessment.
-
-${context}
-
-${isCertified ? 'This assessment IS certified. Write a formal certification declaration.' : 'This assessment is NOT yet certified. Note that certification has not yet been issued.'}
-
-Generate a CAS Certification Statement with:
-- title: formal document title
-- body: full formal certification statement (2-3 paragraphs), referencing organization, system, scores, and validity period
-- scope_limits: what the certification covers
-- ethics_disclaimer: standard ethics disclaimer
-- valid_from: "${validFrom}"
-- valid_until: "${validUntil}"
-
-CRITICAL WRITING RULE: Do not use hyphens or em-dashes anywhere in your written text. Use commas instead of hyphens to separate clauses or list items.`,
-        response_json_schema: {
-          type: 'object',
-          properties: {
-            title: { type: 'string' },
-            body: { type: 'string' },
-            scope_limits: { type: 'string' },
-            ethics_disclaimer: { type: 'string' },
-            valid_from: { type: 'string' },
-            valid_until: { type: 'string' },
           },
         },
       }),
@@ -272,13 +245,11 @@ CRITICAL WRITING RULE: Do not use hyphens or em-dashes anywhere in your written 
 
     const rawDocs = {
       compliance_report: complianceRaw,
-      certification_statement: certRaw,
       improvement_roadmap: roadmapRaw,
     };
 
     const docs = {
       compliance_report: rawDocs.compliance_report || {},
-      certification_statement: rawDocs.certification_statement || {},
       improvement_roadmap: rawDocs.improvement_roadmap || {},
     };
 
@@ -325,15 +296,6 @@ CRITICAL WRITING RULE: Do not use hyphens or em-dashes anywhere in your written 
         attention_load_volatility: a.attention_load_volatility,
         recovery_score: a.recovery_score,
       })),
-      certification: {
-        status: assessment.status,
-        authority_decision: assessment.authority_decision,
-        authority_notes: assessment.authority_notes,
-        certification_issued_at: assessment.certification_issued_at,
-        license_status: assessment.license_status,
-        valid_from: validFrom,
-        valid_until: validUntil,
-      },
     };
 
     // Upload the full payload as a JSON file (same pattern as crawler_data)

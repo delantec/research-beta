@@ -457,94 +457,8 @@ Deno.serve(async (req) => {
     }
     y += 4;
 
-    // ── 4. CERTIFICATION ──
-    addSectionHeader('4. C.A.S. Certification');
-
-    // Calculate certification tier from scores
-    const aeaTotal = scores.find(s => s.form_type === 'AEA')?.total ?? null;
-    const aisTotal = scores.find(s => s.form_type === 'AIS')?.total ?? null;
-    const spiTotal = scores.find(s => s.form_type === 'SPI')?.total ?? null;
-
-    // Prefer the persisted certification_tier (set when the Authority approved).
-    // Fall back to a recompute only for non-certified previews.
-    let eligibleTier = assessment.certification_tier || null;
-    if (!eligibleTier) {
-      const TIERS = ["Bronze", "Silver", "Gold", "Platinum"];
-      const TIER_THRESHOLDS = {
-        Bronze:   { aea: 0,   ais: 0,  spi: 0  },
-        Silver:   { aea: 1.5, ais: 10, spi: 7  },
-        Gold:     { aea: 2.5, ais: 18, spi: 10 },
-        Platinum: { aea: 3.5, ais: 22, spi: 13 },
-      };
-      const blockedTiers = new Set();
-      if (aeaTotal !== null && aeaTotal > 3.5) { blockedTiers.add("Gold"); blockedTiers.add("Platinum"); }
-      if (aisTotal !== null && aisTotal > 25) { blockedTiers.add("Platinum"); }
-      if (spiTotal !== null && spiTotal < 7) { blockedTiers.add("Silver"); blockedTiers.add("Gold"); blockedTiers.add("Platinum"); }
-      if (aeaTotal !== null && aisTotal !== null && spiTotal !== null) {
-        for (const tier of TIERS) {
-          if (blockedTiers.has(tier)) continue;
-          const t = TIER_THRESHOLDS[tier];
-          if (aeaTotal >= t.aea && aisTotal >= t.ais && spiTotal >= t.spi) eligibleTier = tier;
-        }
-      }
-    }
-
-    // CERTIFICATION DENIED STAMP
-    if (assessment.status === 'denied' || assessment.authority_decision === 'denied') {
-      checkNewPage(20);
-      doc.setFillColor(220, 38, 38);
-      doc.rect(margin, y - 2, contentWidth, 14, 'F');
-      doc.setFontSize(14);
-      doc.setFont(undefined, 'bold');
-      doc.setTextColor(255, 255, 255);
-      doc.text('⚠  CERTIFICATION DENIED', margin + 4, y + 8);
-      doc.setTextColor(0, 0, 0);
-      y += 20;
-    }
-
-    addField('Status', assessment.status.replace(/_/g, ' ').toUpperCase());
-    addField('Authority Decision', (assessment.authority_decision || 'N/A').toUpperCase());
-    addField('License Status', (assessment.license_status || 'N/A').toUpperCase());
-    if (eligibleTier) {
-      checkNewPage();
-      doc.setFontSize(13); doc.setFont(undefined, 'bold');
-      doc.setTextColor(79, 70, 229);
-      doc.text(`C.A.S. Certification Tier: ${eligibleTier.toUpperCase()}`, margin, y); y += 8;
-      doc.setTextColor(0, 0, 0);
-      if (aeaTotal !== null) { doc.setFontSize(9); doc.setFont(undefined, 'normal'); doc.text(`AEA Score: ${aeaTotal}  |  AIS Score: ${aisTotal}  |  SPI Score: ${spiTotal}`, margin + 5, y); y += 7; }
-    }
-    if (assessment.certification_issued_at) {
-      addField('Issued At', new Date(assessment.certification_issued_at).toLocaleDateString());
-      const validUntil = new Date(new Date(assessment.certification_issued_at).setFullYear(new Date(assessment.certification_issued_at).getFullYear() + 2));
-      addField('Valid Until', validUntil.toLocaleDateString());
-    }
-    if (assessment.authority_notes) {
-      doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Authority Notes:', margin, y); y += 5;
-      addTextBlock(assessment.authority_notes, true);
-    }
-    if (assessment.violation_notes) {
-      checkNewPage(20);
-      doc.setFillColor(254, 242, 242);
-      doc.rect(margin, y - 2, contentWidth, 8, 'F');
-      doc.setFont(undefined, 'bold'); doc.setFontSize(9);
-      doc.setTextColor(185, 28, 28);
-      doc.text('Rule Violation Notes (Official Record):', margin + 2, y + 4);
-      doc.setTextColor(0, 0, 0);
-      y += 12;
-      doc.setFont(undefined, 'normal'); doc.setFontSize(9);
-      const vLines = doc.splitTextToSize(assessment.violation_notes, contentWidth - 8);
-      doc.text(vLines, margin + 4, y);
-      y += vLines.length * 4.5 + 4;
-    }
-    if (outputDocs?.certification_statement?.body) {
-      checkNewPage(20);
-      doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Formal Certification Statement:', margin, y); y += 5;
-      addTextBlock(outputDocs.certification_statement.body, true);
-    }
-    y += 4;
-
-    // ── 5. SIA REPORT ──
-    addSectionHeader('5. Sociological Impact Assessment (SIA)');
+    // ── 4. SIA REPORT ──
+    addSectionHeader('4. Sociological Impact Assessment (SIA)');
     if (siaRecords.length > 0) {
       siaRecords.forEach((sia) => {
         addField('SIA Mode', sia.mode === 'A_include' ? 'Mode A — Include SIA' : 'Mode B — Exempt SIA (AER)');
@@ -669,14 +583,9 @@ Deno.serve(async (req) => {
     }
     y += 4;
 
-    // ── 6. ASM SCORING (from ASM Scoring Dashboard) ──
-    addSectionHeader('6. ASM Scoring (from ASM Scoring Dashboard)');
+    // ── 5. ASM SCORING (from ASM Scoring Dashboard) ──
+    addSectionHeader('5. ASM Scoring (from ASM Scoring Dashboard)');
     if (asmScores.length > 0) {
-      // Source note
-      doc.setFontSize(8); doc.setFont(undefined, 'italic'); doc.setTextColor(100, 100, 100);
-      doc.text('Source: ASM Scoring Dashboard — platform pressure inputs & simulation scores linked to this assessment.', margin, y); y += 6;
-      doc.setTextColor(0, 0, 0); doc.setFont(undefined, 'normal');
-
       asmScores.forEach((score) => {
         checkNewPage(28);
         // Platform header
@@ -792,7 +701,7 @@ Deno.serve(async (req) => {
       // ── 7a. PRELIMINARY REPORT (from raw) ──
       if (rawData?.preliminary_report) {
         const pr = rawData.preliminary_report;
-        addSectionHeader('7. Preliminary Assessment Report (Full)');
+        addSectionHeader('6. Preliminary Assessment Report (Full)');
         addField('Generated', pr.generated_at ? new Date(pr.generated_at).toLocaleString() : 'N/A');
         if (pr.pages_scanned) addField('Pages Scanned', String(pr.pages_scanned));
         if (pr.title) { checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(10); doc.text(pr.title, margin, y); y += 6; }
@@ -823,7 +732,7 @@ Deno.serve(async (req) => {
       }
 
       // ── 7b. COMPLIANCE REPORT (full) ──
-      addSectionHeader('8. C.A.S. Compliance Report (Full)');
+      addSectionHeader('7. C.A.S. Compliance Report (Full)');
       if (outputDocs.compliance_report?.summary) { checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Summary:', margin, y); y += 5; addTextBlock(outputDocs.compliance_report.summary, true); }
       if (outputDocs.compliance_report?.scope_limits) { checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Scope Limits:', margin, y); y += 5; addTextBlock(outputDocs.compliance_report.scope_limits, true); }
       if (outputDocs.compliance_report?.findings) { checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Findings:', margin, y); y += 5; addTextBlock(outputDocs.compliance_report.findings, true); }
@@ -839,21 +748,8 @@ Deno.serve(async (req) => {
       }
       y += 4;
 
-      // ── 7c. CERTIFICATION STATEMENT (full) ──
-      if (outputDocs.certification_statement) {
-        addSectionHeader('9. Formal Certification Statement');
-        if (outputDocs.certification_statement.body) addTextBlock(outputDocs.certification_statement.body, true);
-        if (outputDocs.certification_statement.ethics_disclaimer) {
-          checkNewPage(); doc.setFont(undefined, 'italic'); doc.setFontSize(8.5);
-          const eLines = doc.splitTextToSize(outputDocs.certification_statement.ethics_disclaimer, contentWidth);
-          doc.text(eLines, margin, y); y += eLines.length * 4 + 4;
-          doc.setFont(undefined, 'normal');
-        }
-        y += 4;
-      }
-
-      // ── 7d. IMPROVEMENT ROADMAP (full) ──
-      addSectionHeader('10. C.A.S. Improvement Roadmap (Full)');
+      // ── 7c. IMPROVEMENT ROADMAP (full) ──
+      addSectionHeader('9. C.A.S. Improvement Roadmap (Full)');
       if (outputDocs.improvement_roadmap?.overview) { checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Overview:', margin, y); y += 5; addTextBlock(outputDocs.improvement_roadmap.overview, true); }
       const domains = [
         { label: 'AEA — Attention Exposure', items: outputDocs.improvement_roadmap?.aea_recommendations },
