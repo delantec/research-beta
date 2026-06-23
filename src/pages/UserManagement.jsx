@@ -11,6 +11,7 @@ import { UserX, UserCheck, Users, Loader2, Pencil, UserPlus, Lock, AlertCircle }
 import { useToast } from "@/components/ui/use-toast";
 import RoleBadge from "../components/cas/RoleBadge";
 import { canManageUsers, ROLE_LABELS, getUserRoles, isAdmin } from "@/lib/roles";
+import PageAccessEditor from "../components/cas/PageAccessEditor";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/lib/AuthContext";
 import { getNextIdForRole, capitalizeName, getPrefixForRole } from "@/lib/platformId";
@@ -102,6 +103,7 @@ export default function UserManagement() {
       researcher_field: u.researcher_field || "",
       reason_for_access: u.reason_for_access || "",
       assessment_limit: u.assessment_limit ?? 5,
+      page_permissions: Array.isArray(u.page_permissions) ? u.page_permissions : [],
     });
   };
 
@@ -152,6 +154,7 @@ export default function UserManagement() {
         researcher_field: isResearcherRole ? editForm.researcher_field?.trim() || "" : "",
         reason_for_access: isResearcherRole ? editForm.reason_for_access?.trim() || "" : "",
         assessment_limit: Number(editForm.assessment_limit) || 5,
+        page_permissions: isResearcherRole ? (editForm.page_permissions || []) : [],
       };
       if (!isSelf) updates.status = editForm.status;
 
@@ -511,6 +514,14 @@ export default function UserManagement() {
                 />
                 <p className="text-xs text-slate-500">Maximum number of assessments this user can create. Set to 0 for unlimited.</p>
               </div>
+
+              {/* ── Page Access (researchers only) ── */}
+              {(editForm.roles || []).includes("researcher") && (
+                <PageAccessEditor
+                  value={editForm.page_permissions || []}
+                  onChange={(pages) => setEditForm((f) => ({ ...f, page_permissions: pages }))}
+                />
+              )}
 
               {/* ── Status ── */}
               {editTarget.id !== currentUser?.id && (

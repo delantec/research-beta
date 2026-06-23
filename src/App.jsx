@@ -40,13 +40,16 @@ import EconomicImpactComparisons from './pages/EconomicImpactComparisons';
 import EconomicImpactComparisonDetail from './pages/EconomicImpactComparisonDetail';
 import ExportApprovals from './pages/ExportApprovals';
 import AdminAccess from './pages/AdminAccess';
+import PageAccessGuard from './components/cas/PageAccessGuard';
 
 const { Pages, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
 const MainPage = mainPageKey ? Pages[mainPageKey] : <></>;
 
 const LayoutWrapper = ({ children, currentPageName }) =>
-  <Layout currentPageName={currentPageName}>{children}</Layout>;
+  <Layout currentPageName={currentPageName}>
+    <PageAccessGuard>{children}</PageAccessGuard>
+  </Layout>;
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, isAuthenticated, navigateToLogin } = useAuth();

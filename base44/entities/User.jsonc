@@ -50,6 +50,13 @@
         "revoked"
       ],
       "default": "active"
+    },
+    "page_permissions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Additional page permission ids granted to this user beyond the researcher defaults"
     }
   },
   "required": []

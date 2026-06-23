@@ -3,38 +3,14 @@ import { Link, useLocation } from "react-router-dom";
 import { Sun, Moon, LogOut, Users } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { isAdmin } from "@/lib/roles";
-
-const adminOnlyItems = new Set([
-  "/user-management",
-  "/audit-log",
-  "/approval-queue",
-  "/assessor-queue",
-]);
-
-const navItems = [
-  { icon: "📊", label: "Dashboard", url: "/cas-dashboard" },
-  { icon: "➕", label: "New Assessment", url: "/new-assessment" },
-  { icon: "📋", label: "Assessments", url: "/assessments" },
-  { icon: "👥", label: "User Management", url: "/user-management" },
-  { icon: "📜", label: "Audit Log", url: "/audit-log" },
-  { icon: "📡", label: "ASM Scoring", url: "/asm-scoring" },
-  { icon: "📥", label: "Export Center", url: "/export" },
-  { icon: "🔍", label: "Algorithm Detection", url: "/algorithm-detection" },
-  { icon: "📊", label: "SIA Dashboard", url: "/sia-dashboard" },
-  { icon: "✅", label: "Approval Queue", url: "/approval-queue" },
-  { icon: "🔄", label: "My Assessor Queue", url: "/assessor-queue" },
-  { icon: "🌐", label: "C.A.S. API", url: "/tiktok-cas" },
-  { icon: "🇪🇺", label: "DSA Risk Module", url: "/dsa-risk" },
-  { icon: "⚖️", label: "Comparison Dashboard", url: "/comparison" },
-  { icon: "💬", label: "Feedback", url: "/messaging" },
-];
+import { PAGE_REGISTRY, getAllowedPageIds } from "@/lib/pagePermissions";
 
 function SidebarContent({ activePath, dark, toggleTheme, user, researcherCounts, onNavClick }) {
   const adminUser = isAdmin(user);
-  const visibleItems = navItems.filter((item) => {
-    if (adminOnlyItems.has(item.url)) return adminUser;
-    return true;
-  });
+  const allowedIds = new Set(getAllowedPageIds(user));
+  const visibleItems = PAGE_REGISTRY
+    .filter((item) => allowedIds.has(item.id))
+    .map((item) => ({ icon: item.icon, label: item.label, url: item.path }));
 
   return (
     <div className="w-64 flex-shrink-0 bg-slate-900 border-r border-slate-800 flex flex-col h-full">
