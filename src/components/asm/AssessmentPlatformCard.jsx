@@ -4,8 +4,9 @@ import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Play, Loader2, Trash2, FileSearch, Link2 } from "lucide-react";
-import { calculateAPI, API_RISK_LEVEL, runCASSimulation } from "@/lib/casASM";
+import { calculateAPI, API_RISK_LEVEL, ASM_REGULATION_LEVEL, BEHAVIOR_LABELS, runCASSimulation } from "@/lib/casASM";
 import { useToast } from "@/components/ui/use-toast";
+import SIAPanelFindings from "@/components/sia/SIAPanelFindings";
 import { getContentFrequencyColor, getAPIColor, getMetricColor } from "@/lib/colorUtils";
 import ASMDetailedReport from "@/components/asm/ASMDetailedReport";
 
@@ -19,6 +20,8 @@ export default function AssessmentPlatformCard({ record, onSaved, platformInputV
   const [running, setRunning] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [simulationResults, setSimulationResults] = useState(null);
+  const [liveSignals, setLiveSignals] = useState(null);
+
   const metrics = (() => {
     try { return record.crawler_metrics ? JSON.parse(record.crawler_metrics) : null; } catch { return null; }
   })();
@@ -127,7 +130,9 @@ export default function AssessmentPlatformCard({ record, onSaved, platformInputV
             <div className="bg-white/60 dark:bg-slate-800/60 rounded-lg p-2">
               <p className="text-xs text-slate-500 dark:text-slate-400">Signals Detected</p>
               <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                {signalData?.signals_detected ?? metrics.total_signals ?? "—"}
+                {liveSignals != null
+                  ? (liveSignals.aio + liveSignals.ddio + liveSignals.rsio)
+                  : (signalData?.signals_detected ?? metrics.total_signals ?? "—")}
               </p>
             </div>
           </div>
@@ -135,9 +140,9 @@ export default function AssessmentPlatformCard({ record, onSaved, platformInputV
           {/* AIO / DDIO / RSIO signal breakdown */}
           <div className="grid grid-cols-3 gap-2 text-center">
             {[
-              { label: "AIO Signals", value: signalData?.aio_signals, color: "text-violet-700 dark:text-violet-400" },
-              { label: "DDIO Signals", value: signalData?.ddio_signals, color: "text-orange-700 dark:text-orange-400" },
-              { label: "RSIO Signals", value: signalData?.rsio_signals, color: "text-rose-700 dark:text-rose-400" },
+              { label: "AIO Signals", value: liveSignals?.aio ?? signalData?.aio_signals, color: "text-violet-700 dark:text-violet-400" },
+              { label: "DDIO Signals", value: liveSignals?.ddio ?? signalData?.ddio_signals, color: "text-orange-700 dark:text-orange-400" },
+              { label: "RSIO Signals", value: liveSignals?.rsio ?? signalData?.rsio_signals, color: "text-rose-700 dark:text-rose-400" },
             ].map(({ label, value, color }) => (
               <div key={label} className="bg-white/60 dark:bg-slate-800/60 rounded-lg p-2">
                 <p className={`text-xs font-semibold ${color}`}>{label}</p>
@@ -230,7 +235,45 @@ export default function AssessmentPlatformCard({ record, onSaved, platformInputV
       {/* Detailed Score Report */}
       <ASMDetailedReport record={record} simulationResult={lastSimCycle} />
 
+      {/* SIA findings */}
+      <SIAPanelFindings
+        platform={record.platform}
+        apiScore={api}
+        asmScore={lastSimCycle?.asm_score}
+        behaviors={lastSimCycle?.behaviors ?? []}
+        crawlerMetrics={metrics}
+        assessmentId={record.assessment_id}
+        onSIAScored={setLiveSignals}
+      />
 
+      {/* Simulation results */}
+      {simulationResults && (() => {
+        const last = simulationResults[0]?.cycles?.slice(-1)[0];
+        if (!last) return null;
+        const asmLevel = ASM_REGULATION_LEVEL(last.asm_score);
+        return (
+          <div className="bg-white/70 dark:bg-slate-800/70 rounded-xl p-3 space-y-2 border border-slate-200 dark:border-slate-700">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Simulation Result</p>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div>
+                <div className={`text-lg font-bold ${API_RISK_LEVEL(last.api).color}`}>{last.api}</div>
+                <div className="text-xs text-slate-400">API</div>
+              </div>
+              <div>
+                <div className={`text-lg font-bold ${asmLevel.color}`}>{last.asm_score}</div>
+                <div className="text-xs text-slate-400">ASM</div>
+              </div>
+              <div>
+                <div className="text-lg font-bold text-slate-700 dark:text-slate-200">{last.recovery_score}</div>
+                <div className="text-xs text-slate-400">Recovery</div>
+              </div>
+            </div>
+            <Badge className={`text-xs w-full justify-center ${asmLevel.color} bg-transparent border-current`}>
+              {asmLevel.label}
+            </Badge>
+          </div>
+        );
+      })()}
     </div>
   );
 }
