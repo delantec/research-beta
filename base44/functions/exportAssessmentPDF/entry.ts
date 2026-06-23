@@ -1,6 +1,19 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 import { jsPDF } from 'npm:jspdf@4.0.0';
 
+// Mirror of lib/casASM.js calculateAPI — keeps PDF ASM report in sync with the on-page ASM tab
+function calculateAPIFromRecord(p) {
+  const cf = (p.content_frequency || 0) / 100;
+  const aa = (p.algorithmic_amplification || 0) / 10;
+  const es = (p.emotional_salience || 0) / 10;
+  const ev = (p.engagement_velocity || 0) / 10;
+  const fi = (p.feedback_intensity || 0) / 10;
+  const basePressure = cf * Math.pow(aa, 1.4) * (1 + es);
+  const feedbackLoop = ev * fi * (1 + cf);
+  const raw = (basePressure * 0.6 + feedbackLoop * 0.4) * 100;
+  return Math.min(100, Math.round(raw * 10) / 10);
+}
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -97,6 +110,8 @@ Deno.serve(async (req) => {
     try {
       asmPressureInputs = await base44.entities.SocialPressureInput.filter({ assessment_id: assessmentId }, '-created_date', 50);
     } catch (_) { /* skip */ }
+    // The ASM tab's report is built from the imported "assessment-import" SocialPressureInput record
+    const asmImportRecord = asmPressureInputs.find((r) => r.snapshot_label === 'assessment-import') || null;
 
     const doc = new jsPDF();
     let y = 20;
@@ -601,8 +616,58 @@ Deno.serve(async (req) => {
         doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('ASM Narrative:', margin, y); y += 5;
         addTextBlock(outputDocs.compliance_report.asm_section, true);
       }
+    } else if (asmImportRecord) {
+      // No saved ASMScore simulation — compute the ASM report directly from the imported
+      // assessment data, matching exactly what the ASM tab displays.
+      doc.setFontSize(8); doc.setFont(undefined, 'italic'); doc.setTextColor(100, 100, 100);
+      doc.text('Source: Assessment ASM tab — computed from imported assessment scoring & crawler data.', margin, y); y += 6;
+      doc.setTextColor(0, 0, 0); doc.setFont(undefined, 'normal');
+
+      const apiVal = calculateAPIFromRecord(asmImportRecord);
+      const riskLabel = apiVal < 25 ? 'Low' : apiVal < 50 ? 'Moderate' : apiVal < 75 ? 'High' : 'Critical';
+      // ASM harm score (higher = worse) — same tiered mapping as lib/casASM.js
+      let harm;
+      if (apiVal > 85) harm = 90 + (apiVal - 85) * 0.2;
+      else if (apiVal > 75) harm = 80 + (apiVal - 75) * 1.2;
+      else if (apiVal > 60) harm = 60 + (apiVal - 60) * 0.8;
+      else if (apiVal > 40) harm = 40 + (apiVal - 40) * 0.4;
+      else harm = apiVal * 0.5;
+      const asmScore = Math.round(Math.max(0, Math.min(100, harm)) * 10) / 10;
+      const determination = asmScore <= 30 ? 'Meets ASM Standards' : asmScore <= 70 ? 'Partially Meets ASM Standards' : 'Does Not Meet ASM Standards';
+
+      checkNewPage(28);
+      doc.setFillColor(242, 244, 255);
+      doc.rect(margin, y - 2, contentWidth, 10, 'F');
+      doc.setFontSize(10); doc.setFont(undefined, 'bold');
+      doc.text(`Platform: ${asmImportRecord.website_label || asmImportRecord.platform || assessment.system_product_name}`, margin + 3, y + 5);
+      y += 13;
+
+      const asmRGB = asmScore <= 30 ? [28, 140, 78] : asmScore <= 70 ? [185, 125, 28] : [185, 45, 40];
+      doc.setFontSize(9); doc.setFont(undefined, 'bold');
+      doc.setTextColor(...asmRGB);
+      doc.text(`ASM Score: ${asmScore.toFixed(1)} / 100, ${determination}`, margin + 5, y); y += 6;
+      doc.setTextColor(0, 0, 0);
+
+      addField('Attention Pressure Index (API)', `${apiVal.toFixed(1)} / 100 (${riskLabel})`);
+      addField('Content Frequency', `${(asmImportRecord.content_frequency || 0)} /hr`);
+      addField('Algorithmic Amplification', `${(asmImportRecord.algorithmic_amplification || 0)} / 10`);
+      addField('Emotional Salience', `${(asmImportRecord.emotional_salience || 0)} / 10`);
+      addField('Engagement Velocity', `${(asmImportRecord.engagement_velocity || 0)} / 10`);
+      addField('Feedback Intensity', `${(asmImportRecord.feedback_intensity || 0)} / 10`);
+
+      try {
+        const m = asmImportRecord.crawler_metrics ? JSON.parse(asmImportRecord.crawler_metrics) : null;
+        if (m) {
+          if (m.pages_crawled != null) addField('Pages Crawled', String(m.pages_crawled));
+          if (m.total_signals != null) addField('Signals Detected', String(m.total_signals));
+          if (m.aea_score != null || m.ais_score != null || m.spi_score != null) {
+            addField('CAS Scores', `AEA: ${m.aea_score ?? 'N/A'}  |  AIS: ${m.ais_score ?? 'N/A'}  |  SPI: ${m.spi_score ?? 'N/A'}`);
+          }
+        }
+      } catch (_) { /* skip */ }
+      y += 4;
     } else {
-      addTextBlock('No ASM scores linked to this assessment. Run ASM Models on the ASM Scoring dashboard and link them to this assessment.');
+      addTextBlock('No ASM data linked to this assessment. Complete intake and scoring so ASM data can be imported.');
     }
     y += 4;
 
