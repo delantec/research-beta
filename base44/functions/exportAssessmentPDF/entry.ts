@@ -257,7 +257,12 @@ ${JSON.stringify(llmContext, null, 2)}`;
       y += lineGap;
     };
 
-    const drawHeading = (text, level = 1, number = '') => {
+    // APA 7th edition: headings never carry a numeric section prefix.
+    // Strip any leading number the LLM may have embedded (e.g. "1. ", "1.1 ", "2) ").
+    const stripHeadingNumber = (t) =>
+      String(t || '').replace(/^\s*\d+(\.\d+)*[.)]?\s+/, '').trim();
+
+    const drawHeading = (text, level = 1) => {
       const sizes = { 1: 15, 2: 12.5, 3: 11.5 };
       const sz = sizes[level] || 11.5;
       checkPage(sz * 2);
@@ -265,8 +270,7 @@ ${JSON.stringify(llmContext, null, 2)}`;
       doc.setFont(HEADING_FONT, 'bold');
       doc.setFontSize(sz);
       doc.setTextColor(20, 20, 60);
-      const label = number ? `${number}.  ${text}` : text;
-      doc.text(label, margin, y);
+      doc.text(stripHeadingNumber(text), margin, y);
       y += sz * 1.2;
       doc.setTextColor(20, 20, 20);
     };
