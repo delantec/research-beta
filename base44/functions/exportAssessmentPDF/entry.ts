@@ -199,6 +199,12 @@ ${JSON.stringify(llmContext, null, 2)}`;
       model: 'claude_opus_4_8',
     });
 
+    // Enforce the canonical C.A.S. citation in every report, deduped.
+    const CANONICAL_CITATION = 'Clark, D. (2026). Cognitive Attentional Standards Platform (C.A.S.): Research Platform (C.A.S.edu). Institute for Digital Equity and Attention Science (I.D.E.A.S.).';
+    const existingRefs = Array.isArray(reportContent.references) ? reportContent.references : [];
+    const filteredRefs = existingRefs.filter((r) => !/Clark[, ]+(D|S|Delante)\.?\s*\(\s*2026/i.test(String(r)));
+    reportContent.references = [CANONICAL_CITATION, ...filteredRefs];
+
     // ── Render to PDF with academic typography ──
     const doc = new jsPDF({ unit: 'pt', format: 'letter' });
     const pageWidth = doc.internal.pageSize.width;   // 612pt (8.5")
@@ -265,62 +271,70 @@ ${JSON.stringify(llmContext, null, 2)}`;
       doc.setTextColor(20, 20, 20);
     };
 
+    // APA 7th edition table: no fills, no vertical rules, only horizontal
+    // rules above and below the header and at the bottom of the table.
     const drawTable = (table) => {
       if (!table || !table.columns?.length || !table.rows?.length) return;
       const cols = table.columns;
       const rows = table.rows;
       const colW = contentWidth / cols.length;
       const cellPad = 6;
-      const rowMinH = 22;
+      const rowMinH = 20;
 
-      checkPage(40);
-      // Caption
+      checkPage(48);
+      // APA caption: "Table N" line, then italic title
       if (table.caption) {
         doc.setFont(BODY_FONT, 'italic');
         doc.setFontSize(10);
-        doc.setTextColor(60, 60, 60);
-        const capLines = doc.splitTextToSize(`Table. ${table.caption}`, contentWidth);
-        capLines.forEach((l) => { checkPage(12); doc.text(l, margin, y); y += 12; });
+        doc.setTextColor(40, 40, 40);
+        const capLines = doc.splitTextToSize(table.caption, contentWidth);
+        capLines.forEach((l) => { checkPage(13); doc.text(l, margin, y); y += 13; });
         y += 4;
       }
 
-      // Header row
-      doc.setFillColor(235, 238, 245);
-      doc.rect(margin, y, contentWidth, rowMinH, 'F');
+      // Top rule
+      doc.setDrawColor(40, 40, 40);
+      doc.setLineWidth(0.8);
+      doc.line(margin, y, margin + contentWidth, y);
+      y += 4;
+
+      // Header row (bold, no fill)
+      const headerLines = cols.map((c) => doc.splitTextToSize(String(c), colW - 2 * cellPad));
+      const headerH = Math.max(rowMinH, ...headerLines.map((ls) => ls.length * 12 + 8));
       doc.setFont(HEADING_FONT, 'bold');
       doc.setFontSize(10);
-      doc.setTextColor(20, 20, 60);
-      cols.forEach((c, i) => {
-        const lines = doc.splitTextToSize(String(c), colW - 2 * cellPad);
-        doc.text(lines, margin + i * colW + cellPad, y + 14);
+      doc.setTextColor(20, 20, 20);
+      headerLines.forEach((lines, i) => {
+        let cy = y + 13;
+        lines.forEach((ln) => { doc.text(ln, margin + i * colW + cellPad, cy); cy += 12; });
       });
-      // Header border
-      doc.setDrawColor(150, 150, 160);
-      doc.setLineWidth(0.5);
-      doc.line(margin, y + rowMinH, margin + contentWidth, y + rowMinH);
-      y += rowMinH;
+      y += headerH;
 
-      // Body rows
+      // Rule under header
+      doc.setLineWidth(0.5);
+      doc.line(margin, y, margin + contentWidth, y);
+      y += 4;
+
+      // Body rows — no fills, no row dividers
       doc.setFont(BODY_FONT, 'normal');
       doc.setFontSize(10);
       doc.setTextColor(30, 30, 30);
       rows.forEach((row) => {
-        // measure tallest cell
-        const cellLines = row.map((cell, i) => doc.splitTextToSize(String(cell ?? ''), colW - 2 * cellPad));
-        const tallest = Math.max(rowMinH, ...cellLines.map((ls) => ls.length * 12 + 10));
-        checkPage(tallest);
+        const cellLines = row.map((cell) => doc.splitTextToSize(String(cell ?? ''), colW - 2 * cellPad));
+        const tallest = Math.max(rowMinH, ...cellLines.map((ls) => ls.length * 12 + 8));
+        checkPage(tallest + 8);
         cellLines.forEach((lines, i) => {
           let cy = y + 13;
           lines.forEach((ln) => { doc.text(ln, margin + i * colW + cellPad, cy); cy += 12; });
         });
-        doc.setDrawColor(220, 220, 230);
-        doc.line(margin, y + tallest, margin + contentWidth, y + tallest);
         y += tallest;
       });
-      // Outer table border
-      doc.setDrawColor(150, 150, 160);
-      doc.setLineWidth(0.5);
-      y += 6;
+
+      // Bottom rule
+      doc.setDrawColor(40, 40, 40);
+      doc.setLineWidth(0.8);
+      doc.line(margin, y, margin + contentWidth, y);
+      y += 12;
     };
 
     // ── COVER PAGE ──
@@ -389,7 +403,8 @@ ${JSON.stringify(llmContext, null, 2)}`;
 
     // ── SECTIONS ──
     (reportContent.sections || []).forEach((sec) => {
-      drawHeading(sec.heading, sec.number && sec.number.includes('.') ? 2 : 1, sec.number || '');
+      // APA 7th: headings carry no numeric section prefix
+      drawHeading(sec.heading, 1);
       (sec.paragraphs || []).forEach((p) => {
         drawParagraph(p, { lineGap: 8 });
       });
