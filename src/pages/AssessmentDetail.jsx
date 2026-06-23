@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   ArrowLeft, ClipboardList, Upload, FileText,
-  ExternalLink, Shield, Lock, Award, Globe, FileSearch, Download, Users, ScanSearch
+  ExternalLink, Shield, Lock, Award, Globe, FileSearch, Download, Users, ScanSearch, BarChart2
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import AssessmentStatusBadge from "../components/cas/AssessmentStatusBadge";
@@ -34,6 +34,7 @@ import ResearchMetadataBlock from "../components/cas/ResearchMetadataBlock";
 import AlgorithmScanReport from "../components/cas/AlgorithmScanReport.jsx";
 import ContributorsPanel from "../components/cas/ContributorsPanel.jsx";
 import ResearchExportBlock from "../components/cas/ResearchExportBlock.jsx";
+import ASMScoring from "./ASMScoring";
 
 export default function AssessmentDetail() {
   const [user, setUser] = useState(null);
@@ -196,8 +197,8 @@ export default function AssessmentDetail() {
                 <Award className="w-4 h-4 mr-1.5 shrink-0" /> Certification
               </TabsTrigger>
             )}
-            <TabsTrigger value="documents" className="rounded-lg font-semibold text-xs px-3 py-2 shrink-0">
-              <FileText className="w-4 h-4 mr-1.5 shrink-0" /> Documents
+            <TabsTrigger value="asm" className="rounded-lg font-semibold text-xs px-3 py-2 shrink-0">
+              <BarChart2 className="w-4 h-4 mr-1.5 shrink-0" /> ASM
             </TabsTrigger>
             <TabsTrigger value="sia" className="rounded-lg font-semibold text-xs px-3 py-2 shrink-0">
               <Users className="w-4 h-4 mr-1.5 shrink-0" /> SIA
@@ -207,6 +208,9 @@ export default function AssessmentDetail() {
               {assessment.algorithm_detection_report && (
                 <span className="ml-1 w-2 h-2 rounded-full bg-emerald-500 inline-block shrink-0" />
               )}
+            </TabsTrigger>
+            <TabsTrigger value="documents" className="rounded-lg font-semibold text-xs px-3 py-2 shrink-0">
+              <FileText className="w-4 h-4 mr-1.5 shrink-0" /> Documents
             </TabsTrigger>
             <TabsTrigger value="export" className="rounded-lg font-semibold text-xs px-3 py-2 shrink-0">
               <Download className="w-4 h-4 mr-1.5 shrink-0" /> Export
@@ -399,6 +403,11 @@ export default function AssessmentDetail() {
               </Tabs>
             )}
           </TabsContent>
+          {/* ASM TAB */}
+          <TabsContent value="asm" className="mt-4">
+            <ASMScoring />
+          </TabsContent>
+
           {/* SIA TAB */}
           <TabsContent value="sia" className="mt-4">
             <Card className="border-none shadow-xl">
