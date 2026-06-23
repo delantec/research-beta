@@ -60,6 +60,9 @@ export default function IntakeForm({ onSuccess, restrictToResearch = false }) {
         intake_completed_at: new Date().toISOString(),
         citation: "Clark, D. (2026). Cognitive Attentional Standards Platform (C.A.S.)",
       });
+      // Fire-and-forget: import this assessment into ASM scoring immediately
+      base44.functions.invoke("autoImportToSocialPressure", { assessmentId: assessment.id }).catch(() => {});
+
       await base44.functions.invoke("logAction", {
         action: "created_assessment",
         entity_type: "Assessment",

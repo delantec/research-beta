@@ -56,20 +56,11 @@ Deno.serve(async (req) => {
       return Response.json({ error: `Assessment ${assessmentId} not found` }, { status: 404 });
     }
 
-    // Detect platform
-    const platform = detectPlatform(assessment);
-    if (!platform) {
-      return Response.json({ skipped: true, reason: "Not a recognized social media platform", org: assessment.organization_name });
-    }
+    // Detect platform — fall back to "Website" for any non-social system
+    const platform = detectPlatform(assessment) || "Website";
 
-    // Check all 3 scores exist
+    // Load scores if available (may be 0 at intake time)
     const scores = await base44.asServiceRole.entities.Score.filter({ assessment_id: assessmentId });
-    const formTypes = scores.map((s) => s.form_type);
-    const hasAll = ["AEA", "AIS", "SPI"].every((t) => formTypes.includes(t));
-    if (!hasAll) {
-      return Response.json({ skipped: true, reason: "Not all scores complete", found: formTypes });
-    }
-
     const aeaScore = scores.find((s) => s.form_type === "AEA");
     const aisScore = scores.find((s) => s.form_type === "AIS");
     const spiScore = scores.find((s) => s.form_type === "SPI");
@@ -83,17 +74,14 @@ Deno.serve(async (req) => {
         crawlerRaw = await res.text();
       }
       const crawlerData = JSON.parse(crawlerRaw || "{}");
-      const pages = crawlerData.pages_crawled || crawlerData.total_pages || 200;
       crawlerMetrics = {
-        pages_crawled: pages,
+        pages_crawled: crawlerData.pages_crawled || crawlerData.total_pages || 0,
         avg_load_time_ms: crawlerData.avg_load_time_ms || 0,
         has_autoplay: crawlerData.has_autoplay || false,
         has_push_notifications: crawlerData.has_push_notifications || false,
         has_infinite_scroll: crawlerData.has_infinite_scroll || false,
       };
-    } catch (_) {
-      crawlerMetrics = { pages_crawled: 200 };
-    }
+    } catch (_) {}
 
     // Parse detected signals
     let signalCounts = { aea: 0, ais: 0, spi: 0, total: 0 };
@@ -114,10 +102,10 @@ Deno.serve(async (req) => {
       asmData = alg.asm_scoring || {};
     } catch (_) {}
 
-    // Map CAS scores to CAS input parameters (normalize to 0-10 scale)
-    const aeaTotal = aeaScore?.total || 0; // max ~64 (16 q * 4)
-    const aisTotal = aisScore?.total || 0; // max ~60 (12 q * 5)
-    const spiTotal = spiScore?.total || 0; // max ~56 (14 q * 4)
+    // Map CAS scores to input parameters (normalize to 0-10 scale); default to 0 if not yet scored
+    const aeaTotal = aeaScore?.total || 0;
+    const aisTotal = aisScore?.total || 0;
+    const spiTotal = spiScore?.total || 0;
 
     const contentFrequency = Math.min(100, Math.round((aeaTotal / 64) * 100));
     const algorithmicAmplification = parseFloat(((aeaTotal / 64) * 10).toFixed(2));
@@ -142,7 +130,7 @@ Deno.serve(async (req) => {
       asm_behaviors: asmData.triggered_behaviors || [],
     });
 
-    // Check if a record already exists for this assessment
+    // Upsert — create or update the assessment-import record
     const existing = await base44.asServiceRole.entities.SocialPressureInput.filter({ assessment_id: assessmentId });
     const existingImport = existing.find((r) => r.snapshot_label === "assessment-import");
 
