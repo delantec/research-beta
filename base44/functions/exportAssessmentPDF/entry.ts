@@ -1,7 +1,7 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { jsPDF } from 'npm:jspdf@4.0.0';
 
-// Mirror of lib/casASM.js calculateAPI — keeps PDF ASM report in sync with the on-page ASM tab
+// Mirror of lib/casASM.js calculateAPI — keeps ASM data in sync with the on-page ASM tab
 function calculateAPIFromRecord(p) {
   const cf = (p.content_frequency || 0) / 100;
   const aa = (p.algorithmic_amplification || 0) / 10;
@@ -12,6 +12,16 @@ function calculateAPIFromRecord(p) {
   const feedbackLoop = ev * fi * (1 + cf);
   const raw = (basePressure * 0.6 + feedbackLoop * 0.4) * 100;
   return Math.min(100, Math.round(raw * 10) / 10);
+}
+
+function asmFromAPI(apiVal) {
+  let harm;
+  if (apiVal > 85) harm = 90 + (apiVal - 85) * 0.2;
+  else if (apiVal > 75) harm = 80 + (apiVal - 75) * 1.2;
+  else if (apiVal > 60) harm = 60 + (apiVal - 60) * 0.8;
+  else if (apiVal > 40) harm = 40 + (apiVal - 40) * 0.4;
+  else harm = apiVal * 0.5;
+  return Math.round(Math.max(0, Math.min(100, harm)) * 10) / 10;
 }
 
 Deno.serve(async (req) => {
@@ -26,862 +36,414 @@ Deno.serve(async (req) => {
     const scores = await base44.entities.Score.filter({ assessment_id: assessmentId });
     const siaRecords = await base44.entities.SIARecord.filter({ assessment_id: assessmentId });
 
-    // Fetch audit logs for this assessment to build contributor list
-    let auditLogs = [];
-    try {
-      auditLogs = await base44.asServiceRole.entities.AuditLog.filter({ entity_id: assessmentId }, '-timestamp', 200);
-    } catch (_) { /* skip */ }
-
-    // Build contributor map: email → { platform_id, actor_role, actions[] }
-    const ACTION_LABELS_PDF = {
-      created_assessment: "Created Assessment",
-      uploaded_evidence: "Uploaded Evidence",
-      submitted_scores: "Submitted Scores",
-      submitted_aea: "Submitted AEA Scores",
-      submitted_ais: "Submitted AIS Scores",
-      submitted_spi: "Submitted SPI Scores",
-      completed_sia: "Completed SIA",
-      approved_assessment: "Approved Assessment",
-      denied_assessment: "Denied Assessment",
-      returned_assessment: "Returned Assessment",
-      assigned_assessor: "Assigned Assessor",
-      submitted_for_approval: "Submitted for Approval",
-      generated_preliminary_report: "Generated Preliminary Report",
-      generated_output_documents: "Generated Output Documents",
-      ran_crawler: "Ran Website Crawler",
-      ran_algorithm_scan: "Ran Algorithm Scan",
-    };
-    const contributorMap = {};
-    for (const log of auditLogs) {
-      const email = (log.actor_email || '').toLowerCase();
-      if (!email) continue;
-      if (!contributorMap[email]) {
-        contributorMap[email] = {
-          email,
-          platform_id: log.actor_platform_id || null,
-          actor_role: log.actor_role || '',
-          actions: new Set(),
-        };
-      }
-      if (log.actor_platform_id) contributorMap[email].platform_id = log.actor_platform_id;
-      contributorMap[email].actions.add(ACTION_LABELS_PDF[log.action] || log.action);
-    }
-    const contributors = Object.values(contributorMap);
-
-    // Parse output_documents for generated narrative (support remote _docs_url format)
-    let outputDocs = null;
-    let rawData = null;
-    try {
-      if (assessment.output_documents) {
-        const meta = JSON.parse(assessment.output_documents);
-        if (meta._docs_url) {
-          // Remote file format — fetch the full document
-          const docsRes = await fetch(meta._docs_url);
-          if (docsRes.ok) {
-            const full = await docsRes.json();
-            outputDocs = full ? { ...full, generated_at: meta.generated_at } : meta;
-            rawData = full?._raw || null;
-          } else {
-            outputDocs = meta;
-            rawData = meta?._raw || null;
-          }
-        } else {
-          // Inline format
-          outputDocs = meta;
-          rawData = meta?._raw || null;
-        }
-      }
-    } catch (_) { /* skip */ }
-
-    // Parse preliminary report
-    let prelim = null;
-    try { if (assessment.preliminary_report) prelim = JSON.parse(assessment.preliminary_report); } catch (_) { /* skip */ }
-
-    // Parse detected signals
-    let signals = null;
-    try { if (assessment.detected_signals) signals = JSON.parse(assessment.detected_signals); } catch (_) { /* skip */ }
-
-    // Fetch ASM Scores from the ASM Scoring dashboard linked to this assessment
     let asmScores = [];
     let asmPressureInputs = [];
-    try {
-      asmScores = await base44.entities.ASMScore.filter({ assessment_id: assessmentId }, '-created_date', 50);
-    } catch (_) { /* skip */ }
-    try {
-      asmPressureInputs = await base44.entities.SocialPressureInput.filter({ assessment_id: assessmentId }, '-created_date', 50);
-    } catch (_) { /* skip */ }
-    // The ASM tab's report is built from the imported "assessment-import" SocialPressureInput record
+    try { asmScores = await base44.entities.ASMScore.filter({ assessment_id: assessmentId }, '-created_date', 50); } catch (_) {}
+    try { asmPressureInputs = await base44.entities.SocialPressureInput.filter({ assessment_id: assessmentId }, '-created_date', 50); } catch (_) {}
     const asmImportRecord = asmPressureInputs.find((r) => r.snapshot_label === 'assessment-import') || null;
 
-    const doc = new jsPDF();
-    let y = 20;
-    const pageWidth = doc.internal.pageSize.width;
-    const pageHeight = doc.internal.pageSize.height;
-    const margin = 20;
-    const contentWidth = pageWidth - 2 * margin;
+    let prelim = null;
+    try { if (assessment.preliminary_report) prelim = JSON.parse(assessment.preliminary_report); } catch (_) {}
+    let signals = null;
+    try { if (assessment.detected_signals) signals = JSON.parse(assessment.detected_signals); } catch (_) {}
+    let algReport = null;
+    try { if (assessment.algorithm_detection_report) algReport = JSON.parse(assessment.algorithm_detection_report); } catch (_) {}
 
-    // Fetch logo
-    let logoBase64 = null;
-    try {
-      const logoRes = await fetch('https://media.base44.com/images/public/69e7e05147c3ed137eb5a82b/1d5ff81a7_combinedlogo.png');
-      if (logoRes.ok) {
-        const buf = await logoRes.arrayBuffer();
-        const uint8 = new Uint8Array(buf);
-        let bin = '';
-        const CHUNK = 8192;
-        for (let i = 0; i < uint8.length; i += CHUNK) bin += String.fromCharCode(...uint8.subarray(i, i + CHUNK));
-        logoBase64 = btoa(bin);
-      }
-    } catch (_) { /* skip */ }
+    // ── Build the structured data context for the LLM ──
+    const scoringPayload = scores.map((s) => {
+      let parsed = null; try { parsed = s.scores ? JSON.parse(s.scores) : null; } catch (_) {}
+      return {
+        form_type: s.form_type,
+        total: s.total,
+        highest_burden_group: s.highest_burden_group || null,
+        indicators: parsed,
+        assessor: s.assessor_email,
+        saved_at: s.saved_at,
+      };
+    });
 
-    const checkNewPage = (minHeight = 15) => {
-      if (y + minHeight > pageHeight - margin) { doc.addPage(); y = margin; }
-    };
+    const siaPayload = siaRecords.map((sia) => {
+      const safeParse = (v) => { try { return v ? JSON.parse(v) : null; } catch { return null; } };
+      return {
+        mode: sia.mode,
+        status: sia.status,
+        completed_at: sia.completed_at,
+        aer_entries: safeParse(sia.aer_entries),
+        aio_findings: safeParse(sia.aio_findings),
+        ddio_flags: safeParse(sia.ddio_flags),
+        rsio_flags: safeParse(sia.rsio_flags),
+        hpa_entries: safeParse(sia.hpa_entries),
+        tre_fixes: safeParse(sia.tre_fixes),
+      };
+    });
 
-    const addSectionHeader = (title) => {
-      checkNewPage(20);
-      doc.setFillColor(79, 70, 229);
-      doc.rect(margin, y - 2, contentWidth, 10, 'F');
-      doc.setFontSize(11);
-      doc.setFont(undefined, 'bold');
-      doc.setTextColor(255, 255, 255);
-      doc.text(title, margin + 3, y + 5);
-      doc.setTextColor(0, 0, 0);
-      y += 14;
-    };
-
-    const addField = (label, value, indented = false) => {
-      if (!value) return;
-      checkNewPage();
-      const x = margin + (indented ? 8 : 0);
-      const w = contentWidth - (indented ? 8 : 0);
-      doc.setFontSize(9);
-      doc.setFont(undefined, 'bold');
-      doc.text(label + ':', x, y);
-      doc.setFont(undefined, 'normal');
-      const lines = doc.splitTextToSize(String(value), w - 45);
-      doc.text(lines, x + 45, y);
-      y += Math.max(6, lines.length * 4.5) + 1;
-    };
-
-    const addTextBlock = (text, indented = false) => {
-      if (!text) return;
-      checkNewPage();
-      doc.setFontSize(9);
-      doc.setFont(undefined, 'normal');
-      const lines = doc.splitTextToSize(String(text), contentWidth - (indented ? 8 : 0));
-      doc.text(lines, margin + (indented ? 8 : 0), y);
-      y += lines.length * 4.5 + 2;
-    };
-
-    // ── LOGO ──
-    if (logoBase64) {
-      try { doc.addImage(logoBase64, 'PNG', margin, y, contentWidth, 35, undefined, 'FAST'); y += 40; } catch (_) { /* skip */ }
-    }
-
-    // ── TITLE ──
-    doc.setFontSize(20);
-    doc.setFont(undefined, 'bold');
-    doc.text('C.A.S. Full Assessment Report', margin, y);
-    y += 8;
-    doc.setFontSize(12);
-    doc.setFont(undefined, 'normal');
-    doc.text(`${assessment.organization_name}, ${assessment.system_product_name}`, margin, y);
-    y += 6;
-    doc.setFontSize(9);
-    doc.setTextColor(100, 100, 100);
-    doc.text(`Generated: ${new Date().toLocaleString()}, Assessment ID: ${assessmentId}`, margin, y);
-    doc.setTextColor(0, 0, 0);
-    y += 12;
-
-    // ── RESEARCH METADATA BLOCK (if research mode) ──
-    if (assessment.assessment_type === 'Research') {
-      checkNewPage(50);
-      doc.setFillColor(254, 243, 224); // amber-50
-      doc.rect(margin, y - 2, contentWidth, 48, 'F');
-      doc.setDrawColor(217, 119, 6); // amber-600
-      doc.setLineWidth(0.5);
-      doc.rect(margin, y - 2, contentWidth, 48);
-      
-      let resY = y + 3;
-      const fields = [
-        ['C.A.S. Assessment Report'],
-        ['Author:', assessment.researcher_full_name || assessment.organization_name],
-        ['School:', assessment.researcher_school || '—'],
-        ['System:', 'Cognitive Attentional Standards Platform'],
-        ['System Designer:', 'Delante Clark'],
-              ['System Components:', 'Attention Safeguard Models, Sociological Impact Assessment'],
-        ['Year:', '2026'],
-        ['Subject:', assessment.system_product_name],
-        ['Mode:', 'Research Mode (Non-Certifying)']
-      ];
-      
-      doc.setFontSize(9);
-      fields.forEach((field) => {
-        if (field.length === 1) {
-          doc.setFont(undefined, 'bold');
-          doc.text(field[0], margin + 3, resY);
-        } else {
-          doc.setFont(undefined, 'normal');
-          doc.text(field[0], margin + 3, resY);
-          doc.setFont(undefined, 'normal');
-          const lines = doc.splitTextToSize(field[1], contentWidth - 50);
-          doc.text(lines, margin + 40, resY);
-          if (lines.length > 1) resY += (lines.length - 1) * 4;
-        }
-        resY += 4.5;
-      });
-      
-      y += 52;
-    }
-
-    // ── CITATION ──
-    checkNewPage(16);
-    const citationYear = assessment.certification_issued_at
-      ? new Date(assessment.certification_issued_at).getFullYear()
-      : new Date().getFullYear();
-    const citationText = `Clarke, D. (${citationYear}). Cognitive Attentional Standards Platform (C.A.S.) Assessment Report: ${assessment.organization_name}. Attention Safeguard Models and Sociological Impact Assessment Output.`;
-    doc.setFontSize(8);
-    doc.setFont(undefined, 'italic');
-    doc.setTextColor(100, 100, 100);
-    doc.setFillColor(245, 247, 255);
-    doc.rect(margin, y - 2, contentWidth, 12, 'F');
-    const citLines = doc.splitTextToSize(`Citation: ${citationText}`, contentWidth - 6);
-    doc.text(citLines, margin + 3, y + 3);
-    doc.setTextColor(0, 0, 0);
-    doc.setFont(undefined, 'normal');
-    y += citLines.length * 4.5 + 8;
-
-    // ── 1. INTAKE / ASSESSMENT DETAILS ──
-    addSectionHeader('1. Assessment Details');
-    addField('Organization', assessment.organization_name);
-    addField('System / Product', assessment.system_product_name);
-    addField('System Type', assessment.system_type);
-    addField('Primary URL', assessment.primary_url);
-    addField('Assessment Type', assessment.assessment_type);
-    addField('Liaison', `${assessment.liaison_name} (${assessment.liaison_email})`);
-    addField('Status', assessment.status.replace(/_/g, ' ').toUpperCase());
-    addField('License Status', assessment.license_status);
-    y += 3;
-    checkNewPage();
-    doc.setFontSize(9); doc.setFont(undefined, 'bold'); doc.text('Scope Description:', margin, y); y += 5;
-    addTextBlock(assessment.scope_description, true);
-    doc.setFont(undefined, 'bold'); doc.text('Included Components:', margin, y); y += 5;
-    addTextBlock(assessment.included_components, true);
-    doc.setFont(undefined, 'bold'); doc.text('Excluded Components:', margin, y); y += 5;
-    addTextBlock(assessment.excluded_components, true);
-    y += 4;
-
-    // ── 1b. CONTRIBUTORS ──
-    if (contributors.length > 0) {
-      addSectionHeader('Assessment Contributors');
-      contributors.forEach((c) => {
-        checkNewPage(14);
-        const idTag = c.platform_id ? `[${c.platform_id}] ` : '';
-        const roleTag = c.actor_role ? ` (${c.actor_role})` : '';
-        doc.setFontSize(9); doc.setFont(undefined, 'bold');
-        doc.text(`${idTag}${c.email}${roleTag}`, margin, y); y += 5;
-        doc.setFont(undefined, 'normal'); doc.setFontSize(8.5);
-        const actionStr = [...c.actions].join(' · ');
-        const lines = doc.splitTextToSize(`Contributions: ${actionStr}`, contentWidth - 8);
-        doc.text(lines, margin + 5, y); y += lines.length * 4 + 3;
-      });
-      y += 3;
-    }
-
-    // ── 2. PRELIMINARY REPORT ──
-    addSectionHeader('2. Preliminary Assessment Report');
-    if (prelim) {
-      addField('Generated', new Date(prelim.generated_at).toLocaleString());
-      addField('Pages Scanned', String(prelim.pages_scanned || 'N/A'));
-      checkNewPage();
-      doc.setFontSize(9); doc.setFont(undefined, 'bold'); doc.text('Executive Summary:', margin, y); y += 5;
-      addTextBlock(prelim.executive_summary, true);
-
-      if (signals) {
-        const allSignals = [...(signals.aea || []), ...(signals.ais || []), ...(signals.spi || [])];
-        if (allSignals.length > 0) {
-          checkNewPage();
-          doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text(`Detected Signals (${allSignals.length} total):`, margin, y); y += 5;
-          allSignals.forEach((s) => {
-            checkNewPage();
-            doc.setFontSize(8.5); doc.setFont(undefined, 'bold');
-            doc.text(`[${s.cas_domain}] ${s.signal}`, margin + 5, y); y += 4.5;
-            doc.setFont(undefined, 'normal');
-            const desc = doc.splitTextToSize(s.description, contentWidth - 10);
-            doc.text(desc, margin + 5, y); y += desc.length * 4 + 2;
-          });
-        }
-      }
-      addField('Next Steps', prelim.next_steps);
-    } else {
-      addTextBlock('Preliminary report not yet generated.');
-    }
-    y += 4;
-
-    // ── 3. SCORING ──
-    addSectionHeader('3. C.A.S. Scoring (AEA / AIS / SPI)');
-
-    // Indicator labels & descriptions per domain — mirror of the scoring forms
-    const DOMAIN_META = {
-      AEA: {
-        title: 'Attention Extraction Assessment',
-        formula: 'AEA = (Notification Pressure + Infinite Scroll + Variable Rewards + Engagement Loops) / 4',
-        indicators: {
-          NotificationPressure: 'Notification Pressure — volume and urgency of push notifications designed to pull users back.',
-          InfiniteScroll: 'Infinite Scroll — bottomless feed mechanics that remove natural stopping cues.',
-          VariableRewards: 'Variable Rewards — unpredictable reward intervals that create compulsive checking.',
-          EngagementLoops: 'Engagement Loops — designed feedback loops that cycle users back into interactions.',
-        },
-      },
-      AIS: {
-        title: 'Algorithmic Influence Scoring',
-        formula: 'AIS = (Personalization Depth + Algorithm Opacity + Recommendation Strength + Behavioral Prediction) / 4',
-        indicators: {
-          PersonalizationDepth: 'Personalization Depth — how deeply content is tailored to the individual.',
-          AlgorithmOpacity: 'Algorithm Opacity — how hidden the ranking logic is from the user.',
-          RecommendationStrength: 'Recommendation Strength — force with which content is pushed at the user.',
-          BehavioralPrediction: 'Behavioral Prediction — extent the system predicts and pre-empts user behavior.',
-        },
-      },
-      SPI: {
-        title: 'Social Pressure Indicators',
-        formula: 'SPI = (Social Validation + Scarcity Mechanics + FOMO + Peer Influence) / 4',
-        indicators: {
-          SocialValidation: 'Social Validation — reliance on likes, follows, and approval signals.',
-          ScarcityMechanics: 'Scarcity Mechanics — artificial limits and expiring content driving urgency.',
-          FOMO: 'FOMO — fear-of-missing-out cues that compel constant return.',
-          PeerInfluence: 'Peer Influence — pressure created by visible peer activity and comparison.',
-        },
-      },
-    };
-    const LEVEL_LABEL = (v) => {
-      if (v >= 100) return 'Severe'; if (v >= 80) return 'High'; if (v >= 60) return 'Moderate';
-      if (v >= 40) return 'Low'; if (v >= 20) return 'Minimal'; return 'None';
-    };
-    const DOMAIN_CLASS = (s) => {
-      if (s < 20) return { label: 'Minimal', band: '0–19' };
-      if (s < 40) return { label: 'Low', band: '20–39' };
-      if (s < 60) return { label: 'Moderate', band: '40–59' };
-      if (s < 80) return { label: 'Elevated', band: '60–79' };
-      if (s < 90) return { label: 'Severe', band: '80–89' };
-      return { label: 'Critical', band: '90–100' };
-    };
-
-    if (scores.length > 0) {
-      doc.setFontSize(8); doc.setFont(undefined, 'italic'); doc.setTextColor(100, 100, 100);
-      addTextBlock('Each domain score is the average of four indicators, each rated on a 0–100 scale (0=None, 20=Minimal, 40=Low, 60=Moderate, 80=High, 100=Severe). The breakdown below shows how every indicator contributed and why the domain landed in its classification band.');
-      doc.setTextColor(0, 0, 0); doc.setFont(undefined, 'normal');
-      y += 2;
-
-      scores.forEach((score) => {
-        const meta = DOMAIN_META[score.form_type];
-        const total = typeof score.total === 'number' ? score.total : null;
-        const cls = total != null ? DOMAIN_CLASS(total) : null;
-
-        checkNewPage(20);
-        // Domain header bar
-        doc.setFillColor(238, 242, 255);
-        doc.rect(margin, y - 2, contentWidth, 10, 'F');
-        doc.setFontSize(11); doc.setFont(undefined, 'bold'); doc.setTextColor(67, 56, 202);
-        doc.text(`${score.form_type}${meta ? ' — ' + meta.title : ''}`, margin + 3, y + 5);
-        if (total != null) {
-          const tTxt = `${total.toFixed(2)} / 100  (${cls.label})`;
-          doc.text(tTxt, pageWidth - margin - 3 - doc.getTextWidth(tTxt), y + 5);
-        }
-        doc.setTextColor(0, 0, 0);
-        y += 13;
-
-        doc.setFontSize(8.5); doc.setFont(undefined, 'normal');
-        doc.text(`Assessor: ${score.assessor_email}`, margin + 3, y);
-        if (score.saved_at) doc.text(`Date: ${new Date(score.saved_at).toLocaleDateString()}`, pageWidth - margin - 3 - doc.getTextWidth(`Date: ${new Date(score.saved_at).toLocaleDateString()}`), y);
-        y += 5;
-        if (score.highest_burden_group) { doc.text(`Highest Burden Group: ${score.highest_burden_group}`, margin + 3, y); y += 5; }
-
-        // Per-indicator breakdown
-        let parsed = null;
-        try { parsed = score.scores ? JSON.parse(score.scores) : null; } catch (_) { parsed = null; }
-        if (parsed && meta) {
-          const keys = Object.keys(meta.indicators);
-          checkNewPage(8);
-          doc.setFontSize(8.5); doc.setFont(undefined, 'bold'); doc.setTextColor(80, 80, 80);
-          doc.text('Indicator Contributions:', margin + 3, y); y += 5;
-          doc.setTextColor(0, 0, 0);
-          let sum = 0; let counted = 0;
-          keys.forEach((k) => {
-            const val = Number(parsed[k]);
-            const v = Number.isFinite(val) ? val : 0;
-            sum += v; counted += 1;
-            checkNewPage(9);
-            doc.setFontSize(8.5); doc.setFont(undefined, 'bold');
-            doc.text(`• ${v} (${LEVEL_LABEL(v)})`, margin + 6, y);
-            doc.setFont(undefined, 'normal');
-            const desc = doc.splitTextToSize(meta.indicators[k], contentWidth - 34);
-            doc.text(desc, margin + 28, y);
-            y += Math.max(4.5, desc.length * 4) + 1.5;
-          });
-          // Show the arithmetic
-          checkNewPage(8);
-          doc.setFontSize(8.5); doc.setFont(undefined, 'italic'); doc.setTextColor(90, 90, 90);
-          const calcStr = `Calculation: (${keys.map(k => Number.isFinite(Number(parsed[k])) ? Number(parsed[k]) : 0).join(' + ')}) / ${counted} = ${(sum / (counted || 1)).toFixed(2)}`;
-          const cLines = doc.splitTextToSize(calcStr, contentWidth - 6);
-          doc.text(cLines, margin + 3, y); y += cLines.length * 4 + 1;
-          const fLines = doc.splitTextToSize(meta.formula, contentWidth - 6);
-          doc.text(fLines, margin + 3, y); y += fLines.length * 4 + 1.5;
-          doc.setTextColor(0, 0, 0); doc.setFont(undefined, 'normal');
-        }
-
-        // Why this classification
-        if (total != null && cls) {
-          checkNewPage(10);
-          doc.setFontSize(8.5); doc.setFont(undefined, 'bold');
-          doc.text('Why this score:', margin + 3, y); y += 4.5;
-          doc.setFont(undefined, 'normal');
-          const why = `A domain score of ${total.toFixed(2)} falls in the ${cls.band} band, classified as "${cls.label}". ` +
-            (total >= 80 ? 'This indicates severe-to-critical attention risk driven by high-intensity indicators above.'
-              : total >= 60 ? 'This indicates elevated attention risk; one or more indicators are rated High or above.'
-              : total >= 40 ? 'This indicates moderate attention risk from a mix of mid-range indicators.'
-              : total >= 20 ? 'This indicates low attention risk; indicators are mostly minimal with limited extraction pressure.'
-              : 'This indicates minimal attention risk; indicators show little to no extraction pressure.');
-          const wLines = doc.splitTextToSize(why, contentWidth - 6);
-          doc.text(wLines, margin + 3, y); y += wLines.length * 4 + 4;
-        }
-        y += 2;
-      });
-    } else {
-      addTextBlock('No scores recorded for this assessment.');
-    }
-    if (outputDocs?.compliance_report?.scores_summary) {
-      doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Scores Summary:', margin, y); y += 5;
-      addTextBlock(outputDocs.compliance_report.scores_summary, true);
-    }
-    y += 4;
-
-    // ── 4. SIA REPORT ──
-    addSectionHeader('4. Sociological Impact Assessment (SIA)');
-    if (siaRecords.length > 0) {
-      siaRecords.forEach((sia) => {
-        addField('SIA Mode', sia.mode === 'A_include' ? 'Mode A — Include SIA' : 'Mode B — Exempt SIA (AER)');
-        addField('Status', sia.status);
-        addField('Assessor', sia.assessor_email);
-        if (sia.completed_at) addField('Finalized', new Date(sia.completed_at).toLocaleDateString());
-
-        try {
-          if (sia.aer_entries) {
-            const aer = JSON.parse(sia.aer_entries);
-            if (aer.length > 0) {
-              checkNewPage();
-              doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text(`AER Exemption Records (${aer.length}):`, margin, y); y += 5;
-              aer.forEach((e) => {
-                checkNewPage();
-                doc.setFontSize(8.5); doc.setFont(undefined, 'bold');
-                doc.text(`${e.scope} — ${e.category}`, margin + 5, y); y += 4.5;
-                doc.setFont(undefined, 'normal');
-                const j = doc.splitTextToSize(e.justification || '', contentWidth - 10);
-                doc.text(j, margin + 5, y); y += j.length * 4 + 2;
-              });
-            }
-          }
-
-          if (sia.aio_findings) {
-            const aio = JSON.parse(sia.aio_findings);
-            const triggers = aio?.triggers || [];
-            if (triggers.length > 0) {
-              checkNewPage();
-              doc.setFont(undefined, 'bold'); doc.setFontSize(9);
-              doc.text(`AIO — Age Impact Triggers (${triggers.length}):`, margin, y); y += 5;
-              if (aio.primary_cohort) { doc.setFont(undefined, 'normal'); doc.text(`Primary Cohort: ${aio.primary_cohort}`, margin + 5, y); y += 5; }
-              triggers.forEach((t) => {
-                checkNewPage();
-                doc.setFontSize(8.5); doc.setFont(undefined, 'bold');
-                doc.text(`[${t.id}] ${t.label}`, margin + 5, y); y += 4.5;
-                const hpa = t.hpa_override || t.hpa;
-                if (hpa) {
-                  doc.setFont(undefined, 'normal');
-                  if (hpa.design_feature) { const l = doc.splitTextToSize(`Design: ${hpa.design_feature}`, contentWidth - 15); doc.text(l, margin + 10, y); y += l.length * 4 + 1; }
-                  if (hpa.likely_harm_outcome) { const l = doc.splitTextToSize(`Harm: ${hpa.likely_harm_outcome}`, contentWidth - 15); doc.text(l, margin + 10, y); y += l.length * 4 + 1; }
-                }
-                y += 2;
-              });
-            }
-          }
-
-          if (sia.ddio_flags) {
-            const ddio = JSON.parse(sia.ddio_flags);
-            if (ddio.length > 0) {
-              checkNewPage();
-              doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text(`DDIO — Digital Divide Flags (${ddio.length}):`, margin, y); y += 5;
-              ddio.forEach((f) => {
-                checkNewPage();
-                doc.setFontSize(8.5); doc.setFont(undefined, 'bold');
-                doc.text(`[${f.id}] ${f.label}`, margin + 5, y); y += 4.5;
-                const hpa = f.hpa_override || f.hpa;
-                if (hpa?.likely_harm_outcome) { doc.setFont(undefined, 'normal'); const l = doc.splitTextToSize(`Harm: ${hpa.likely_harm_outcome}`, contentWidth - 15); doc.text(l, margin + 10, y); y += l.length * 4 + 2; }
-              });
-            }
-          }
-
-          if (sia.rsio_flags) {
-            const rsio = JSON.parse(sia.rsio_flags);
-            if (rsio.length > 0) {
-              checkNewPage();
-              doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text(`RSIO — Racialized Structural Risk (${rsio.length}):`, margin, y); y += 5;
-              rsio.forEach((f) => {
-                checkNewPage();
-                doc.setFontSize(8.5); doc.setFont(undefined, 'bold');
-                doc.text(`[${f.id}] ${f.label}`, margin + 5, y); y += 4.5;
-                const hpa = f.hpa_override || f.hpa;
-                if (hpa?.likely_harm_outcome) { doc.setFont(undefined, 'normal'); const l = doc.splitTextToSize(`Harm: ${hpa.likely_harm_outcome}`, contentWidth - 15); doc.text(l, margin + 10, y); y += l.length * 4 + 2; }
-              });
-            }
-          }
-
-          if (sia.hpa_entries) {
-            const hpa = JSON.parse(sia.hpa_entries);
-            if (hpa.length > 0) {
-              checkNewPage();
-              doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text(`HPA Harm Ledger (${hpa.length} entries):`, margin, y); y += 5;
-              hpa.forEach((h) => {
-                checkNewPage();
-                doc.setFontSize(8.5); doc.setFont(undefined, 'bold');
-                doc.text(`[${h.id}] ${h.label}`, margin + 5, y); y += 4.5;
-                doc.setFont(undefined, 'normal');
-                if (h.design_feature) { const l = doc.splitTextToSize(`Design: ${h.design_feature}`, contentWidth - 15); doc.text(l, margin + 10, y); y += l.length * 4 + 1; }
-                if (h.structural_vulnerability) { const l = doc.splitTextToSize(`Vulnerability: ${h.structural_vulnerability}`, contentWidth - 15); doc.text(l, margin + 10, y); y += l.length * 4 + 1; }
-                if (h.likely_harm_outcome) { const l = doc.splitTextToSize(`Harm: ${h.likely_harm_outcome}`, contentWidth - 15); doc.text(l, margin + 10, y); y += l.length * 4 + 2; }
-              });
-            }
-          }
-
-          if (sia.tre_fixes) {
-            const tre = JSON.parse(sia.tre_fixes);
-            if (tre.length > 0) {
-              checkNewPage();
-              doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text(`TRE — Required Institutional Fixes (${tre.length}):`, margin, y); y += 5;
-              tre.forEach((f) => {
-                checkNewPage();
-                doc.setFontSize(8.5); doc.setFont(undefined, 'bold');
-                doc.text(f.finding_id, margin + 5, y); y += 4.5;
-                doc.setFont(undefined, 'normal');
-                if (f.l1) { const l = doc.splitTextToSize(`L1 (Design): ${f.l1}`, contentWidth - 15); doc.text(l, margin + 10, y); y += l.length * 4 + 1; }
-                if (f.l2) { const l = doc.splitTextToSize(`L2 (Structural): ${f.l2}`, contentWidth - 15); doc.text(l, margin + 10, y); y += l.length * 4 + 1; }
-                if (f.l3) { const l = doc.splitTextToSize(`L3 (Governance): ${f.l3}`, contentWidth - 15); doc.text(l, margin + 10, y); y += l.length * 4 + 2; }
-              });
-            }
-          }
-        } catch (_) { /* skip parse errors */ }
-        y += 4;
-      });
-
-      if (outputDocs?.compliance_report?.sia_section) {
-        checkNewPage();
-        doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('SIA Narrative:', margin, y); y += 5;
-        addTextBlock(outputDocs.compliance_report.sia_section, true);
-      }
-    } else {
-      addTextBlock('No SIA conducted for this assessment.');
-    }
-    y += 4;
-
-    // ── 5. ASM SCORING (from ASM Scoring Dashboard) ──
-    addSectionHeader('5. ASM Scoring (from ASM Scoring Dashboard)');
-    if (asmScores.length > 0) {
-      asmScores.forEach((score) => {
-        checkNewPage(28);
-        // Platform header
-        doc.setFillColor(242, 244, 255);
-        doc.rect(margin, y - 2, contentWidth, 10, 'F');
-        doc.setFontSize(10); doc.setFont(undefined, 'bold');
-        doc.text(`Platform: ${score.platform}${score.snapshot_label ? '  |  ' + score.snapshot_label : ''}`, margin + 3, y + 5);
-        y += 13;
-
-        // ASM Score with color
-        const asmRGB = score.asm_score >= 70 ? [28, 140, 78] : score.asm_score >= 40 ? [185, 125, 28] : [185, 45, 40];
-        const determination = score.asm_score >= 70 ? 'Meets ASM Standards' : score.asm_score >= 40 ? 'Partially Meets ASM Standards' : 'Does Not Meet ASM Standards';
-        checkNewPage(12);
-        doc.setFontSize(9); doc.setFont(undefined, 'bold');
-        doc.setTextColor(...asmRGB);
-        doc.text(`ASM Score: ${(score.asm_score || 0).toFixed(1)} / 100, ${determination}`, margin + 5, y); y += 6;
-        doc.setTextColor(0, 0, 0);
-
-        addField('API Pressure', `${(score.attention_pressure_index || 0).toFixed(1)} / 100`);
-        addField('Safeguard Activation Frequency', `${(score.safeguard_activation_frequency || 0).toFixed(1)} / 10`);
-        addField('Attention Load Volatility', `${(score.attention_load_volatility || 0).toFixed(1)} / 10`);
-        addField('Recovery Score', `${(score.recovery_score || 0).toFixed(1)} / 10`);
-        if (score.cas_cycle) addField('C.A.S. Cycle', String(score.cas_cycle));
-
-        try {
-          const behaviors = score.asm_behaviors ? JSON.parse(score.asm_behaviors) : [];
-          if (behaviors.length > 0) {
-            addField('Activated ASM Behaviors', behaviors.map(b => b.replace(/_/g, ' ')).join(', '));
-          }
-        } catch (_) { /* skip */ }
-
-        if (score.created_date) addField('Scored At', new Date(score.created_date).toLocaleString());
-        y += 4;
-      });
-
-      // Pressure inputs summary
-      if (asmPressureInputs.length > 0) {
-        checkNewPage(14);
-        doc.setFontSize(9); doc.setFont(undefined, 'bold');
-        doc.text(`Linked Social Pressure Inputs (${asmPressureInputs.length}):`, margin, y); y += 5;
-        asmPressureInputs.forEach((inp) => {
-          checkNewPage(10);
-          doc.setFontSize(8.5); doc.setFont(undefined, 'normal');
-          const label = `${inp.platform}${inp.website_label ? ' — ' + inp.website_label : ''}`;
-          const apiVal = `API: ${(inp.attention_pressure_index || 0).toFixed(1)}`;
-          const snap = inp.snapshot_label ? `  [${inp.snapshot_label}]` : '';
-          doc.text(`• ${label}  |  ${apiVal}${snap}`, margin + 5, y); y += 5;
-        });
-      }
-
-      if (outputDocs?.compliance_report?.asm_section) {
-        checkNewPage();
-        doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('ASM Narrative:', margin, y); y += 5;
-        addTextBlock(outputDocs.compliance_report.asm_section, true);
-      }
-    } else if (asmImportRecord) {
-      // No saved ASMScore simulation — compute the ASM report directly from the imported
-      // assessment data, matching exactly what the ASM tab displays.
-      doc.setFontSize(8); doc.setFont(undefined, 'italic'); doc.setTextColor(100, 100, 100);
-      doc.text('Source: Assessment ASM tab — computed from imported assessment scoring & crawler data.', margin, y); y += 6;
-      doc.setTextColor(0, 0, 0); doc.setFont(undefined, 'normal');
-
+    let asmPayload = asmScores.map((s) => ({
+      platform: s.platform,
+      snapshot_label: s.snapshot_label,
+      asm_score: s.asm_score,
+      api: s.attention_pressure_index,
+      safeguard_activation: s.safeguard_activation_frequency,
+      attention_load_volatility: s.attention_load_volatility,
+      recovery_score: s.recovery_score,
+    }));
+    if (asmPayload.length === 0 && asmImportRecord) {
       const apiVal = calculateAPIFromRecord(asmImportRecord);
-      const riskLabel = apiVal < 25 ? 'Low' : apiVal < 50 ? 'Moderate' : apiVal < 75 ? 'High' : 'Critical';
-      // ASM harm score (higher = worse) — same tiered mapping as lib/casASM.js
-      let harm;
-      if (apiVal > 85) harm = 90 + (apiVal - 85) * 0.2;
-      else if (apiVal > 75) harm = 80 + (apiVal - 75) * 1.2;
-      else if (apiVal > 60) harm = 60 + (apiVal - 60) * 0.8;
-      else if (apiVal > 40) harm = 40 + (apiVal - 40) * 0.4;
-      else harm = apiVal * 0.5;
-      const asmScore = Math.round(Math.max(0, Math.min(100, harm)) * 10) / 10;
-      const determination = asmScore <= 30 ? 'Meets ASM Standards' : asmScore <= 70 ? 'Partially Meets ASM Standards' : 'Does Not Meet ASM Standards';
+      asmPayload = [{
+        platform: asmImportRecord.website_label || asmImportRecord.platform || assessment.system_product_name,
+        snapshot_label: 'assessment-import',
+        asm_score: asmFromAPI(apiVal),
+        api: apiVal,
+        content_frequency: asmImportRecord.content_frequency,
+        algorithmic_amplification: asmImportRecord.algorithmic_amplification,
+        emotional_salience: asmImportRecord.emotional_salience,
+        engagement_velocity: asmImportRecord.engagement_velocity,
+        feedback_intensity: asmImportRecord.feedback_intensity,
+        computed: true,
+      }];
+    }
 
-      checkNewPage(28);
-      doc.setFillColor(242, 244, 255);
-      doc.rect(margin, y - 2, contentWidth, 10, 'F');
-      doc.setFontSize(10); doc.setFont(undefined, 'bold');
-      doc.text(`Platform: ${asmImportRecord.website_label || asmImportRecord.platform || assessment.system_product_name}`, margin + 3, y + 5);
-      y += 13;
+    const llmContext = {
+      assessment: {
+        sequential_id: assessment.sequential_id,
+        organization: assessment.organization_name,
+        system_product: assessment.system_product_name,
+        system_type: assessment.system_type,
+        primary_url: assessment.primary_url,
+        assessment_type: assessment.assessment_type,
+        scope: assessment.scope_description,
+        included: assessment.included_components,
+        excluded: assessment.excluded_components,
+        researcher: assessment.researcher_full_name,
+        school: assessment.researcher_school,
+        status: assessment.status,
+      },
+      preliminary: prelim,
+      signals,
+      scoring: scoringPayload,
+      sia: siaPayload,
+      asm: asmPayload,
+      algorithm_detection: algReport,
+      evidence_count: evidence.length,
+    };
 
-      const asmRGB = asmScore <= 30 ? [28, 140, 78] : asmScore <= 70 ? [185, 125, 28] : [185, 45, 40];
-      doc.setFontSize(9); doc.setFont(undefined, 'bold');
-      doc.setTextColor(...asmRGB);
-      doc.text(`ASM Score: ${asmScore.toFixed(1)} / 100, ${determination}`, margin + 5, y); y += 6;
-      doc.setTextColor(0, 0, 0);
+    // ── LLM: compose a publishable academic report ──
+    const reportSchema = {
+      type: 'object',
+      properties: {
+        title: { type: 'string' },
+        subtitle: { type: 'string' },
+        abstract: { type: 'string', description: '200-300 word formal abstract.' },
+        keywords: { type: 'array', items: { type: 'string' } },
+        sections: {
+          type: 'array',
+          description: 'Ordered academic sections. Use formal scholarly tone, third person, no contractions, no em-dashes (use commas). Each section may contain paragraphs and optional tabular findings.',
+          items: {
+            type: 'object',
+            properties: {
+              heading: { type: 'string' },
+              number: { type: 'string', description: 'Section number, e.g. "1", "1.1", "2"' },
+              paragraphs: { type: 'array', items: { type: 'string' }, description: 'Substantive, multi-sentence paragraphs (3-6 sentences each). Avoid bullet fragments.' },
+              table: {
+                type: 'object',
+                description: 'Optional structured table to present scoring or findings.',
+                properties: {
+                  caption: { type: 'string' },
+                  columns: { type: 'array', items: { type: 'string' } },
+                  rows: { type: 'array', items: { type: 'array', items: { type: 'string' } } },
+                },
+              },
+              list_items: { type: 'array', items: { type: 'string' }, description: 'Optional enumerated findings list. Use sparingly.' },
+            },
+            required: ['heading', 'paragraphs'],
+          },
+        },
+        conclusion: { type: 'string', description: 'A formal closing paragraph, 150-250 words.' },
+        references: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'APA-style references. Always include the Clark (2026) C.A.S. reference.',
+        },
+      },
+      required: ['title', 'abstract', 'sections', 'conclusion', 'references'],
+    };
 
-      addField('Attention Pressure Index (API)', `${apiVal.toFixed(1)} / 100 (${riskLabel})`);
-      addField('Content Frequency', `${(asmImportRecord.content_frequency || 0)} /hr`);
-      addField('Algorithmic Amplification', `${(asmImportRecord.algorithmic_amplification || 0)} / 10`);
-      addField('Emotional Salience', `${(asmImportRecord.emotional_salience || 0)} / 10`);
-      addField('Engagement Velocity', `${(asmImportRecord.engagement_velocity || 0)} / 10`);
-      addField('Feedback Intensity', `${(asmImportRecord.feedback_intensity || 0)} / 10`);
+    const llmPrompt = `You are a senior academic editor producing a publishable Cognitive Attentional Standards (C.A.S.) Assessment Report. Compose a formal, scholarly report suitable for a peer-reviewed academic journal.
 
-      try {
-        const m = asmImportRecord.crawler_metrics ? JSON.parse(asmImportRecord.crawler_metrics) : null;
-        if (m) {
-          if (m.pages_crawled != null) addField('Pages Crawled', String(m.pages_crawled));
-          if (m.total_signals != null) addField('Signals Detected', String(m.total_signals));
-          if (m.aea_score != null || m.ais_score != null || m.spi_score != null) {
-            addField('CAS Scores', `AEA: ${m.aea_score ?? 'N/A'}  |  AIS: ${m.ais_score ?? 'N/A'}  |  SPI: ${m.spi_score ?? 'N/A'}`);
+REQUIREMENTS:
+- Tone: formal, third person, scholarly, evidence-based.
+- Use commas instead of em-dashes or hyphens for compound clauses.
+- Do not include certification language; this is a research evaluation only.
+- Structure the report with these sections, in order, using the data provided:
+  1. Introduction and Scope
+  2. Methodology (Attention Extraction Assessment, Algorithmic Influence Scoring, Social Pressure Indicators, Sociological Impact Assessment, Attention Safeguard Model)
+  3. Preliminary Findings
+  4. Quantitative Scoring Results (AEA, AIS, SPI), include a table showing each domain, score, classification, and a brief interpretation
+  5. Sociological Impact Assessment Findings (if present)
+  6. Attention Safeguard Model Results (if present), include a table with platform, API, ASM score, determination
+  7. Algorithmic Detection Findings (if present)
+  8. Discussion and Interpretation
+  9. Recommendations for Mitigation
+
+CRITICAL:
+- Paragraphs must be substantive (3-6 sentences). Avoid one-line fragments.
+- Include the formal Clark (2026) C.A.S. citation in references.
+- Abstract must summarize purpose, methods, key findings, implications.
+- Conclusion must synthesize, not repeat.
+
+DATA:
+${JSON.stringify(llmContext, null, 2)}`;
+
+    const reportContent = await base44.integrations.Core.InvokeLLM({
+      prompt: llmPrompt,
+      response_json_schema: reportSchema,
+      model: 'claude_sonnet_4_6',
+    });
+
+    // ── Render to PDF with academic typography ──
+    const doc = new jsPDF({ unit: 'pt', format: 'letter' });
+    const pageWidth = doc.internal.pageSize.width;   // 612pt (8.5")
+    const pageHeight = doc.internal.pageSize.height; // 792pt (11")
+    const margin = 72; // 1 inch margins (academic standard)
+    const contentWidth = pageWidth - 2 * margin;
+    let y = margin;
+
+    const BODY_FONT = 'times';
+    const HEADING_FONT = 'helvetica';
+    const BODY_SIZE = 11;
+    const LINE_HEIGHT = 15;
+
+    const checkPage = (need = LINE_HEIGHT) => {
+      if (y + need > pageHeight - margin) { doc.addPage(); y = margin; }
+    };
+
+    const drawParagraph = (text, opts = {}) => {
+      if (!text) return;
+      const { size = BODY_SIZE, font = BODY_FONT, style = 'normal', indent = 0, lineGap = 0, align = 'justify' } = opts;
+      doc.setFont(font, style);
+      doc.setFontSize(size);
+      doc.setTextColor(20, 20, 20);
+      const w = contentWidth - indent;
+      const lines = doc.splitTextToSize(String(text), w);
+      const lh = size * 1.4;
+      lines.forEach((line, idx) => {
+        checkPage(lh);
+        if (align === 'justify' && idx < lines.length - 1 && line.trim().split(/\s+/).length > 3) {
+          // Manual justification: distribute extra space across word gaps
+          const words = line.split(/\s+/).filter(Boolean);
+          const naturalWidth = doc.getTextWidth(words.join(' '));
+          const gapCount = words.length - 1;
+          if (gapCount > 0 && naturalWidth < w) {
+            const extra = (w - naturalWidth) / gapCount;
+            const spaceW = doc.getTextWidth(' ') + extra;
+            let cx = margin + indent;
+            words.forEach((wd, i) => {
+              doc.text(wd, cx, y);
+              cx += doc.getTextWidth(wd) + (i < words.length - 1 ? spaceW : 0);
+            });
+          } else {
+            doc.text(line, margin + indent, y);
           }
-        }
-      } catch (_) { /* skip */ }
-      y += 4;
-    } else {
-      addTextBlock('No ASM data linked to this assessment. Complete intake and scoring so ASM data can be imported.');
-    }
-    y += 4;
-
-    // ── 7. OUTPUT DOCUMENTS (Compliance Report & Roadmap) ──
-    if (outputDocs) {
-      // ── 7a. PRELIMINARY REPORT (from raw) ──
-      if (rawData?.preliminary_report) {
-        const pr = rawData.preliminary_report;
-        addSectionHeader('6. Preliminary Assessment Report (Full)');
-        addField('Generated', pr.generated_at ? new Date(pr.generated_at).toLocaleString() : 'N/A');
-        if (pr.pages_scanned) addField('Pages Scanned', String(pr.pages_scanned));
-        if (pr.title) { checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(10); doc.text(pr.title, margin, y); y += 6; }
-        if (pr.executive_summary) {
-          checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Executive Summary:', margin, y); y += 5;
-          addTextBlock(pr.executive_summary, true);
-        }
-        if (outputDocs.compliance_report?.preliminary_findings) {
-          checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Preliminary Findings:', margin, y); y += 5;
-          addTextBlock(outputDocs.compliance_report.preliminary_findings, true);
-        }
-        const allSignals = [
-          ...(pr.attention_exposure_signals || []).map(s => ({ ...s, domain: 'AEA' })),
-          ...(pr.attention_equity_signals || []).map(s => ({ ...s, domain: 'AIS' })),
-          ...(pr.safeguard_signals || []).map(s => ({ ...s, domain: 'SPI' })),
-        ];
-        if (allSignals.length > 0) {
-          checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text(`Detected Signals (${allSignals.length}):`, margin, y); y += 5;
-          allSignals.forEach((s) => {
-            checkNewPage();
-            doc.setFontSize(8.5); doc.setFont(undefined, 'bold');
-            doc.text(`[${s.domain}] ${s.signal}`, margin + 5, y); y += 4.5;
-            if (s.description) { doc.setFont(undefined, 'normal'); const l = doc.splitTextToSize(s.description, contentWidth - 10); doc.text(l, margin + 5, y); y += l.length * 4 + 2; }
-          });
-        }
-        if (pr.next_steps) { checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Next Steps:', margin, y); y += 5; addTextBlock(pr.next_steps, true); }
-        y += 4;
-      }
-
-      // ── 7b. COMPLIANCE REPORT (full) ──
-      addSectionHeader('7. C.A.S. Compliance Report (Full)');
-      if (outputDocs.compliance_report?.summary) { checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Summary:', margin, y); y += 5; addTextBlock(outputDocs.compliance_report.summary, true); }
-      if (outputDocs.compliance_report?.scope_limits) { checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Scope Limits:', margin, y); y += 5; addTextBlock(outputDocs.compliance_report.scope_limits, true); }
-      if (outputDocs.compliance_report?.findings) { checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Findings:', margin, y); y += 5; addTextBlock(outputDocs.compliance_report.findings, true); }
-      if (outputDocs.compliance_report?.scores_summary) { checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Scores Summary:', margin, y); y += 5; addTextBlock(outputDocs.compliance_report.scores_summary, true); }
-      if (outputDocs.compliance_report?.sia_section) { checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('SIA Narrative:', margin, y); y += 5; addTextBlock(outputDocs.compliance_report.sia_section, true); }
-      if (outputDocs.compliance_report?.asm_section) { checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('ASM Narrative:', margin, y); y += 5; addTextBlock(outputDocs.compliance_report.asm_section, true); }
-      if (outputDocs.compliance_report?.validity) addField('Validity', outputDocs.compliance_report.validity);
-      if (outputDocs.compliance_report?.ethics_disclaimer) {
-        checkNewPage(); doc.setFont(undefined, 'italic'); doc.setFontSize(8.5);
-        const lines = doc.splitTextToSize(outputDocs.compliance_report.ethics_disclaimer, contentWidth);
-        doc.text(lines, margin, y); y += lines.length * 4 + 4;
-        doc.setFont(undefined, 'normal');
-      }
-      y += 4;
-
-      // ── 7c. IMPROVEMENT ROADMAP (full) ──
-      addSectionHeader('9. C.A.S. Improvement Roadmap (Full)');
-      if (outputDocs.improvement_roadmap?.overview) { checkNewPage(); doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.text('Overview:', margin, y); y += 5; addTextBlock(outputDocs.improvement_roadmap.overview, true); }
-      const domains = [
-        { label: 'AEA — Attention Exposure', items: outputDocs.improvement_roadmap?.aea_recommendations },
-        { label: 'AIS — Attention Inequity', items: outputDocs.improvement_roadmap?.ais_recommendations },
-        { label: 'SPI — Safeguard & Protection', items: outputDocs.improvement_roadmap?.spi_recommendations },
-        { label: 'SIA — Sociological Impact', items: outputDocs.improvement_roadmap?.sia_recommendations },
-        { label: 'ASM — Attention Safeguard Model', items: outputDocs.improvement_roadmap?.asm_recommendations },
-      ];
-      domains.forEach(({ label, items }) => {
-        if (!items || items.length === 0) return;
-        checkNewPage();
-        doc.setFontSize(9); doc.setFont(undefined, 'bold'); doc.text(`${label}:`, margin, y); y += 5;
-        items.forEach((item, i) => {
-          checkNewPage();
-          doc.setFont(undefined, 'normal'); doc.setFontSize(8.5);
-          const lines = doc.splitTextToSize(`${i + 1}. ${item}`, contentWidth - 8);
-          doc.text(lines, margin + 5, y); y += lines.length * 4 + 2;
-        });
-        y += 3;
-      });
-      if (outputDocs.improvement_roadmap?.ethics_disclaimer) {
-        checkNewPage(); doc.setFont(undefined, 'italic'); doc.setFontSize(8.5);
-        const eLines = doc.splitTextToSize(outputDocs.improvement_roadmap.ethics_disclaimer, contentWidth);
-        doc.text(eLines, margin, y); y += eLines.length * 4 + 4;
-        doc.setFont(undefined, 'normal');
-      }
-      if (outputDocs.improvement_roadmap?.validity) addField('Validity', outputDocs.improvement_roadmap.validity);
-      y += 4;
-    }
-
-    // ── ALGORITHM DETECTION REPORT ──
-    if (assessment.algorithm_detection_report) {
-      let algReport = null;
-      try { algReport = JSON.parse(assessment.algorithm_detection_report); } catch { /* skip */ }
-      if (algReport) {
-        addSectionHeader('Algorithm Detection Report');
-        if (algReport.overall_risk_score != null) {
-          const riskRGB = algReport.overall_risk_score >= 75 ? [185, 45, 40] : algReport.overall_risk_score >= 50 ? [185, 125, 28] : algReport.overall_risk_score >= 25 ? [185, 175, 28] : [28, 140, 78];
-          checkNewPage(14);
-          doc.setFillColor(242, 244, 255);
-          doc.rect(margin, y - 2, contentWidth, 12, 'F');
-          doc.setFont(undefined, 'bold'); doc.setFontSize(18);
-          doc.setTextColor(...riskRGB);
-          doc.text(String(algReport.overall_risk_score), margin + 4, y + 7);
-          doc.setFont(undefined, 'normal'); doc.setFontSize(8);
-          doc.setTextColor(115, 122, 150);
-          doc.text(`/ 100  Overall Risk Score — ${(algReport.risk_tier || '').toUpperCase()}`, margin + 18, y + 7);
-          doc.setTextColor(0, 0, 0);
-          y += 16;
         } else {
-          addField('Overall Risk Score', 'N/A');
+          doc.text(line, margin + indent, y);
         }
-        addTextBlock(algReport.executive_summary);
+        y += lh;
+      });
+      y += lineGap;
+    };
 
-        if (algReport.attention_burden_assessment) {
-          checkNewPage();
-          doc.setFont(undefined, 'bold'); doc.setFontSize(9);
-          doc.text(`Attention Burden Score: ${algReport.attention_burden_assessment.score}/100`, margin, y); y += 5;
-          addTextBlock(algReport.attention_burden_assessment.narrative, true);
-        }
+    const drawHeading = (text, level = 1, number = '') => {
+      const sizes = { 1: 15, 2: 12.5, 3: 11.5 };
+      const sz = sizes[level] || 11.5;
+      checkPage(sz * 2);
+      y += level === 1 ? 8 : 4;
+      doc.setFont(HEADING_FONT, 'bold');
+      doc.setFontSize(sz);
+      doc.setTextColor(20, 20, 60);
+      const label = number ? `${number}.  ${text}` : text;
+      doc.text(label, margin, y);
+      y += sz * 1.2;
+      doc.setTextColor(20, 20, 20);
+    };
 
-        if (algReport.detected_patterns?.length > 0) {
-          checkNewPage();
-          doc.setFont(undefined, 'bold'); doc.setFontSize(9);
-          doc.text(`Detected Patterns (${algReport.detected_patterns.length}):`, margin, y); y += 5;
-          algReport.detected_patterns.forEach((p) => {
-            checkNewPage();
-            doc.setFont(undefined, 'bold'); doc.setFontSize(8.5);
-            doc.text(`• [${(p.severity || '').toUpperCase()}] ${p.pattern_name}`, margin + 3, y); y += 4;
-            doc.setFont(undefined, 'normal');
-            const desc = doc.splitTextToSize(p.description, contentWidth - 10);
-            doc.text(desc, margin + 6, y); y += desc.length * 4 + 3;
-          });
-        }
+    const drawTable = (table) => {
+      if (!table || !table.columns?.length || !table.rows?.length) return;
+      const cols = table.columns;
+      const rows = table.rows;
+      const colW = contentWidth / cols.length;
+      const cellPad = 6;
+      const rowMinH = 22;
 
-        if (algReport.recommendations?.length > 0) {
-          checkNewPage();
-          doc.setFont(undefined, 'bold'); doc.setFontSize(9);
-          doc.text('Recommendations:', margin, y); y += 5;
-          algReport.recommendations.forEach((r) => {
-            checkNewPage();
-            doc.setFont(undefined, 'normal'); doc.setFontSize(8.5);
-            const line = doc.splitTextToSize(`[${(r.priority || '').replace('_', ' ').toUpperCase()}] ${r.recommendation}`, contentWidth - 8);
-            doc.text(line, margin + 5, y); y += line.length * 4 + 2;
-          });
-        }
-        addField('Analyzed At', algReport.analyzed_at ? new Date(algReport.analyzed_at).toLocaleString() : 'N/A');
+      checkPage(40);
+      // Caption
+      if (table.caption) {
+        doc.setFont(BODY_FONT, 'italic');
+        doc.setFontSize(10);
+        doc.setTextColor(60, 60, 60);
+        const capLines = doc.splitTextToSize(`Table. ${table.caption}`, contentWidth);
+        capLines.forEach((l) => { checkPage(12); doc.text(l, margin, y); y += 12; });
         y += 4;
       }
-    }
 
-    // ── EVIDENCE ──
-    if (evidence.length > 0) {
-      addSectionHeader(`Evidence Log (${evidence.length} files)`);
-      evidence.forEach((ev) => {
-        checkNewPage();
-        doc.setFontSize(9); doc.setFont(undefined, 'bold');
-        const fn = doc.splitTextToSize(ev.file_name, contentWidth - 40);
-        doc.text(fn, margin, y); y += Math.max(5, fn.length * 4);
-        doc.setFont(undefined, 'normal');
-        doc.text(`Type: ${ev.evidence_type} · Domain: ${ev.cas_domain}`, margin + 3, y); y += 5;
-        if (ev.assessor_notes) {
-          const notes = doc.splitTextToSize(`Notes: ${ev.assessor_notes}`, contentWidth - 6);
-          doc.text(notes, margin + 3, y); y += Math.max(5, notes.length * 4);
-        }
-        doc.text(`Uploaded: ${new Date(ev.uploaded_at).toLocaleDateString()}`, margin + 3, y); y += 7;
+      // Header row
+      doc.setFillColor(235, 238, 245);
+      doc.rect(margin, y, contentWidth, rowMinH, 'F');
+      doc.setFont(HEADING_FONT, 'bold');
+      doc.setFontSize(10);
+      doc.setTextColor(20, 20, 60);
+      cols.forEach((c, i) => {
+        const lines = doc.splitTextToSize(String(c), colW - 2 * cellPad);
+        doc.text(lines, margin + i * colW + cellPad, y + 14);
       });
-    }
+      // Header border
+      doc.setDrawColor(150, 150, 160);
+      doc.setLineWidth(0.5);
+      doc.line(margin, y + rowMinH, margin + contentWidth, y + rowMinH);
+      y += rowMinH;
 
-    // ── REFERENCES (Final Page) ──
+      // Body rows
+      doc.setFont(BODY_FONT, 'normal');
+      doc.setFontSize(10);
+      doc.setTextColor(30, 30, 30);
+      rows.forEach((row) => {
+        // measure tallest cell
+        const cellLines = row.map((cell, i) => doc.splitTextToSize(String(cell ?? ''), colW - 2 * cellPad));
+        const tallest = Math.max(rowMinH, ...cellLines.map((ls) => ls.length * 12 + 10));
+        checkPage(tallest);
+        cellLines.forEach((lines, i) => {
+          let cy = y + 13;
+          lines.forEach((ln) => { doc.text(ln, margin + i * colW + cellPad, cy); cy += 12; });
+        });
+        doc.setDrawColor(220, 220, 230);
+        doc.line(margin, y + tallest, margin + contentWidth, y + tallest);
+        y += tallest;
+      });
+      // Outer table border
+      doc.setDrawColor(150, 150, 160);
+      doc.setLineWidth(0.5);
+      y += 6;
+    };
+
+    // ── COVER PAGE ──
+    const cover = reportContent.title || 'Cognitive Attentional Standards Assessment Report';
+    const sub = reportContent.subtitle || `${assessment.organization_name}: ${assessment.system_product_name}`;
+
+    y = margin + 80;
+    doc.setFont(HEADING_FONT, 'bold');
+    doc.setFontSize(22);
+    doc.setTextColor(20, 20, 60);
+    const titleLines = doc.splitTextToSize(cover, contentWidth);
+    titleLines.forEach((l) => { doc.text(l, margin, y, { align: 'left' }); y += 28; });
+
+    y += 8;
+    doc.setFont(BODY_FONT, 'italic');
+    doc.setFontSize(14);
+    doc.setTextColor(80, 80, 100);
+    const subLines = doc.splitTextToSize(sub, contentWidth);
+    subLines.forEach((l) => { doc.text(l, margin, y); y += 20; });
+
+    // Cover metadata block
+    y += 40;
+    doc.setDrawColor(180, 180, 200);
+    doc.setLineWidth(0.7);
+    doc.line(margin, y, margin + contentWidth, y);
+    y += 18;
+
+    doc.setFont(BODY_FONT, 'normal');
+    doc.setFontSize(11);
+    doc.setTextColor(40, 40, 40);
+    const meta = [
+      ['Author', assessment.researcher_full_name || 'C.A.S. Research Team'],
+      ['Affiliation', assessment.researcher_school || 'Institute for Digital Equity and Attention Science'],
+      ['Subject System', `${assessment.organization_name}, ${assessment.system_product_name}`],
+      ['Assessment Type', assessment.assessment_type || 'Research'],
+      ['Report Date', new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })],
+      ['Document ID', assessmentId],
+    ];
+    meta.forEach(([k, v]) => {
+      doc.setFont(HEADING_FONT, 'bold');
+      doc.text(`${k}:`, margin, y);
+      doc.setFont(BODY_FONT, 'normal');
+      const vLines = doc.splitTextToSize(String(v), contentWidth - 120);
+      vLines.forEach((l, i) => { doc.text(l, margin + 110, y + i * 14); });
+      y += Math.max(18, vLines.length * 14 + 4);
+    });
+
+    doc.line(margin, y, margin + contentWidth, y);
+    y += 24;
+
+    // Abstract on cover/second page
     doc.addPage();
     y = margin;
-    doc.setFontSize(16);
-    doc.setFont(undefined, 'bold');
-    doc.setTextColor(0, 0, 0);
-    doc.text('References', margin, y);
-    y += 10;
-    doc.setFontSize(10);
-    doc.setFont(undefined, 'normal');
-    const refLine = doc.splitTextToSize(
-      'Clark, D. (2026). Cognitive Attentional Standards (C.A.S.): An operational system for the evaluation of digital systems and measurement of attention harm. Institute for Digital Equity and Attention Science (I.D.E.A.S.).',
-      contentWidth
-    );
-    doc.text(refLine, margin, y);
+    drawHeading('Abstract', 1);
+    drawParagraph(reportContent.abstract, { size: 11, font: BODY_FONT, lineGap: 6 });
 
-    // ── FOOTER ──
+    if (reportContent.keywords?.length) {
+      doc.setFont(BODY_FONT, 'italic');
+      doc.setFontSize(10.5);
+      doc.setTextColor(60, 60, 60);
+      const kw = `Keywords: ${reportContent.keywords.join(', ')}`;
+      const kwLines = doc.splitTextToSize(kw, contentWidth);
+      kwLines.forEach((l) => { checkPage(14); doc.text(l, margin, y); y += 14; });
+      y += 10;
+    }
+
+    // ── SECTIONS ──
+    (reportContent.sections || []).forEach((sec) => {
+      drawHeading(sec.heading, sec.number && sec.number.includes('.') ? 2 : 1, sec.number || '');
+      (sec.paragraphs || []).forEach((p) => {
+        drawParagraph(p, { lineGap: 8 });
+      });
+      if (sec.list_items?.length) {
+        sec.list_items.forEach((it, i) => {
+          drawParagraph(`${i + 1}.  ${it}`, { indent: 16, lineGap: 4 });
+        });
+        y += 4;
+      }
+      if (sec.table) {
+        drawTable(sec.table);
+      }
+    });
+
+    // ── CONCLUSION ──
+    drawHeading('Conclusion', 1);
+    drawParagraph(reportContent.conclusion, { lineGap: 8 });
+
+    // ── REFERENCES ──
+    drawHeading('References', 1);
+    (reportContent.references || []).forEach((ref) => {
+      // hanging indent style
+      doc.setFont(BODY_FONT, 'normal');
+      doc.setFontSize(10.5);
+      doc.setTextColor(20, 20, 20);
+      const lines = doc.splitTextToSize(ref, contentWidth - 24);
+      lines.forEach((line, idx) => {
+        checkPage(14);
+        doc.text(line, margin + (idx === 0 ? 0 : 24), y);
+        y += 14;
+      });
+      y += 6;
+    });
+
+    // ── PAGE NUMBERS & RUNNING HEADER ──
     const totalPages = doc.internal.getNumberOfPages();
     for (let p = 1; p <= totalPages; p++) {
       doc.setPage(p);
-      doc.setFontSize(7); doc.setFont(undefined, 'normal'); doc.setTextColor(150, 150, 150);
-      doc.text(`C.A.S. Full Assessment Report, ${assessment.organization_name}, Generated ${new Date().toLocaleString()}, Page ${p}/${totalPages}`, margin, pageHeight - 8);
-      doc.setTextColor(0, 0, 0);
+      // Running header (skip cover page)
+      if (p > 1) {
+        doc.setFont(BODY_FONT, 'italic');
+        doc.setFontSize(9);
+        doc.setTextColor(120, 120, 130);
+        const runHead = `C.A.S. Assessment Report, ${assessment.organization_name}`;
+        doc.text(runHead, margin, margin - 30);
+        doc.setDrawColor(200, 200, 210);
+        doc.setLineWidth(0.4);
+        doc.line(margin, margin - 22, margin + contentWidth, margin - 22);
+      }
+      // Page number footer
+      doc.setFont(BODY_FONT, 'normal');
+      doc.setFontSize(9);
+      doc.setTextColor(120, 120, 130);
+      doc.text(`${p}`, pageWidth / 2, pageHeight - margin / 2, { align: 'center' });
     }
 
     const pdfBytes = doc.output('arraybuffer');
