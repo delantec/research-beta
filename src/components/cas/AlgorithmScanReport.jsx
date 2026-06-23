@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from "react";
+import { base44 } from "@/api/base44Client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Activity, ChevronDown, ChevronUp, ShieldAlert } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/use-toast";
+import { Activity, ChevronDown, ChevronUp, ShieldAlert, Globe, Play, RefreshCw, ExternalLink } from "lucide-react";
 import ScanFairnessPanel from "@/components/detection/ScanFairnessPanel";
 import SIAFlagsPanel from "@/components/detection/SIAFlagsPanel";
 
@@ -61,9 +64,26 @@ function PatternCard({ pattern }) {
   );
 }
 
-export default function AlgorithmScanReport({ assessment }) {
+export default function AlgorithmScanReport({ assessment, onRefresh }) {
+  const { toast } = useToast();
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [scanning, setScanning] = useState(false);
+
+  const handleScan = async () => {
+    setScanning(true);
+    try {
+      const res = await base44.functions.invoke("analyzeWebsiteAlgorithm", { assessmentId: assessment.id });
+      if (res.data?.error) throw new Error(res.data.error);
+      setReport(res.data.report);
+      toast({ title: "Scan complete", description: "Report generated and saved to this assessment." });
+      onRefresh?.();
+    } catch (err) {
+      toast({ title: "Scan failed", description: err.message, variant: "destructive" });
+    } finally {
+      setScanning(false);
+    }
+  };
 
   useEffect(() => {
     if (!assessment?.algorithm_detection_report) {
@@ -94,16 +114,55 @@ export default function AlgorithmScanReport({ assessment }) {
     </div>
   );
 
-  if (!report) return (
-    <div className="text-center py-16 text-slate-500 dark:text-slate-400">
-      <ShieldAlert className="w-12 h-12 mx-auto mb-3 text-slate-300 dark:text-slate-600" />
-      <p className="font-semibold">No algorithm scan report saved yet</p>
-      <p className="text-sm mt-1">Run a Website Algorithm Scan from the Algorithm Detection page to generate a report for this assessment.</p>
-    </div>
+  const ScanLauncher = () => (
+    <Card className="border-none shadow-lg">
+      <CardHeader className="border-b border-slate-100 dark:border-slate-700">
+        <CardTitle className="flex items-center gap-2 text-slate-800 dark:text-slate-100">
+          <Globe className="w-5 h-5 text-indigo-500" /> Website Algorithm Scan
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="pt-5 space-y-4">
+        <div className="flex items-center gap-3 p-3 rounded-xl bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-800">
+          <Globe className="w-4 h-4 text-indigo-500 flex-shrink-0" />
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold text-indigo-800 dark:text-indigo-200 truncate">{assessment.system_product_name}</p>
+            {assessment.primary_url ? (
+              <a href={assessment.primary_url} target="_blank" rel="noreferrer"
+                className="text-xs text-indigo-600 dark:text-indigo-400 flex items-center gap-1 hover:underline truncate">
+                {assessment.primary_url} <ExternalLink className="w-3 h-3 flex-shrink-0" />
+              </a>
+            ) : (
+              <p className="text-xs text-red-500">No primary URL on this assessment</p>
+            )}
+          </div>
+        </div>
+
+        <Button
+          onClick={handleScan}
+          disabled={!assessment.primary_url || scanning}
+          className="gap-2 bg-indigo-600 hover:bg-indigo-700 w-full"
+        >
+          {scanning
+            ? <><RefreshCw className="w-4 h-4 animate-spin" /> Scanning & Analyzing…</>
+            : <><Play className="w-4 h-4" /> Run Website Algorithm Scan</>}
+        </Button>
+
+        {scanning && (
+          <div className="p-4 rounded-xl bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800">
+            <p className="text-sm font-semibold text-blue-800 dark:text-blue-200">Crawling website and running AI analysis…</p>
+            <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">This may take 30–90 seconds.</p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
+
+  if (!report) return <ScanLauncher />;
 
   return (
     <div className="space-y-5">
+      {/* Re-run scan launcher */}
+      <ScanLauncher />
       {/* Summary */}
       <Card className="border-none shadow-lg">
         <CardHeader className="border-b border-slate-100 dark:border-slate-700">

@@ -452,7 +452,7 @@ export default function AssessmentDetail() {
 
           {/* ALGORITHM SCAN TAB */}
           <TabsContent value="algorithm" className="mt-4">
-            <AlgorithmScanReport assessment={assessment} />
+            <AlgorithmScanReport assessment={assessment} onRefresh={refetchAssessment} />
           </TabsContent>
 
           {/* EXPORT TAB */}
