@@ -87,12 +87,13 @@ export default function AssessmentDetail() {
   const finalCASResult = (aeaScore?.scores && aisScore?.scores && spiScore?.scores && ccsScore?.scores)
     ? (() => {
         try {
-          return computeFinalCAS(
+          const r = computeFinalCAS(
             JSON.parse(aeaScore.scores),
             JSON.parse(aisScore.scores),
             JSON.parse(spiScore.scores),
             JSON.parse(ccsScore.scores)
           );
+          return r;
         } catch (_) { return null; }
       })()
     : null;
@@ -346,7 +347,7 @@ export default function AssessmentDetail() {
               <Tabs defaultValue="aea">
                 {/* Final CAS Score banner — shown once all 4 domains are saved */}
                 {finalCASResult && (() => {
-                  const cls = getCASClassification(finalCASResult.FinalCAS);
+                  const cls = getCASClassification(finalCASResult.finalCAS);
                   const clrMap = { emerald: "border-emerald-400 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300", green: "border-green-400 bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300", amber: "border-amber-400 bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300", orange: "border-orange-400 bg-orange-50 dark:bg-orange-900/20 text-orange-700 dark:text-orange-300", red: "border-red-400 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300" };
                   const clr = clrMap[cls.color] ?? "border-slate-300 bg-slate-50 text-slate-700";
                   return (
@@ -354,14 +355,15 @@ export default function AssessmentDetail() {
                       <div className="flex items-center justify-between flex-wrap gap-3">
                         <div>
                           <p className="text-xs font-semibold uppercase tracking-wider opacity-70 mb-0.5">C.A.S. Final Score</p>
-                          <p className="text-4xl font-bold">{finalCASResult.FinalCAS} <span className="text-base font-medium opacity-60">/100</span></p>
+                          <p className="text-4xl font-bold">{finalCASResult.finalCAS} <span className="text-base font-medium opacity-60">/100</span></p>
                           <p className="text-sm font-bold mt-1">{cls.label}</p>
                         </div>
                         <div className="text-xs space-y-1 opacity-80">
-                          <p>Influence Pressure: <strong>{finalCASResult.InfluencePressure}</strong></p>
-                          <p>Behavioral Reinforcement: <strong>{finalCASResult.BehavioralReinforcement}</strong></p>
-                          <p>CAS Base: <strong>{finalCASResult.CAS_Base}</strong> · Amplifier: +<strong>{finalCASResult.AmplifierContribution}</strong></p>
+                          <p>Influence Pressure: <strong>{finalCASResult.influencePressure}</strong></p>
+                          <p>Behavioral Reinforcement: <strong>{finalCASResult.behavioralReinforcement}</strong></p>
+                          <p>CAS Base: <strong>{finalCASResult.casBase}</strong> · Amplifier: +<strong>{finalCASResult.amplifierContribution}</strong></p>
                           {finalCASResult.escalation > 0 && <p>Escalation: +<strong>{finalCASResult.escalation}</strong></p>}
+                          <p>Confidence: <strong>{finalCASResult.confidence}%</strong></p>
                         </div>
                       </div>
                     </div>

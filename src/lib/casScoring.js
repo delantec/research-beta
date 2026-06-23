@@ -58,49 +58,61 @@ export function computeFinalCAS(aeaIndicators, aisIndicators, spiIndicators, ccs
   const SPI = computeSPI(spiIndicators);
   const CCS = computeCCS(ccsIndicators);
 
-  // Step 3: Influence Pressure
-  const InfluencePressure = (AEA * 0.55) + (AIS * 0.45);
+  const infiniteScroll = safeNum(aeaIndicators?.InfiniteScroll);
+  const variableRewards = safeNum(aeaIndicators?.VariableRewards);
+  const recommendationStrength = safeNum(aisIndicators?.RecommendationStrength);
 
-  // Step 4: Behavioral Reinforcement
-  const BehavioralReinforcement = (SPI * 0.60) + (CCS * 0.40);
+  // All 4 domains are scored (16 indicators total, 4 per domain)
+  const observedIndicators = 16;
+  const totalIndicators = 16;
 
-  // Step 5: CAS Base Score
-  const CAS_Base = Math.sqrt(InfluencePressure * BehavioralReinforcement);
+  return calculateCAS({ AEA, AIS, SPI, CCS, infiniteScroll, variableRewards, recommendationStrength, observedIndicators, totalIndicators });
+}
 
-  // Step 6: Manipulation Amplifier
-  const InfiniteScroll = safeNum(aeaIndicators?.InfiniteScroll);
-  const VariableRewards = safeNum(aeaIndicators?.VariableRewards);
-  const RecommendationStrength = safeNum(aisIndicators?.RecommendationStrength);
-  const ManipulationAmplifier = (InfiniteScroll * VariableRewards * RecommendationStrength) / 10000;
-  const AmplifierContribution = ManipulationAmplifier * 0.15;
+export function calculateCAS({ AEA, AIS, SPI, CCS, infiniteScroll, variableRewards, recommendationStrength, observedIndicators, totalIndicators }) {
+  const influencePressure = (AEA * 0.55) + (AIS * 0.45);
+  const behavioralReinforcement = (SPI * 0.60) + (CCS * 0.40);
+  const casBase = Math.sqrt(influencePressure * behavioralReinforcement);
 
-  // Step 7: Adjusted Score
-  const AdjustedScore = CAS_Base + AmplifierContribution;
+  const manipulationAmplifier = Math.min(
+    (infiniteScroll * variableRewards * recommendationStrength) / 10000,
+    100
+  );
+  const amplifierContribution = manipulationAmplifier * 0.15;
+  const adjustedScore = casBase + amplifierContribution;
 
-  // Step 8: Escalation Engine
-  const domains = [AEA, AIS, SPI, CCS];
-  const criticalCount = domains.filter(d => d >= 90).length;
+  const criticalCount = [AEA, AIS, SPI, CCS].filter(s => s >= 90).length;
   let escalation = 0;
   if (criticalCount >= 3) escalation = 15;
   else if (criticalCount === 2) escalation = 10;
   else if (criticalCount === 1) escalation = 5;
 
-  // Step 9: Final Score — clamp 0–100
-  const FinalCAS = Math.max(0, Math.min(100, AdjustedScore + escalation));
+  const finalCAS = Math.min(Math.max(adjustedScore + escalation, 0), 100);
+
+  const confidence = (observedIndicators / totalIndicators) * 100;
+
+  let classification = "Minimal";
+  if (finalCAS >= 90) classification = "Critical";
+  else if (finalCAS >= 80) classification = "Severe";
+  else if (finalCAS >= 60) classification = "Elevated";
+  else if (finalCAS >= 40) classification = "Moderate";
+  else if (finalCAS >= 20) classification = "Low";
 
   return {
     AEA: parseFloat(AEA.toFixed(2)),
     AIS: parseFloat(AIS.toFixed(2)),
     SPI: parseFloat(SPI.toFixed(2)),
     CCS: parseFloat(CCS.toFixed(2)),
-    InfluencePressure: parseFloat(InfluencePressure.toFixed(2)),
-    BehavioralReinforcement: parseFloat(BehavioralReinforcement.toFixed(2)),
-    CAS_Base: parseFloat(CAS_Base.toFixed(2)),
-    ManipulationAmplifier: parseFloat(ManipulationAmplifier.toFixed(4)),
-    AmplifierContribution: parseFloat(AmplifierContribution.toFixed(2)),
-    AdjustedScore: parseFloat(AdjustedScore.toFixed(2)),
+    influencePressure: parseFloat(influencePressure.toFixed(2)),
+    behavioralReinforcement: parseFloat(behavioralReinforcement.toFixed(2)),
+    casBase: parseFloat(casBase.toFixed(2)),
+    manipulationAmplifier: parseFloat(manipulationAmplifier.toFixed(4)),
+    amplifierContribution: parseFloat(amplifierContribution.toFixed(2)),
+    adjustedScore: parseFloat(adjustedScore.toFixed(2)),
     escalation,
-    FinalCAS: parseFloat(FinalCAS.toFixed(2)),
+    confidence: parseFloat(confidence.toFixed(1)),
+    finalCAS: parseFloat(finalCAS.toFixed(2)),
+    classification,
   };
 }
 
