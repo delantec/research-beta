@@ -64,9 +64,16 @@ Deno.serve(async (req) => {
     } catch (_) { /* skip */ }
 
     // Fetch ASM diagnostic scores linked directly to this assessment (from the ASM Scoring tab)
+    // Use the most recent saved score per platform so the report reflects what the ASM Scoring tab shows.
     let asmScores = [];
     try {
-      asmScores = await base44.entities.ASMScore.filter({ assessment_id });
+      const allAsm = await base44.entities.ASMScore.filter({ assessment_id }, '-created_date', 100);
+      const latestByPlatform = {};
+      for (const a of allAsm) {
+        const key = a.snapshot_label || a.platform;
+        if (!latestByPlatform[key]) latestByPlatform[key] = a; // first = most recent (sorted desc)
+      }
+      asmScores = Object.values(latestByPlatform);
     } catch (_) { /* skip */ }
 
     // Preliminary report
