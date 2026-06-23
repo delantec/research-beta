@@ -115,11 +115,17 @@ Be specific and grounded in the platform's actual characteristics. Only flag wha
           mode: { type: "string" },
           severity: { type: "string" },
           summary: { type: "string" },
-          aio_findings: { type: "object" },
-          ddio_flags: { type: "array" },
-          rsio_flags: { type: "array" },
-          tre_fixes: { type: "array" },
-          aer_entries: { type: "array" }
+          aio_findings: {
+            type: "object",
+            properties: {
+              primary_cohort: { type: "string" },
+              triggers: { type: "array", items: { type: "object" } }
+            }
+          },
+          ddio_flags: { type: "array", items: { type: "object" } },
+          rsio_flags: { type: "array", items: { type: "object" } },
+          tre_fixes: { type: "array", items: { type: "object" } },
+          aer_entries: { type: "array", items: { type: "object" } }
         }
       }
     });
