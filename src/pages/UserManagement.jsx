@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
@@ -246,10 +247,13 @@ export default function UserManagement() {
                   <div key={u.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-6 py-5">
                     <div>
                     <div className="flex items-center gap-2 flex-wrap mb-1">
-                      <p className="font-semibold text-slate-900 dark:text-slate-100">
+                      <Link
+                        to={`/user-dashboard/${u.id}`}
+                        className="font-semibold text-slate-900 dark:text-slate-100 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline transition-colors"
+                      >
                         {capitalizeName(u.full_name || u.email)}
                         {isSelf && <span className="ml-1 text-xs font-normal text-indigo-500">(you)</span>}
-                      </p>
+                      </Link>
                       {displayId && (
                         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 border border-indigo-200 dark:bg-indigo-900/40 dark:text-indigo-300 dark:border-indigo-700">
                           {displayId}

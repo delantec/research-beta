@@ -41,6 +41,7 @@ import EconomicImpactComparisonDetail from './pages/EconomicImpactComparisonDeta
 import ExportApprovals from './pages/ExportApprovals';
 import AdminAccess from './pages/AdminAccess';
 import PageAccessGuard from './components/cas/PageAccessGuard';
+import UserDashboardView from './pages/UserDashboardView';
 
 const { Pages, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -88,6 +89,7 @@ const AuthenticatedApp = () => {
       <Route path="/assessments" element={<LayoutWrapper currentPageName="AssessmentList"><AssessmentList /></LayoutWrapper>} />
       <Route path="/assessment/:id" element={<LayoutWrapper currentPageName="AssessmentDetail"><AssessmentDetail /></LayoutWrapper>} />
       <Route path="/user-management" element={<LayoutWrapper currentPageName="UserManagement"><UserManagement /></LayoutWrapper>} />
+      <Route path="/user-dashboard/:id" element={<LayoutWrapper currentPageName="UserDashboardView"><UserDashboardView /></LayoutWrapper>} />
       <Route path="/audit-log" element={<LayoutWrapper currentPageName="AuditLogPage"><AuditLogPage /></LayoutWrapper>} />
       <Route path="/social-pressure" element={<LayoutWrapper currentPageName="SocialPressureDashboard"><SocialPressureDashboard /></LayoutWrapper>} />
       <Route path="/export" element={<LayoutWrapper currentPageName="ExportCenter"><ExportCenter /></LayoutWrapper>} />
