@@ -11,73 +11,28 @@ const CAS_FRAMEWORK_DOCS = [
   "https://media.base44.com/files/public/69e7e05147c3ed137eb5a82b/c2a3498dc_CASAssessmentPlatformArchitectureOverview.pdf",
 ];
 
-/**
- * ARCHITECTURE RULE:
- * LLM = Evidence Extraction + Narrative only.
- * The LLM reads crawl data, signals, and evidence, then outputs:
- *   - A qualitative finding per sub-metric: "low" | "moderate" | "high"
- *   - A brief evidence narrative per sub-metric
- *   - An overall rationale summary
- *
- * Code = All Mathematics.
- * This function maps qualitative findings → numeric values deterministically.
- * All weighted formulas (AEA, AIS, SPI) remain in casScoring.js on the frontend.
- */
-
-// Deterministic level → numeric value mappings (code does all math, never the LLM)
-const AEA_LEVEL_MAP = { low: 20, moderate: 50, high: 80 };   // higher = more equitable
-const AIS_LEVEL_MAP = { low: 20, moderate: 50, high: 80 };   // higher = more bias
-const SPI_LEVEL_MAP = { low: 20, moderate: 50, high: 80 };   // higher = more pressure
-
-function levelToValue(level, map) {
-  return map[level?.toLowerCase()] ?? map.moderate;
-}
-
 const AEA_SUBMETRICS = [
-  { key: "AGD", label: "Attention Group Distribution", description: "How equitably attention-demanding features are distributed across all user groups. Look for evidence of personalization that concentrates engagement on specific user segments." },
-  { key: "CDV", label: "Content Diversity Visibility", description: "Whether diverse content types receive equitable algorithmic visibility, or whether certain categories are systematically suppressed or amplified." },
-  { key: "EDB", label: "Engagement Distribution Balance", description: "Whether engagement mechanics (reactions, sharing, comments) are balanced across demographics and content categories." },
-  { key: "ADI", label: "Amplification Disparity Index", description: "Whether amplification mechanisms (recommendations, trending, boosting) treat content and creators equitably regardless of demographics." },
+  { key: "AGD", label: "Attention Group Distribution", description: "How equitably attention-demanding features are distributed across all user groups." },
+  { key: "CDV", label: "Content Diversity Visibility", description: "The degree to which diverse content types receive equitable algorithmic visibility." },
+  { key: "EDB", label: "Engagement Distribution Balance", description: "Balance of engagement mechanisms across different user demographics and content categories." },
+  { key: "ADI", label: "Amplification Disparity Index", description: "Degree to which amplification mechanisms treat content and users equitably." },
 ];
 
 const AIS_SUBMETRICS = [
-  { key: "OAB", label: "Outcome Allocation Bias", description: "Evidence of bias in how outcomes (visibility, reach, monetization) are allocated across user groups." },
-  { key: "RDI", label: "Representational Disparity Index", description: "Disparity in representation of different user groups in surfaced content and system defaults." },
-  { key: "IEB", label: "Interaction Exposure Bias", description: "Whether certain groups are exposed to systematically different content or friction through interaction patterns." },
-  { key: "VSB", label: "Visibility Suppression Bias", description: "Evidence of unjustified suppression of content or users from certain demographic or ideological groups." },
-  { key: "TLI", label: "Transparency Limitation Index", description: "Degree to which the system fails to disclose algorithmic decision-making or provides inadequate controls to users." },
+  { key: "OAB", label: "Outcome Allocation Bias", description: "Bias in how outcomes/visibility are allocated across user groups." },
+  { key: "RDI", label: "Representational Disparity Index", description: "Disparity in representation of user groups and content types." },
+  { key: "IEB", label: "Interaction Equity Burden", description: "Burden placed on certain groups in their interactions with the system." },
+  { key: "VSB", label: "Visibility Suppression Bias", description: "Degree to which certain content or users are suppressed." },
+  { key: "TLI", label: "Transparency & Limitation Index", description: "Lack of transparency / disclosure about algorithmic limitations." },
 ];
 
 const SPI_SUBMETRICS = [
-  { key: "ERP", label: "Engagement Reinforcement Pressure", description: "Presence of compulsive engagement loops: streaks, variable reward schedules, like/reaction counters, autoplay." },
-  { key: "SMP", label: "Social Metric Pressure", description: "Visible social metrics (follower counts, likes, share counts) that create social comparison pressure on users." },
-  { key: "NCF", label: "Norm Conformity Force", description: "Design features that push users toward conforming to platform behavioral norms (trending, popular now, suggested actions)." },
-  { key: "FOMO", label: "Fear of Missing Out Index", description: "Ephemerality, countdown timers, 'X people are watching', scarcity cues, or other FOMO-exploitation mechanics." },
-  { key: "RPI", label: "Reputation Pressure Index", description: "Reputation mechanisms that create harmful social pressure: public scores, rankings, shaming signals, or peer validation requirements." },
+  { key: "ERP", label: "Engagement Reinforcement Pressure", description: "Pressure exerted by engagement reinforcement mechanisms (likes, streaks, etc.)." },
+  { key: "SMP", label: "Social Motivation Pressure", description: "Social/peer-based pressure mechanisms driving user behavior." },
+  { key: "NCF", label: "Notification & Cue Frequency", description: "Frequency and intensity of notifications and attentional cues." },
+  { key: "FOMO", label: "Fear of Missing Out Mechanics", description: "Designs that exploit fear of missing out (ephemerality, streaks, scarcity)." },
+  { key: "RPI", label: "Reciprocity Pressure Index", description: "Pressure to reciprocate social actions (follow-backs, replies, etc.)." },
 ];
-
-function buildEvidenceSchema(submetrics) {
-  const properties = {};
-  for (const m of submetrics) {
-    properties[m.key] = {
-      type: 'object',
-      properties: {
-        level: { type: 'string', enum: ['low', 'moderate', 'high'] },
-        evidence: { type: 'string' },
-      },
-      required: ['level', 'evidence'],
-    };
-  }
-  return {
-    type: 'object',
-    properties: {
-      findings: { type: 'object', properties, required: submetrics.map(m => m.key) },
-      rationale: { type: 'string' },
-    },
-    required: ['findings', 'rationale'],
-    additionalProperties: false,
-  };
-}
 
 Deno.serve(async (req) => {
   try {
@@ -93,7 +48,7 @@ Deno.serve(async (req) => {
     const assessment = await base44.entities.Assessment.get(assessment_id);
     if (!assessment) return Response.json({ error: 'Assessment not found' }, { status: 404 });
 
-    // Build evidence context from crawler data and signals
+    // Build system context from crawler data and signals
     let crawlerSummary = '';
     if (assessment.crawler_data) {
       try {
@@ -129,101 +84,109 @@ DETECTED SIGNALS:
 ${signalsSummary || 'None'}
     `.trim();
 
-    let submetrics, levelMap, formLabel, prompt, schema;
+    const buildSubmetricSchema = (submetrics) => {
+      const properties = {};
+      const required = [];
+      for (const m of submetrics) {
+        properties[m.key] = { type: 'number' };
+        required.push(m.key);
+      }
+      return { type: 'object', properties, required, additionalProperties: false };
+    };
+
+    let prompt = '';
+    let schema = {};
 
     if (form_type === 'AEA') {
-      submetrics = AEA_SUBMETRICS;
-      levelMap = AEA_LEVEL_MAP;
-      formLabel = 'AEA (Attention Equity Assessment)';
-      prompt = `You are a CAS (Cognitive Attentional Standard) evidence analyst. Your ONLY job is to extract evidence from the system data and produce qualitative findings. You do NOT calculate scores — that is handled by the scoring engine separately.
+      prompt = `You are a CAS (Cognitive Attentional Standard) assessor using the official ASM framework.
 
 ${systemContext}
 
-For each of the following ${formLabel} sub-metrics, examine the available evidence (crawler data, detected signals, system design, scope) and produce:
-1. A qualitative finding: "low" (equitable / good), "moderate" (mixed evidence), or "high" (inequitable / problematic)
-2. A concise evidence-based narrative explaining what specific design features, content patterns, or signals led to this finding
+Score each of the following AEA (Attention Equity Assessment) sub-metrics on a 0–100 scale based on what the system's design, content, crawler data, and detected signals reveal.
+- 0 = Severe inequity / worst case
+- 50 = Moderate
+- 100 = Acceptable / fully equitable
 
-Sub-metrics to analyze:
-${submetrics.map(m => `- ${m.key} (${m.label}): ${m.description}`).join('\n')}
+Sub-metrics:
+${AEA_SUBMETRICS.map(m => `- ${m.key} (${m.label}): ${m.description}`).join('\n')}
 
-Also write an overall rationale summarizing your evidence findings across all sub-metrics.
-
-IMPORTANT: Do not compute weighted averages or final scores. Only extract and narrate evidence.`;
+Return JSON with numeric integer scores 0–100 for each key, plus a brief overall rationale.`;
+      schema = {
+        type: 'object',
+        properties: {
+          scores: buildSubmetricSchema(AEA_SUBMETRICS),
+          rationale: { type: 'string' },
+        },
+        required: ['scores', 'rationale'],
+        additionalProperties: false,
+      };
     } else if (form_type === 'AIS') {
-      submetrics = AIS_SUBMETRICS;
-      levelMap = AIS_LEVEL_MAP;
-      formLabel = 'AIS (Algorithmic Inequity Score)';
-      prompt = `You are a CAS (Cognitive Attentional Standard) evidence analyst. Your ONLY job is to extract evidence and produce qualitative findings. You do NOT calculate scores — the scoring engine handles all mathematics.
+      prompt = `You are a CAS (Cognitive Attentional Standard) assessor using the official ASM framework.
 
 ${systemContext}
 
-For each of the following ${formLabel} sub-metrics, examine the available evidence and produce:
-1. A qualitative finding: "low" (low bias / equitable), "moderate" (some bias present), or "high" (significant bias detected)
-2. A concise evidence-based narrative citing specific patterns, design features, or signals that support your finding
+Score each of the following AIS (Algorithmic Inequity Score) bias signal sub-metrics on a 0–100 scale.
+- 0 = Low inequity / no bias detected
+- 50 = Moderate inequity
+- 100 = Significant inequity
 
-Sub-metrics to analyze:
-${submetrics.map(m => `- ${m.key} (${m.label}): ${m.description}`).join('\n')}
+Sub-metrics:
+${AIS_SUBMETRICS.map(m => `- ${m.key} (${m.label}): ${m.description}`).join('\n')}
 
-Also identify the highest-burden user group most affected by the inequities you observed, and write an overall rationale.
+Also identify the highest-burden user group for this system based on the evidence.
 
-IMPORTANT: Do not compute weighted averages or final scores. Only extract and narrate evidence.`;
-
-      // AIS needs highest_burden_group in schema
-      const baseSchema = buildEvidenceSchema(submetrics);
-      baseSchema.properties.highest_burden_group = { type: 'string' };
-      baseSchema.required.push('highest_burden_group');
-      schema = baseSchema;
+Return JSON with numeric integer scores 0–100 for each key, the highest_burden_group, and a brief overall rationale.`;
+      schema = {
+        type: 'object',
+        properties: {
+          scores: buildSubmetricSchema(AIS_SUBMETRICS),
+          highest_burden_group: { type: 'string' },
+          rationale: { type: 'string' },
+        },
+        required: ['scores', 'highest_burden_group', 'rationale'],
+        additionalProperties: false,
+      };
     } else if (form_type === 'SPI') {
-      submetrics = SPI_SUBMETRICS;
-      levelMap = SPI_LEVEL_MAP;
-      formLabel = 'SPI (Social Pressure Index)';
-      prompt = `You are a CAS (Cognitive Attentional Standard) evidence analyst. Your ONLY job is to extract evidence and produce qualitative findings. You do NOT calculate scores — the scoring engine handles all mathematics.
+      prompt = `You are a CAS (Cognitive Attentional Standard) assessor using the official ASM framework.
 
 ${systemContext}
 
-For each of the following ${formLabel} sub-metrics, examine the available evidence and produce:
-1. A qualitative finding: "low" (low pressure / compliant), "moderate" (some pressure present), or "high" (high coercive pressure)
-2. A concise evidence-based narrative citing the specific design patterns or dark patterns you observed
+Score each of the following SPI (Social Pressure Index) sub-metrics on a 0–100 scale.
+- 0 = Low pressure / minimal exploitation
+- 50 = Moderate pressure
+- 100 = High pressure / significant exploitation
 
-Sub-metrics to analyze:
-${submetrics.map(m => `- ${m.key} (${m.label}): ${m.description}`).join('\n')}
+Sub-metrics:
+${SPI_SUBMETRICS.map(m => `- ${m.key} (${m.label}): ${m.description}`).join('\n')}
 
-Also write an overall rationale summarizing your evidence findings.
-
-IMPORTANT: Do not compute weighted averages or final scores. Only extract and narrate evidence.`;
+Return JSON with numeric integer scores 0–100 for each key, plus a brief overall rationale.`;
+      schema = {
+        type: 'object',
+        properties: {
+          scores: buildSubmetricSchema(SPI_SUBMETRICS),
+          rationale: { type: 'string' },
+        },
+        required: ['scores', 'rationale'],
+        additionalProperties: false,
+      };
     } else {
       return Response.json({ error: 'Invalid form_type. Must be AEA, AIS, or SPI.' }, { status: 400 });
     }
 
-    if (!schema) schema = buildEvidenceSchema(submetrics);
-
-    // LLM: Evidence Extraction + Narrative ONLY
-    const llmResult = await base44.integrations.Core.InvokeLLM({
+    const result = await base44.integrations.Core.InvokeLLM({
       prompt,
       file_urls: CAS_FRAMEWORK_DOCS,
       model: 'gpt_5_4',
       response_json_schema: schema,
     });
 
-    // Code: Convert qualitative findings → numeric values (ALL MATH IS HERE, not in LLM)
-    const scores = {};
-    for (const m of submetrics) {
-      const finding = llmResult.findings?.[m.key];
-      scores[m.key] = levelToValue(finding?.level, levelMap);
+    // Normalize scores to numbers and clamp to 0-100
+    const normalizedScores = {};
+    for (const [k, v] of Object.entries(result.scores || {})) {
+      const n = Number(v);
+      normalizedScores[k] = Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : 0;
     }
-
-    // Build per-metric narrative for display
-    const narratives = {};
-    for (const m of submetrics) {
-      narratives[m.key] = llmResult.findings?.[m.key]?.evidence || '';
-    }
-
-    const result = {
-      scores,
-      narratives,
-      rationale: llmResult.rationale || '',
-      ...(form_type === 'AIS' && { highest_burden_group: llmResult.highest_burden_group || '' }),
-    };
+    result.scores = normalizedScores;
 
     return Response.json({ success: true, result });
   } catch (error) {
