@@ -44,6 +44,7 @@ export default function AEAForm({ assessmentId, assessorEmail, existingScore, on
   const [saving, setSaving] = useState(false);
   const [autoScoring, setAutoScoring] = useState(false);
   const [autoRationale, setAutoRationale] = useState(null);
+  const [autoNarratives, setAutoNarratives] = useState({});
   const [showRerunModal, setShowRerunModal] = useState(false);
   const { toast } = useToast();
 
@@ -76,11 +77,9 @@ export default function AEAForm({ assessmentId, assessorEmail, existingScore, on
     setAutoRationale(null);
     try {
       const res = await base44.functions.invoke("autoScoreAssessment", { assessment_id: assessmentId, form_type: "AEA" });
-      const { scores: newScores, rationale } = res.data?.result || {};
-      if (newScores) {
-        // If legacy format returned, keep defaults; otherwise apply
-        if (newScores.AGD !== undefined) setMetrics(newScores);
-      }
+      const { scores: newScores, narratives, rationale } = res.data?.result || {};
+      if (newScores?.AGD !== undefined) setMetrics(newScores);
+      if (narratives) setAutoNarratives(narratives);
       if (rationale) setAutoRationale(rationale);
       toast({ title: "AEA Auto-Scored", description: "Review sub-metric scores and save when ready." });
     } catch (err) {
@@ -195,6 +194,11 @@ export default function AEAForm({ assessmentId, assessorEmail, existingScore, on
                 <span>Moderate</span>
                 <span>Acceptable</span>
               </div>
+              {autoNarratives[key] && (
+                <p className="text-xs text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/20 rounded p-2 mt-1 italic">
+                  📋 <strong>Evidence:</strong> {autoNarratives[key]}
+                </p>
+              )}
             </div>
           ))}
         </CardContent>

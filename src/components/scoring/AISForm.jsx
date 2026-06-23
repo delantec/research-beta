@@ -52,6 +52,7 @@ export default function AISForm({ assessmentId, assessorEmail, existingScore, on
   const [saving, setSaving] = useState(false);
   const [autoScoring, setAutoScoring] = useState(false);
   const [autoRationale, setAutoRationale] = useState(null);
+  const [autoNarratives, setAutoNarratives] = useState({});
   const [showRerunModal, setShowRerunModal] = useState(false);
   const { toast } = useToast();
 
@@ -83,8 +84,9 @@ export default function AISForm({ assessmentId, assessorEmail, existingScore, on
     setAutoRationale(null);
     try {
       const res = await base44.functions.invoke("autoScoreAssessment", { assessment_id: assessmentId, form_type: "AIS" });
-      const { scores: newScores, highest_burden_group, rationale } = res.data?.result || {};
+      const { scores: newScores, narratives, highest_burden_group, rationale } = res.data?.result || {};
       if (newScores?.OAB !== undefined) setMetrics(newScores);
+      if (narratives) setAutoNarratives(narratives);
       if (highest_burden_group) setBurdenGroup(highest_burden_group);
       if (rationale) setAutoRationale(rationale);
       toast({ title: "AIS Auto-Scored", description: "Review sub-metric scores and save when ready." });
@@ -219,6 +221,11 @@ export default function AISForm({ assessmentId, assessorEmail, existingScore, on
                 <span>Moderate</span>
                 <span>Significant</span>
               </div>
+              {autoNarratives[key] && (
+                <p className="text-xs text-violet-600 dark:text-violet-400 bg-violet-50 dark:bg-violet-900/20 rounded p-2 mt-1 italic">
+                  📋 <strong>Evidence:</strong> {autoNarratives[key]}
+                </p>
+              )}
             </div>
           ))}
         </CardContent>
