@@ -1,33 +1,33 @@
 /**
  * ARA — Academic Readiness Assessment
- * Measures how prepared a student is for academic work at the college/research level.
+ * Measures a student's preparedness for college-level academic work.
  *
- * Indicators:
- *   ARA-1: Prior Academic Performance (GPA proxy / transcript signals)
- *   ARA-2: Reading & Comprehension Level
- *   ARA-3: Writing Proficiency
- *   ARA-4: Quantitative Reasoning
- *   ARA-5: Critical Thinking Disposition
+ * Indicators (equal weight — simple mean):
+ *   ARA1: Academic Writing       — quality and structure of written academic work
+ *   ARA2: Critical Reading       — ability to read, interpret, and interrogate academic texts
+ *   ARA3: Research Literacy      — familiarity with research processes and academic discourse
+ *   ARA4: Information Evaluation — ability to assess source credibility and relevance
+ *   ARA5: Analytical Thinking    — capacity to reason, compare, and draw evidence-based conclusions
  *
- * Scoring Philosophy:
- *   - LLM provides qualitative level per indicator (see READINESS_LEVEL severity map)
- *   - This calculator applies weights and produces a 0–100 domain score
- *   - Higher = more academically ready
+ * Formula:
+ *   ARA = (ARA1 + ARA2 + ARA3 + ARA4 + ARA5) / 5
+ *
+ * Higher score = greater academic readiness.
  */
 
-import { weightedAverage, clamp, round } from '../../shared/utilityFunctions.js';
+import { clamp, round } from '../../shared/utilityFunctions.js';
 
 export const ARA_INDICATORS = [
-  { key: 'ARA1', label: 'Prior Academic Performance',   weight: 0.25 },
-  { key: 'ARA2', label: 'Reading & Comprehension',      weight: 0.20 },
-  { key: 'ARA3', label: 'Writing Proficiency',          weight: 0.20 },
-  { key: 'ARA4', label: 'Quantitative Reasoning',       weight: 0.20 },
-  { key: 'ARA5', label: 'Critical Thinking Disposition', weight: 0.15 },
+  { key: 'ARA1', label: 'Academic Writing',    weight: 0.20, description: 'Quality and structure of written academic work' },
+  { key: 'ARA2', label: 'Critical Reading',    weight: 0.20, description: 'Ability to read, interpret, and interrogate academic texts' },
+  { key: 'ARA3', label: 'Research Literacy',   weight: 0.20, description: 'Familiarity with research processes and academic discourse' },
+  { key: 'ARA4', label: 'Information Evaluation', weight: 0.20, description: 'Ability to assess source credibility and relevance' },
+  { key: 'ARA5', label: 'Analytical Thinking', weight: 0.20, description: 'Capacity to reason, compare, and draw evidence-based conclusions' },
 ];
 
 /**
  * Calculate the ARA domain score.
- * @param {object} scores - { ARA1: 0–100, ARA2: 0–100, ... }
+ * @param {object} scores - { ARA1: 0–100, ARA2: 0–100, ARA3: 0–100, ARA4: 0–100, ARA5: 0–100 }
  * @returns {{ domainScore: number, breakdown: object[] }}
  */
 export function calculateARA(scores) {
@@ -35,13 +35,15 @@ export function calculateARA(scores) {
     key: ind.key,
     label: ind.label,
     weight: ind.weight,
-    value: clamp(scores[ind.key] ?? 50, 0, 100),
+    description: ind.description,
+    score: clamp(scores[ind.key] ?? 50, 0, 100),
   }));
 
-  const domainScore = round(clamp(weightedAverage(items), 0, 100), 2);
+  // Equal-weight simple mean: (ARA1 + ARA2 + ARA3 + ARA4 + ARA5) / 5
+  const domainScore = round(
+    items.reduce((sum, i) => sum + i.score, 0) / items.length,
+    2
+  );
 
-  return {
-    domainScore,
-    breakdown: items.map(i => ({ ...i, score: i.value })),
-  };
+  return { domainScore, breakdown: items };
 }
