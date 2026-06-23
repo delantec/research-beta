@@ -107,31 +107,21 @@ RSIO flag IDs to use (pick 1-2 most relevant): RSIO-R1 (data representation bias
 
 Be specific and grounded in the platform's actual characteristics. Only flag what is genuinely relevant. Return ONLY valid JSON, no other text.`;
 
-    const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
-      prompt,
-      response_json_schema: {
-        type: "object",
-        properties: {
-          mode: { type: "string" },
-          severity: { type: "string" },
-          summary: { type: "string" },
-          aio_findings: {
-            type: "object",
-            properties: {
-              primary_cohort: { type: "string" },
-              triggers: { type: "array", items: { type: "object" } }
-            }
-          },
-          ddio_flags: { type: "array", items: { type: "object" } },
-          rsio_flags: { type: "array", items: { type: "object" } },
-          tre_fixes: { type: "array", items: { type: "object" } },
-          aer_entries: { type: "array", items: { type: "object" } }
-        }
-      }
-    });
+    const raw = await base44.asServiceRole.integrations.Core.InvokeLLM({ prompt });
 
-    if (!result) {
+    if (!raw) {
       return Response.json({ error: 'No analysis returned from AI' }, { status: 500 });
+    }
+
+    // Parse the LLM JSON response (strip markdown code fences if present)
+    let result;
+    try {
+      const cleaned = String(raw).replace(/```json\s*/gi, '').replace(/```/g, '').trim();
+      const start = cleaned.indexOf('{');
+      const end = cleaned.lastIndexOf('}');
+      result = JSON.parse(cleaned.slice(start, end + 1));
+    } catch (parseErr) {
+      return Response.json({ error: 'Failed to parse AI response: ' + parseErr.message }, { status: 500 });
     }
 
     // Save the SIA record
