@@ -1,33 +1,33 @@
 /**
  * CSI — College Success Index
- * Measures preparedness for the non-academic dimensions of college success.
+ * Measures behavioral and organizational readiness for college success.
  *
- * Indicators:
- *   CSI-1: Self-Regulation & Time Management
- *   CSI-2: Goal Orientation & Persistence
- *   CSI-3: Institutional Navigation Ability
- *   CSI-4: Collaborative & Peer Learning Skills
- *   CSI-5: Help-Seeking Behavior
+ * Indicators (equal weight — simple mean):
+ *   CSI1: Time Management     — ability to allocate and prioritize time effectively
+ *   CSI2: Study Habits        — consistency and quality of study routines and practices
+ *   CSI3: Organization        — capacity to manage materials, tasks, and deadlines
+ *   CSI4: Goal Setting        — ability to define, track, and work toward academic goals
+ *   CSI5: Academic Persistence — resilience and sustained effort through academic challenges
  *
- * Scoring Philosophy:
- *   - LLM provides qualitative level per indicator
- *   - This calculator applies weights deterministically
- *   - Higher = stronger college success readiness
+ * Formula:
+ *   CSI = (TimeManagement + StudyHabits + Organization + GoalSetting + AcademicPersistence) / 5
+ *
+ * Higher score = stronger college success readiness.
  */
 
-import { weightedAverage, clamp, round } from '../../shared/utilityFunctions.js';
+import { clamp, round } from '../../shared/utilityFunctions.js';
 
 export const CSI_INDICATORS = [
-  { key: 'CSI1', label: 'Self-Regulation & Time Management',  weight: 0.25 },
-  { key: 'CSI2', label: 'Goal Orientation & Persistence',     weight: 0.20 },
-  { key: 'CSI3', label: 'Institutional Navigation Ability',   weight: 0.20 },
-  { key: 'CSI4', label: 'Collaborative & Peer Learning',      weight: 0.20 },
-  { key: 'CSI5', label: 'Help-Seeking Behavior',              weight: 0.15 },
+  { key: 'CSI1', label: 'Time Management',      weight: 0.20, description: 'Ability to allocate and prioritize time effectively' },
+  { key: 'CSI2', label: 'Study Habits',          weight: 0.20, description: 'Consistency and quality of study routines and practices' },
+  { key: 'CSI3', label: 'Organization',          weight: 0.20, description: 'Capacity to manage materials, tasks, and deadlines' },
+  { key: 'CSI4', label: 'Goal Setting',          weight: 0.20, description: 'Ability to define, track, and work toward academic goals' },
+  { key: 'CSI5', label: 'Academic Persistence',  weight: 0.20, description: 'Resilience and sustained effort through academic challenges' },
 ];
 
 /**
  * Calculate the CSI domain score.
- * @param {object} scores - { CSI1: 0–100, CSI2: 0–100, ... }
+ * @param {object} scores - { CSI1: 0–100, CSI2: 0–100, CSI3: 0–100, CSI4: 0–100, CSI5: 0–100 }
  * @returns {{ domainScore: number, breakdown: object[] }}
  */
 export function calculateCSI(scores) {
@@ -35,13 +35,15 @@ export function calculateCSI(scores) {
     key: ind.key,
     label: ind.label,
     weight: ind.weight,
-    value: clamp(scores[ind.key] ?? 50, 0, 100),
+    description: ind.description,
+    score: clamp(scores[ind.key] ?? 50, 0, 100),
   }));
 
-  const domainScore = round(clamp(weightedAverage(items), 0, 100), 2);
+  // Equal-weight simple mean: (CSI1 + CSI2 + CSI3 + CSI4 + CSI5) / 5
+  const domainScore = round(
+    items.reduce((sum, i) => sum + i.score, 0) / items.length,
+    2
+  );
 
-  return {
-    domainScore,
-    breakdown: items.map(i => ({ ...i, score: i.value })),
-  };
+  return { domainScore, breakdown: items };
 }
