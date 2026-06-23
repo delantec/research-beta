@@ -321,16 +321,132 @@ Deno.serve(async (req) => {
 
     // ── 3. SCORING ──
     addSectionHeader('3. C.A.S. Scoring (AEA / AIS / SPI)');
+
+    // Indicator labels & descriptions per domain — mirror of the scoring forms
+    const DOMAIN_META = {
+      AEA: {
+        title: 'Attention Extraction Assessment',
+        formula: 'AEA = (Notification Pressure + Infinite Scroll + Variable Rewards + Engagement Loops) / 4',
+        indicators: {
+          NotificationPressure: 'Notification Pressure — volume and urgency of push notifications designed to pull users back.',
+          InfiniteScroll: 'Infinite Scroll — bottomless feed mechanics that remove natural stopping cues.',
+          VariableRewards: 'Variable Rewards — unpredictable reward intervals that create compulsive checking.',
+          EngagementLoops: 'Engagement Loops — designed feedback loops that cycle users back into interactions.',
+        },
+      },
+      AIS: {
+        title: 'Algorithmic Influence Scoring',
+        formula: 'AIS = (Personalization Depth + Algorithm Opacity + Recommendation Strength + Behavioral Prediction) / 4',
+        indicators: {
+          PersonalizationDepth: 'Personalization Depth — how deeply content is tailored to the individual.',
+          AlgorithmOpacity: 'Algorithm Opacity — how hidden the ranking logic is from the user.',
+          RecommendationStrength: 'Recommendation Strength — force with which content is pushed at the user.',
+          BehavioralPrediction: 'Behavioral Prediction — extent the system predicts and pre-empts user behavior.',
+        },
+      },
+      SPI: {
+        title: 'Social Pressure Indicators',
+        formula: 'SPI = (Social Validation + Scarcity Mechanics + FOMO + Peer Influence) / 4',
+        indicators: {
+          SocialValidation: 'Social Validation — reliance on likes, follows, and approval signals.',
+          ScarcityMechanics: 'Scarcity Mechanics — artificial limits and expiring content driving urgency.',
+          FOMO: 'FOMO — fear-of-missing-out cues that compel constant return.',
+          PeerInfluence: 'Peer Influence — pressure created by visible peer activity and comparison.',
+        },
+      },
+    };
+    const LEVEL_LABEL = (v) => {
+      if (v >= 100) return 'Severe'; if (v >= 80) return 'High'; if (v >= 60) return 'Moderate';
+      if (v >= 40) return 'Low'; if (v >= 20) return 'Minimal'; return 'None';
+    };
+    const DOMAIN_CLASS = (s) => {
+      if (s < 20) return { label: 'Minimal', band: '0–19' };
+      if (s < 40) return { label: 'Low', band: '20–39' };
+      if (s < 60) return { label: 'Moderate', band: '40–59' };
+      if (s < 80) return { label: 'Elevated', band: '60–79' };
+      if (s < 90) return { label: 'Severe', band: '80–89' };
+      return { label: 'Critical', band: '90–100' };
+    };
+
     if (scores.length > 0) {
+      doc.setFontSize(8); doc.setFont(undefined, 'italic'); doc.setTextColor(100, 100, 100);
+      addTextBlock('Each domain score is the average of four indicators, each rated on a 0–100 scale (0=None, 20=Minimal, 40=Low, 60=Moderate, 80=High, 100=Severe). The breakdown below shows how every indicator contributed and why the domain landed in its classification band.');
+      doc.setTextColor(0, 0, 0); doc.setFont(undefined, 'normal');
+      y += 2;
+
       scores.forEach((score) => {
-        checkNewPage();
-        doc.setFontSize(11); doc.setFont(undefined, 'bold');
-        doc.text(`${score.form_type} — Total Score: ${score.total ?? 'N/A'}`, margin, y); y += 6;
-        doc.setFontSize(9); doc.setFont(undefined, 'normal');
-        doc.text(`Assessor: ${score.assessor_email}`, margin + 5, y); y += 5;
-        if (score.saved_at) { doc.text(`Date: ${new Date(score.saved_at).toLocaleDateString()}`, margin + 5, y); y += 5; }
-        if (score.highest_burden_group) { doc.text(`Highest Burden Group: ${score.highest_burden_group}`, margin + 5, y); y += 5; }
-        y += 3;
+        const meta = DOMAIN_META[score.form_type];
+        const total = typeof score.total === 'number' ? score.total : null;
+        const cls = total != null ? DOMAIN_CLASS(total) : null;
+
+        checkNewPage(20);
+        // Domain header bar
+        doc.setFillColor(238, 242, 255);
+        doc.rect(margin, y - 2, contentWidth, 10, 'F');
+        doc.setFontSize(11); doc.setFont(undefined, 'bold'); doc.setTextColor(67, 56, 202);
+        doc.text(`${score.form_type}${meta ? ' — ' + meta.title : ''}`, margin + 3, y + 5);
+        if (total != null) {
+          const tTxt = `${total.toFixed(2)} / 100  (${cls.label})`;
+          doc.text(tTxt, pageWidth - margin - 3 - doc.getTextWidth(tTxt), y + 5);
+        }
+        doc.setTextColor(0, 0, 0);
+        y += 13;
+
+        doc.setFontSize(8.5); doc.setFont(undefined, 'normal');
+        doc.text(`Assessor: ${score.assessor_email}`, margin + 3, y);
+        if (score.saved_at) doc.text(`Date: ${new Date(score.saved_at).toLocaleDateString()}`, pageWidth - margin - 3 - doc.getTextWidth(`Date: ${new Date(score.saved_at).toLocaleDateString()}`), y);
+        y += 5;
+        if (score.highest_burden_group) { doc.text(`Highest Burden Group: ${score.highest_burden_group}`, margin + 3, y); y += 5; }
+
+        // Per-indicator breakdown
+        let parsed = null;
+        try { parsed = score.scores ? JSON.parse(score.scores) : null; } catch (_) { parsed = null; }
+        if (parsed && meta) {
+          const keys = Object.keys(meta.indicators);
+          checkNewPage(8);
+          doc.setFontSize(8.5); doc.setFont(undefined, 'bold'); doc.setTextColor(80, 80, 80);
+          doc.text('Indicator Contributions:', margin + 3, y); y += 5;
+          doc.setTextColor(0, 0, 0);
+          let sum = 0; let counted = 0;
+          keys.forEach((k) => {
+            const val = Number(parsed[k]);
+            const v = Number.isFinite(val) ? val : 0;
+            sum += v; counted += 1;
+            checkNewPage(9);
+            doc.setFontSize(8.5); doc.setFont(undefined, 'bold');
+            doc.text(`• ${v} (${LEVEL_LABEL(v)})`, margin + 6, y);
+            doc.setFont(undefined, 'normal');
+            const desc = doc.splitTextToSize(meta.indicators[k], contentWidth - 34);
+            doc.text(desc, margin + 28, y);
+            y += Math.max(4.5, desc.length * 4) + 1.5;
+          });
+          // Show the arithmetic
+          checkNewPage(8);
+          doc.setFontSize(8.5); doc.setFont(undefined, 'italic'); doc.setTextColor(90, 90, 90);
+          const calcStr = `Calculation: (${keys.map(k => Number.isFinite(Number(parsed[k])) ? Number(parsed[k]) : 0).join(' + ')}) / ${counted} = ${(sum / (counted || 1)).toFixed(2)}`;
+          const cLines = doc.splitTextToSize(calcStr, contentWidth - 6);
+          doc.text(cLines, margin + 3, y); y += cLines.length * 4 + 1;
+          const fLines = doc.splitTextToSize(meta.formula, contentWidth - 6);
+          doc.text(fLines, margin + 3, y); y += fLines.length * 4 + 1.5;
+          doc.setTextColor(0, 0, 0); doc.setFont(undefined, 'normal');
+        }
+
+        // Why this classification
+        if (total != null && cls) {
+          checkNewPage(10);
+          doc.setFontSize(8.5); doc.setFont(undefined, 'bold');
+          doc.text('Why this score:', margin + 3, y); y += 4.5;
+          doc.setFont(undefined, 'normal');
+          const why = `A domain score of ${total.toFixed(2)} falls in the ${cls.band} band, classified as "${cls.label}". ` +
+            (total >= 80 ? 'This indicates severe-to-critical attention risk driven by high-intensity indicators above.'
+              : total >= 60 ? 'This indicates elevated attention risk; one or more indicators are rated High or above.'
+              : total >= 40 ? 'This indicates moderate attention risk from a mix of mid-range indicators.'
+              : total >= 20 ? 'This indicates low attention risk; indicators are mostly minimal with limited extraction pressure.'
+              : 'This indicates minimal attention risk; indicators show little to no extraction pressure.');
+          const wLines = doc.splitTextToSize(why, contentWidth - 6);
+          doc.text(wLines, margin + 3, y); y += wLines.length * 4 + 4;
+        }
+        y += 2;
       });
     } else {
       addTextBlock('No scores recorded for this assessment.');
