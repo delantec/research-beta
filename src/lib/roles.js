@@ -51,9 +51,9 @@ export const canTakeActions = (user) => true;
 // Researchers are the primary users in this beta
 export const isResearcherUser = (user) => !isAdmin(user) && user?.role === 'researcher';
 
-// Export: admins can export directly; researchers can request
-export const canExportReports = (user) => isAdmin(user);
-export const mustRequestExportApproval = (user) => isResearcher(user);
+// Export: research-only beta — everyone exports directly, no approval needed
+export const canExportReports = (user) => !!user;
+export const mustRequestExportApproval = (user) => false;
 export const canApproveExports = (user) => isAdmin(user);
 
 export const isSuperAdmin = (user) => isAdmin(user);
