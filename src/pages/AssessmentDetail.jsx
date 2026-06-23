@@ -329,13 +329,13 @@ export default function AssessmentDetail() {
               <Tabs defaultValue="aea">
                 <TabsList className="bg-slate-100 dark:bg-slate-800 p-1 rounded-xl mb-4">
                   <TabsTrigger value="aea" className="rounded-lg font-semibold text-sm px-4">
-                    AEA {aeaScore && <span className="ml-1.5 text-xs bg-indigo-200 text-indigo-800 px-1.5 py-0.5 rounded-full">{aeaScore.total}</span>}
+                    AEA {aeaScore && <span className="ml-1.5 text-xs bg-indigo-200 text-indigo-800 px-1.5 py-0.5 rounded-full">{parseFloat(aeaScore.total.toFixed(2))}</span>}
                   </TabsTrigger>
                   <TabsTrigger value="ais" className="rounded-lg font-semibold text-sm px-4">
-                    AIS {aisScore && <span className="ml-1.5 text-xs bg-violet-200 text-violet-800 px-1.5 py-0.5 rounded-full">{aisScore.total}</span>}
+                    AIS {aisScore && <span className="ml-1.5 text-xs bg-violet-200 text-violet-800 px-1.5 py-0.5 rounded-full">{parseFloat(aisScore.total.toFixed(2))}</span>}
                   </TabsTrigger>
                   <TabsTrigger value="spi" className="rounded-lg font-semibold text-sm px-4">
-                    SPI {spiScore && <span className="ml-1.5 text-xs bg-emerald-200 text-emerald-800 px-1.5 py-0.5 rounded-full">{spiScore.total}</span>}
+                    SPI {spiScore && <span className="ml-1.5 text-xs bg-emerald-200 text-emerald-800 px-1.5 py-0.5 rounded-full">{parseFloat(spiScore.total.toFixed(2))}</span>}
                   </TabsTrigger>
                 </TabsList>
                 <TabsContent value="aea">
