@@ -196,7 +196,7 @@ ${JSON.stringify(llmContext, null, 2)}`;
     const reportContent = await base44.integrations.Core.InvokeLLM({
       prompt: llmPrompt,
       response_json_schema: reportSchema,
-      model: 'claude_sonnet_4_6',
+      model: 'claude_opus_4_8',
     });
 
     // ── Render to PDF with academic typography ──
