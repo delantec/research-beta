@@ -203,7 +203,7 @@ Deno.serve(async (req) => {
     // ── QUICK REFERENCE ──────────────────────────────────────────
     doc.addPage();
     y = 20;
-    addH1('Quick Reference — What Does Each Score Mean?');
+    addH1('Quick Reference: What Does Each Score Mean?');
     addText('You do not need to memorize these. The platform will interpret them for you. This is just for reference if you are curious.');
 
     y += 4;
@@ -217,38 +217,6 @@ Deno.serve(async (req) => {
     y += 2;
     addH2('SPI — Safeguard Presence Index');
     addText('Measures whether the platform gives users tools to protect themselves — like limits, timers, or the ability to turn off recommendations. A higher score here is a good thing. It means more safety features are present.');
-
-    // ── CERTIFICATION TIERS ──────────────────────────────────────
-    doc.addPage();
-    y = 20;
-    addH1('What Happens After? — Certification Tiers');
-    addText('Once your assessment is approved, the platform is assigned one of four outcomes. Think of it like a restaurant health inspection score.');
-
-    y += 6;
-
-    const tiers = [
-      { label: 'Platinum', emoji: '[Platinum]', color: [180, 150, 220], desc: 'The best possible outcome. The platform has very low attention extraction and strong user safety tools. Rare and impressive.' },
-      { label: 'Gold', emoji: '[Gold]', color: [210, 170, 50], desc: 'Very good. The platform has moderate issues but handles them well. Most responsible platforms aim for this.' },
-      { label: 'Silver', emoji: '[Silver]', color: [160, 170, 180], desc: 'Acceptable. There are some problems, but they are within a manageable range. Work is needed but the platform passes.' },
-      { label: 'Does Not Meet Standard', emoji: '[!]', color: [200, 60, 60], desc: 'The platform failed. It poses too much risk to users. It must make changes before it can be certified.' },
-    ];
-
-    tiers.forEach(tier => {
-      checkPage(20);
-      doc.setFillColor(245, 245, 250);
-      doc.setDrawColor(...tier.color);
-      doc.roundedRect(20, y, pageWidth - 40, 18, 2, 2, 'FD');
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(12);
-      doc.setTextColor(...tier.color);
-      doc.text(`${tier.emoji}  ${tier.label}`, 26, y + 7, { isInputVisual: false });
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(10);
-      doc.setTextColor(60, 60, 60);
-      const lines = doc.splitTextToSize(tier.desc, pageWidth - 60);
-      lines.forEach((line, i) => doc.text(line, 26, y + 13 + i * 4));
-      y += 22;
-    });
 
     // ── COMMON QUESTIONS ─────────────────────────────────────────
     doc.addPage();
