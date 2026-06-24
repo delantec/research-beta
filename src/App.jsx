@@ -13,6 +13,7 @@ import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 // CAS Platform pages
 import ComingSoon from './pages/ComingSoon';
 import Signup from './pages/Signup';
+import ProfileSetup from './pages/ProfileSetup';
 import CasDashboard from './pages/CasDashboard';
 import NewAssessment from './pages/NewAssessment';
 import AssessmentList from './pages/AssessmentList';
@@ -55,7 +56,7 @@ const LayoutWrapper = ({ children, currentPageName }) =>
   </Layout>;
 
 const AuthenticatedApp = () => {
-  const { isLoadingAuth, isLoadingPublicSettings, authError, isAuthenticated, navigateToLogin } = useAuth();
+  const { isLoadingAuth, isLoadingPublicSettings, authError, isAuthenticated, isProfileComplete, user } = useAuth();
   const location = useLocation();
 
   // Coming Soon — shown regardless of auth state
@@ -81,10 +82,16 @@ const AuthenticatedApp = () => {
     // All other auth errors: just render routes — protected pages will handle auth themselves
   }
 
+  // Force profile completion for authenticated, non-admin users
+  if (isAuthenticated && user?.role !== 'admin' && !isProfileComplete && location.pathname !== '/signup') {
+    return <ProfileSetup />;
+  }
+
   return (
     <Routes>
       {/* CAS Platform routes — wrapped in Layout */}
       <Route path="/signup" element={<Signup />} />
+      <Route path="/profile-setup" element={<ProfileSetup />} />
       <Route path="/" element={<LayoutWrapper currentPageName="CasDashboard"><CasDashboard /></LayoutWrapper>} />
       <Route path="/cas-dashboard" element={<LayoutWrapper currentPageName="CasDashboard"><CasDashboard /></LayoutWrapper>} />
       <Route path="/new-assessment" element={<LayoutWrapper currentPageName="NewAssessment"><NewAssessment /></LayoutWrapper>} />

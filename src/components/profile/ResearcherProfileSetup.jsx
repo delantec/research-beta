@@ -10,12 +10,14 @@ export default function ResearcherProfileSetup({ user, onComplete }) {
   const [firstName, setFirstName] = useState(user?.first_name || "");
   const [lastName, setLastName] = useState(user?.last_name || "");
   const [school, setSchool] = useState(user?.school || "");
+  const [schoolEmail, setSchoolEmail] = useState(user?.school_email || "");
   const [major, setMajor] = useState(user?.major || "");
+  const [reasonForAccess, setReasonForAccess] = useState(user?.reason_for_access || "");
   const [accepted, setAccepted] = useState(user?.profile_warning_accepted || false);
   const [saving, setSaving] = useState(false);
 
   const hasEduEmail = user?.email?.endsWith('.edu');
-  const isComplete = firstName.trim() && lastName.trim() && school.trim() && major.trim() && accepted && hasEduEmail;
+  const isComplete = firstName.trim() && lastName.trim() && school.trim() && schoolEmail.trim() && major.trim() && reasonForAccess.trim() && accepted && hasEduEmail;
 
   const handleSave = async () => {
     if (!isComplete) return;
@@ -25,8 +27,11 @@ export default function ResearcherProfileSetup({ user, onComplete }) {
         first_name: firstName.trim(),
         last_name: lastName.trim(),
         school: school.trim(),
+        school_email: schoolEmail.trim(),
         major: major.trim(),
+        reason_for_access: reasonForAccess.trim(),
         profile_warning_accepted: true,
+        assessment_limit: 3,
       });
       onComplete?.();
     } catch (e) {
@@ -37,7 +42,7 @@ export default function ResearcherProfileSetup({ user, onComplete }) {
   };
 
   // If profile is already complete, show a summary
-  if (user?.profile_warning_accepted && user?.school && user?.major) {
+  if (user?.profile_warning_accepted && user?.school && user?.major && user?.school_email && user?.reason_for_access) {
     return (
       <Card className="border-emerald-200 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-900/20 shadow-sm">
         <CardContent className="py-4 px-5">
@@ -55,12 +60,20 @@ export default function ResearcherProfileSetup({ user, onComplete }) {
               <p className="text-slate-800 dark:text-slate-200 font-medium">{user.school}</p>
             </div>
             <div>
+              <span className="text-slate-500 dark:text-slate-400 text-xs">School Email</span>
+              <p className="text-slate-800 dark:text-slate-200 font-medium">{user.school_email}</p>
+            </div>
+            <div>
               <span className="text-slate-500 dark:text-slate-400 text-xs">Major</span>
               <p className="text-slate-800 dark:text-slate-200 font-medium">{user.major}</p>
             </div>
             <div>
-              <span className="text-slate-500 dark:text-slate-400 text-xs">Email</span>
-              <p className="text-slate-800 dark:text-slate-200 font-medium">{user.email}</p>
+              <span className="text-slate-500 dark:text-slate-400 text-xs">Reason for Access</span>
+              <p className="text-slate-800 dark:text-slate-200 font-medium">{user.reason_for_access}</p>
+            </div>
+            <div>
+              <span className="text-slate-500 dark:text-slate-400 text-xs">Assessment Limit</span>
+              <p className="text-slate-800 dark:text-slate-200 font-medium">3 assessments</p>
             </div>
           </div>
         </CardContent>
@@ -142,6 +155,18 @@ export default function ResearcherProfileSetup({ user, onComplete }) {
             />
           </div>
           <div>
+            <Label className="text-sm text-slate-700 dark:text-slate-200">
+              School Email <span className="text-red-500">*</span>
+            </Label>
+            <Input
+              value={schoolEmail}
+              onChange={(e) => setSchoolEmail(e.target.value)}
+              placeholder="e.g. name@university.edu"
+              type="email"
+              className="mt-1"
+            />
+          </div>
+          <div>
             <Label className="text-sm text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
               <BookOpen className="w-3.5 h-3.5 text-slate-400" />
               Major / Field of Study <span className="text-red-500">*</span>
@@ -150,6 +175,17 @@ export default function ResearcherProfileSetup({ user, onComplete }) {
               value={major}
               onChange={(e) => setMajor(e.target.value)}
               placeholder="e.g. Computer Science"
+              className="mt-1"
+            />
+          </div>
+          <div>
+            <Label className="text-sm text-slate-700 dark:text-slate-200">
+              Reason for Access <span className="text-red-500">*</span>
+            </Label>
+            <Input
+              value={reasonForAccess}
+              onChange={(e) => setReasonForAccess(e.target.value)}
+              placeholder="e.g. Academic research project"
               className="mt-1"
             />
           </div>

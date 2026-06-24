@@ -14,6 +14,19 @@ export const AuthProvider = ({ children }) => {
   const [authError, setAuthError] = useState(null);
   const [appPublicSettings, setAppPublicSettings] = useState(null); // Contains only { id, public_settings }
 
+  const isProfileComplete = (userObj) => {
+    if (!userObj) return false;
+    return (
+      userObj.first_name &&
+      userObj.last_name &&
+      userObj.school &&
+      userObj.school_email &&
+      userObj.major &&
+      userObj.reason_for_access &&
+      userObj.profile_warning_accepted
+    );
+  };
+
   useEffect(() => {
     checkAppState();
   }, []);
@@ -132,6 +145,7 @@ export const AuthProvider = ({ children }) => {
       navigateToLogin,
       checkAppState,
       isObserver: isObserverUser(user),
+      isProfileComplete: isProfileComplete(user),
     }}>
       {children}
     </AuthContext.Provider>
