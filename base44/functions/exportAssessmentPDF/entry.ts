@@ -468,8 +468,8 @@ ${JSON.stringify(llmContext, null, 2)}`;
     const pdfBytes = doc.output('arraybuffer');
     const pdfFile = new File([pdfBytes], `C.A.S.-Assessment-${assessmentId}.pdf`, { type: 'application/pdf' });
     const uploadResult = await base44.integrations.Core.UploadFile({ file: pdfFile });
-    const fileUrl = uploadResult?.file_url || uploadResult?.url;
-    if (!fileUrl) return Response.json({ error: 'Failed to upload PDF' }, { status: 500 });
+    const fileUrl = uploadResult?.file_url || uploadResult?.url || uploadResult?.data?.file_url;
+    if (!fileUrl) return Response.json({ error: `Failed to upload PDF: ${JSON.stringify(uploadResult)}` }, { status: 500 });
     return Response.json({ fileUrl });
   } catch (error) {
     console.error('Error exporting assessment:', error);
