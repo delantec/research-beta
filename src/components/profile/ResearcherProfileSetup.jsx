@@ -84,7 +84,7 @@ export default function ResearcherProfileSetup({ user, onComplete }) {
               Any false information will result in profile being deleted and an IP ban.
             </p>
             <p className="text-xs text-red-600 dark:text-red-500 mt-0.5">
-              All researcher profiles are verified. Use your real name, institution, and .edu email.
+              All researcher profiles are verified. Use your real name and institution.
             </p>
           </div>
         </div>
