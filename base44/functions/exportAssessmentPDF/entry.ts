@@ -196,7 +196,7 @@ ${JSON.stringify(llmContext, null, 2)}`;
     const reportContent = await base44.integrations.Core.InvokeLLM({
       prompt: llmPrompt,
       response_json_schema: reportSchema,
-      model: 'claude_sonnet_4_6',
+      model: 'gpt_5_mini',
     });
 
     // Enforce the canonical C.A.S. citation in every report, deduped.
