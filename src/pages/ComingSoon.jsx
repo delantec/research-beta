@@ -32,7 +32,7 @@ export default function ComingSoon() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const timer = setTimeout(() => navigate('/signup'), 2500);
+    const timer = setTimeout(() => navigate('/signup'), 4000);
     return () => clearTimeout(timer);
   }, [navigate]);
 
