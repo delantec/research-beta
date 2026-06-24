@@ -21,44 +21,37 @@ export const AuthProvider = ({ children }) => {
   const checkAppState = async () => {
     try {
       setIsLoadingPublicSettings(true);
+      setIsLoadingAuth(true);
       setAuthError(null);
       
-      // First, check app public settings (with token if available)
-      // This will tell us if auth is required, user not registered, etc.
       const appClient = createAxiosClient({
         baseURL: `${appParams.serverUrl}/api/apps/public`,
         headers: {
           'X-App-Id': appParams.appId
         },
-        token: appParams.token, // Include token if available
+        token: appParams.token,
         interceptResponses: true
       });
       
-      try {
-        const publicSettings = await appClient.get(`/prod/public-settings/by-id/${appParams.appId}`);
-        setAppPublicSettings(publicSettings);
-        
-        // If we got the app public settings successfully, check if user is authenticated
-        if (appParams.token) {
-          await checkUserAuth();
-        } else {
-          setIsLoadingAuth(false);
-          setIsAuthenticated(false);
-        }
+      // Run both in parallel
+      const [publicSettingsResult, authResult] = await Promise.allSettled([
+        appClient.get(`/prod/public-settings/by-id/${appParams.appId}`),
+        appParams.token ? base44.auth.me() : Promise.resolve(null)
+      ]);
+      
+      // Handle public settings
+      if (publicSettingsResult.status === 'fulfilled') {
+        setAppPublicSettings(publicSettingsResult.value);
         setIsLoadingPublicSettings(false);
-      } catch (appError) {
+      } else {
+        const appError = publicSettingsResult.reason;
         console.error('App state check failed:', appError);
         
-        // Handle app-level errors
-        if (appError.status === 403 && appError.data?.extra_data?.reason) {
-          const reason = appError.data.extra_data.reason;
-          if (reason === 'user_not_registered') {
-            setAuthError({
-              type: 'user_not_registered',
-              message: 'User not registered for this app'
-            });
-          }
-          // auth_required is expected for private apps — don't redirect, let pages handle it
+        if (appError.status === 403 && appError.data?.extra_data?.reason === 'user_not_registered') {
+          setAuthError({
+            type: 'user_not_registered',
+            message: 'User not registered for this app'
+          });
         } else {
           setAuthError({
             type: 'unknown',
@@ -66,8 +59,28 @@ export const AuthProvider = ({ children }) => {
           });
         }
         setIsLoadingPublicSettings(false);
-        setIsLoadingAuth(false);
       }
+      
+      // Handle user auth
+      if (authResult.status === 'fulfilled' && authResult.value) {
+        setUser(authResult.value);
+        setIsAuthenticated(true);
+      } else if (authResult.status === 'rejected') {
+        console.error('User auth check failed:', authResult.reason);
+        setIsAuthenticated(false);
+        if (!authError) {
+          const err = authResult.reason;
+          if (err.status === 401 || err.status === 403) {
+            setAuthError({
+              type: 'auth_required',
+              message: 'Authentication required'
+            });
+          }
+        }
+      } else {
+        setIsAuthenticated(false);
+      }
+      setIsLoadingAuth(false);
     } catch (error) {
       console.error('Unexpected error:', error);
       setAuthError({
@@ -76,29 +89,6 @@ export const AuthProvider = ({ children }) => {
       });
       setIsLoadingPublicSettings(false);
       setIsLoadingAuth(false);
-    }
-  };
-
-  const checkUserAuth = async () => {
-    try {
-      // Now check if the user is authenticated
-      setIsLoadingAuth(true);
-      const currentUser = await base44.auth.me();
-      setUser(currentUser);
-      setIsAuthenticated(true);
-      setIsLoadingAuth(false);
-    } catch (error) {
-      console.error('User auth check failed:', error);
-      setIsLoadingAuth(false);
-      setIsAuthenticated(false);
-      
-      // If user auth fails, it might be an expired token
-      if (error.status === 401 || error.status === 403) {
-        setAuthError({
-          type: 'auth_required',
-          message: 'Authentication required'
-        });
-      }
     }
   };
 
