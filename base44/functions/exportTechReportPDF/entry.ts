@@ -38,23 +38,7 @@ Deno.serve(async (req) => {
     const compliance = docs.compliance_report || {};
     const roadmap = docs.improvement_roadmap || {};
 
-    // Fallback: if raw scores are missing indicators, fetch live Score records from DB
-    if (raw?.scores) {
-      const needsFetch = !raw.scores.aea?.indicators && !raw.scores.ais?.indicators && !raw.scores.spi?.indicators;
-      if (needsFetch) {
-        try {
-          const liveScores = await base44.asServiceRole.entities.Score.filter({ assessment_id: assessmentId });
-          liveScores.forEach((rec) => {
-            const key = rec.form_type?.toLowerCase();
-            if (!key || !raw.scores[key]) return;
-            if (!raw.scores[key].indicators) {
-              try { raw.scores[key].indicators = rec.scores ? JSON.parse(rec.scores) : null; } catch (_) {}
-            }
-            if (raw.scores[key].total == null && rec.total != null) raw.scores[key].total = rec.total;
-          });
-        } catch (_) {}
-      }
-    }
+    // Skip DB fetch — assume output_documents is complete; live Score fetch is too slow
 
     // ── PDF setup ──
     const doc = new jsPDF({ unit: 'pt', format: 'letter' });
@@ -521,16 +505,10 @@ Deno.serve(async (req) => {
     labeledBlock('Validity', roadmap.validity);
     if (roadmap.ethics_disclaimer) colorBox(roadmap.ethics_disclaimer, 255, 248, 220);
 
-    // ── PAGE NUMBERS & RUNNING HEADERS ──
+    // ── PAGE NUMBERS (no running headers to reduce overhead) ──
     const totalPages = doc.internal.getNumberOfPages();
     for (let p = 1; p <= totalPages; p++) {
       doc.setPage(p);
-      if (p > 1) {
-        doc.setFont(F, 'italic'); doc.setFontSize(8); doc.setTextColor(130, 130, 140);
-        doc.text(`Full Assessment Report — ${assessment.organization_name}`, margin, margin - 24);
-        doc.setDrawColor(210, 210, 220); doc.setLineWidth(0.4);
-        doc.line(margin, margin - 18, margin + contentWidth, margin - 18);
-      }
       doc.setFont(F, 'normal'); doc.setFontSize(8); doc.setTextColor(130, 130, 140);
       doc.text(`Page ${p} of ${totalPages}`, pageWidth / 2, pageHeight - margin / 2, { align: 'center' });
     }
