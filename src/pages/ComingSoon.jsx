@@ -1,4 +1,5 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 
 function CircuitLine({ top, left, width, angle, delay, duration }) {
   return (
@@ -28,6 +29,12 @@ function Particle({ top, left, delay, size }) {
 }
 
 export default function ComingSoon() {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const timer = setTimeout(() => navigate('/cas-dashboard'), 2500);
+    return () => clearTimeout(timer);
+  }, [navigate]);
 
   const particles = useMemo(() => [
     { top: 12, left: 8, delay: 0, size: 3 },
