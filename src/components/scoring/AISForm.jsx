@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
-import { Save, Loader2, Info, Sparkles, RotateCcw, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { Save, Loader2, Info, Cpu, RotateCcw, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import ScoreRerunModal from "./ScoreRerunModal";
 import { computeAIS, getDomainClassification } from "@/lib/casScoring";
@@ -113,14 +113,14 @@ export default function AISForm({ assessmentId, assessorEmail, existingScore, on
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-3 p-3 bg-violet-50 dark:bg-violet-900/20 border border-violet-200 dark:border-violet-700 rounded-lg">
         <div className="flex items-start gap-2 flex-1">
-          <Sparkles className="w-4 h-4 text-violet-600 dark:text-violet-400 mt-0.5 flex-shrink-0" />
+          <Cpu className="w-4 h-4 text-violet-600 dark:text-violet-400 mt-0.5 flex-shrink-0" />
           <div className="text-sm text-violet-700 dark:text-violet-300">
-            {autoRationale ? <span><strong>AI Rationale:</strong> {autoRationale}</span>
-              : <span><strong>Auto-Score:</strong> AI evaluates Personalization Depth, Algorithm Opacity, Recommendation Strength, and Behavioral Prediction.</span>}
+            {autoRationale ? <span><strong>C.A.S. Algorithm Rationale:</strong> {autoRationale}</span>
+              : <span><strong>Auto-Score:</strong> C.A.S. Algorithm evaluates Personalization Depth, Algorithm Opacity, Recommendation Strength, and Behavioral Prediction.</span>}
           </div>
         </div>
         <Button size="sm" onClick={handleAutoScore} disabled={autoScoring} className="bg-violet-600 hover:bg-violet-700 text-white text-xs h-8 flex-shrink-0">
-          {autoScoring ? <><Loader2 className="w-3 h-3 animate-spin mr-1" />Scoring...</> : <><Sparkles className="w-3 h-3 mr-1" />Auto-Score</>}
+          {autoScoring ? <><Loader2 className="w-3 h-3 animate-spin mr-1" />Scoring...</> : <><Cpu className="w-3 h-3 mr-1" />Auto-Score</>}
         </Button>
       </div>
 

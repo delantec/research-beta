@@ -149,7 +149,7 @@ export default function AlgorithmScanReport({ assessment, onRefresh }) {
 
         {scanning && (
           <div className="p-4 rounded-xl bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800">
-            <p className="text-sm font-semibold text-blue-800 dark:text-blue-200">Crawling website and running AI analysis…</p>
+            <p className="text-sm font-semibold text-blue-800 dark:text-blue-200">Crawling website and running C.A.S. Algorithm analysis…</p>
             <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">This may take 30–90 seconds.</p>
           </div>
         )}
