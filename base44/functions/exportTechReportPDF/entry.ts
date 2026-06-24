@@ -4,6 +4,13 @@ import { jsPDF } from 'npm:jspdf@4.0.0';
 const CANONICAL_CITATION = 'Clark, D. (2026). Cognitive Attentional Standards Platform (C.A.S.): Research Platform (C.A.S.edu). Institute for Digital Equity and Attention Science (I.D.E.A.S.).';
 
 const safeParse = (v) => { try { return v ? JSON.parse(v) : null; } catch { return null; } };
+const prettyKey = (k) => String(k).replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+const toCell = (v) => {
+  if (v === null || v === undefined) return '—';
+  if (typeof v === 'boolean') return v ? 'Yes' : 'No';
+  if (typeof v === 'object') return JSON.stringify(v);
+  return String(v);
+};
 
 Deno.serve(async (req) => {
   try {
@@ -18,7 +25,9 @@ Deno.serve(async (req) => {
     const siaRecords = await base44.entities.SIARecord.filter({ assessment_id: assessmentId });
 
     let asmScores = [];
+    let asmPressureInputs = [];
     try { asmScores = await base44.entities.ASMScore.filter({ assessment_id: assessmentId }, '-created_date', 50); } catch (_) {}
+    try { asmPressureInputs = await base44.entities.SocialPressureInput.filter({ assessment_id: assessmentId }, '-created_date', 50); } catch (_) {}
 
     const prelim = safeParse(assessment.preliminary_report);
     const signals = safeParse(assessment.detected_signals);
@@ -37,19 +46,19 @@ Deno.serve(async (req) => {
 
     const heading = (text, level = 1) => {
       const sz = level === 1 ? 14 : 11.5;
-      checkPage(sz * 2.2);
-      y += level === 1 ? 12 : 8;
+      checkPage(sz * 2.6);
+      y += level === 1 ? 14 : 9;
       doc.setFont(BODY, 'bold');
       doc.setFontSize(sz);
       doc.setTextColor(30, 41, 80);
-      doc.text(String(text), margin, y);
-      y += 6;
+      doc.splitTextToSize(String(text), contentWidth).forEach((l) => { doc.text(l, margin, y); y += sz * 1.05; });
+      y += 2;
       if (level === 1) {
         doc.setDrawColor(99, 102, 241);
         doc.setLineWidth(1.2);
         doc.line(margin, y, margin + contentWidth, y);
       }
-      y += sz * 0.9;
+      y += sz * 0.7;
       doc.setTextColor(20, 20, 20);
     };
 
@@ -60,63 +69,51 @@ Deno.serve(async (req) => {
       doc.setFontSize(size);
       doc.setTextColor(...color);
       const lines = doc.splitTextToSize(String(text), contentWidth - indent);
-      const lh = size * 1.45;
+      const lh = size * 1.5;
       lines.forEach((line) => { checkPage(lh); doc.text(line, margin + indent, y); y += lh; });
-      y += 3;
+      y += 4;
     };
 
-    // Label/value pairs rendered as a clean two-column block (no truncation: value wraps under).
+    // Label/value pairs — value wraps under its own column, never truncated.
     const keyValueBlock = (pairs) => {
-      const labelW = Math.min(
-        200,
-        Math.max(...pairs.map(([k]) => {
-          doc.setFont(BODY, 'bold'); doc.setFontSize(9.5);
-          return doc.getTextWidth(String(k) + ':');
-        }), 80) + 12
-      );
-      pairs.forEach(([k, v]) => {
-        doc.setFont(BODY, 'bold');
-        doc.setFontSize(9.5);
-        doc.setTextColor(60, 60, 80);
+      const valid = pairs.filter(([, v]) => v !== undefined);
+      if (!valid.length) return;
+      doc.setFont(BODY, 'bold'); doc.setFontSize(9.5);
+      const labelW = Math.min(210, Math.max(...valid.map(([k]) => doc.getTextWidth(String(k) + ':')), 90) + 14);
+      valid.forEach(([k, v]) => {
+        doc.setFont(BODY, 'bold'); doc.setFontSize(9.5); doc.setTextColor(60, 60, 80);
         const valW = contentWidth - labelW;
-        const valLines = doc.splitTextToSize(String(v ?? 'N/A'), valW);
+        const valLines = doc.splitTextToSize(toCell(v), valW);
         const rowH = Math.max(14, valLines.length * 13);
         checkPage(rowH);
         doc.text(String(k) + ':', margin, y + 10);
-        doc.setFont(BODY, 'normal');
-        doc.setTextColor(25, 25, 25);
+        doc.setFont(BODY, 'normal'); doc.setTextColor(25, 25, 25);
         let vy = y + 10;
         valLines.forEach((l) => { doc.text(l, margin + labelW, vy); vy += 13; });
         y += rowH;
       });
-      y += 6;
+      y += 8;
     };
 
     // APA-style table with DYNAMIC column widths so labels are never cut off.
-    // Each column gets width proportional to its widest content, capped to fit the page;
-    // any cell longer than its column wraps onto multiple lines (row grows taller).
     const table = (caption, columns, rows) => {
-      if (!columns?.length) return;
+      if (!columns?.length || !rows?.length) return;
       doc.setFontSize(9);
-      // 1. Measure natural width of each column (header + every cell)
       const natural = columns.map((col, i) => {
         doc.setFont(BODY, 'bold');
         let w = doc.getTextWidth(String(col));
         doc.setFont(BODY, 'normal');
         rows.forEach((r) => { w = Math.max(w, doc.getTextWidth(String(r[i] ?? ''))); });
-        return w + 14; // padding
+        return w + 14;
       });
       const totalNatural = natural.reduce((a, b) => a + b, 0);
-      // 2. Scale to fit content width (only shrink if too wide; never force tiny columns blindly)
       let colW;
       if (totalNatural <= contentWidth) {
-        // distribute leftover space proportionally so the table fills the width neatly
         const extra = (contentWidth - totalNatural) / columns.length;
         colW = natural.map((w) => w + extra);
       } else {
         const scale = contentWidth / totalNatural;
         colW = natural.map((w) => Math.max(w * scale, 38));
-        // re-normalize in case the floor pushed us over
         const sum = colW.reduce((a, b) => a + b, 0);
         if (sum > contentWidth) { const s = contentWidth / sum; colW = colW.map((w) => w * s); }
       }
@@ -124,15 +121,12 @@ Deno.serve(async (req) => {
 
       if (caption) {
         checkPage(16);
-        doc.setFont(BODY, 'italic');
-        doc.setFontSize(9.5);
-        doc.setTextColor(60, 60, 60);
+        doc.setFont(BODY, 'italic'); doc.setFontSize(9.5); doc.setTextColor(60, 60, 60);
         doc.splitTextToSize(caption, contentWidth).forEach((l) => { checkPage(13); doc.text(l, margin, y); y += 13; });
         y += 3;
       }
 
       const renderHeader = () => {
-        // top rule
         doc.setDrawColor(40, 40, 40); doc.setLineWidth(0.9);
         doc.line(margin, y, margin + contentWidth, y); y += 3;
         doc.setFont(BODY, 'bold'); doc.setFontSize(9); doc.setTextColor(20, 20, 20);
@@ -150,7 +144,6 @@ Deno.serve(async (req) => {
 
       checkPage(50);
       renderHeader();
-
       doc.setFont(BODY, 'normal'); doc.setFontSize(9); doc.setTextColor(30, 30, 30);
       rows.forEach((row) => {
         const cellLines = row.map((cell, i) => doc.splitTextToSize(String(cell ?? ''), colW[i] - 2 * cellPad));
@@ -168,6 +161,22 @@ Deno.serve(async (req) => {
       doc.line(margin, y, margin + contentWidth, y); y += 14;
     };
 
+    // Render ANY array of objects as a complete table (every key becomes a column).
+    const objectArrayTable = (caption, arr) => {
+      if (!Array.isArray(arr) || !arr.length) return;
+      const keys = [];
+      arr.forEach((o) => { if (o && typeof o === 'object') Object.keys(o).forEach((k) => { if (!keys.includes(k)) keys.push(k); }); });
+      if (!keys.length) {
+        table(caption, ['Value'], arr.map((v) => [toCell(v)]));
+        return;
+      }
+      const rows = arr.map((o) => keys.map((k) => toCell(o?.[k])));
+      table(caption, keys.map(prettyKey), rows);
+    };
+
+    let tableNum = 1;
+    const nextCap = (label) => `Table ${tableNum++}. ${label}.`;
+
     // ── COVER ──
     y = margin + 60;
     doc.setFont(BODY, 'bold'); doc.setFontSize(20); doc.setTextColor(30, 41, 80);
@@ -176,7 +185,6 @@ Deno.serve(async (req) => {
     y += 6;
     doc.setFont(BODY, 'italic'); doc.setFontSize(12); doc.setTextColor(90, 90, 110);
     doc.text('Cognitive Attentional Standards Research Platform', margin, y); y += 30;
-
     doc.setDrawColor(180, 180, 200); doc.setLineWidth(0.7);
     doc.line(margin, y, margin + contentWidth, y); y += 16;
     keyValueBlock([
@@ -184,168 +192,195 @@ Deno.serve(async (req) => {
       ['System / Product', `${assessment.system_product_name} (${assessment.system_type})`],
       ['Primary URL', assessment.primary_url],
       ['Assessment Type', assessment.assessment_type || 'Research'],
+      ['Sequential ID', assessment.sequential_id],
       ['Researcher', assessment.researcher_full_name || 'C.A.S. Research Team'],
+      ['School Email', assessment.researcher_school_email],
       ['Institution', assessment.researcher_school || 'Institute for Digital Equity and Attention Science'],
       ['Report Date', new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })],
       ['Document ID', assessmentId],
       ['Status', String(assessment.status || '').replace(/_/g, ' ')],
+      ['License Status', assessment.license_status],
     ]);
 
-    // ── 1. SCOPE ──
+    // ── 1. SCOPE & PARAMETERS ──
     doc.addPage(); y = margin;
     heading('Assessment Scope and Parameters', 1);
     keyValueBlock([
-      ['Scope Description', assessment.scope_description],
-      ['Included Components', assessment.included_components],
-      ['Excluded Components', assessment.excluded_components],
-      ['Institutional Liaison', assessment.liaison_name ? `${assessment.liaison_name} (${assessment.liaison_email || 'N/A'})` : 'N/A'],
-      ['Assessor', assessment.assessor_email || 'N/A'],
-      ['Evidence Artifacts on File', String(evidence.length)],
+      ['Authority Decision', assessment.authority_decision],
+      ['Assessor', assessment.assessor_email],
+      ['Liaison', assessment.liaison_name ? `${assessment.liaison_name} (${assessment.liaison_email || 'N/A'})` : assessment.liaison_email],
+      ['Citation', assessment.citation],
+      ['Intake Completed', assessment.intake_completed_at],
+      ['Research Approved At', assessment.research_approved_at],
     ]);
+    heading('Scope Description', 2);
+    paragraph(assessment.scope_description);
+    heading('Included Components', 2);
+    paragraph(assessment.included_components);
+    heading('Excluded Components', 2);
+    paragraph(assessment.excluded_components);
+    if (assessment.authority_notes) { heading('Authority Notes', 2); paragraph(assessment.authority_notes); }
+    if (assessment.violation_notes) { heading('Violation Notes', 2); paragraph(assessment.violation_notes); }
 
-    // ── 2. QUANTITATIVE SCORING (per-domain full indicator tables) ──
+    // ── 2. QUANTITATIVE SCORING (full indicator breakdown) ──
     heading('Quantitative Scoring Results', 1);
     const domainMeta = {
-      AEA: 'Attention Equity Assessment (higher indicates more attention equity present).',
-      AIS: 'Attention Inequity Score (higher indicates more inequity).',
-      SPI: 'Safeguard Pressure Index (higher indicates more coercive pressure).',
+      AEA: 'Attention Equity Assessment. Higher indicates more attention equity present in the design.',
+      AIS: 'Attention Inequity Score. Higher indicates more inequity.',
+      SPI: 'Safeguard Pressure Index. Higher indicates more coercive pressure or engagement extraction.',
     };
-    const summaryRows = scores.map((s) => [
-      s.form_type,
-      s.total !== undefined && s.total !== null ? String(s.total) : 'Not scored',
-      s.highest_burden_group || '—',
-      s.assessor_email || 'N/A',
-      s.saved_at ? new Date(s.saved_at).toLocaleDateString() : 'N/A',
-    ]);
-    if (summaryRows.length) {
-      table('Table 1. Domain Score Summary.', ['Domain', 'Total Score', 'Highest Burden Group', 'Assessor', 'Date Scored'], summaryRows);
+    if (scores.length) {
+      const summaryRows = scores.map((s) => [
+        s.form_type,
+        s.total != null ? String(s.total) : 'Not scored',
+        s.highest_burden_group || '—',
+        s.assessor_email || 'N/A',
+        s.saved_at ? new Date(s.saved_at).toLocaleString() : 'N/A',
+      ]);
+      table(nextCap('Domain Score Summary'), ['Domain', 'Total Score', 'Highest Burden Group', 'Assessor', 'Date Scored'], summaryRows);
     } else {
       paragraph('No domain scores have been recorded for this assessment.', { style: 'italic' });
     }
 
-    // Per-domain full indicator breakdown — every raw input field, no truncation.
-    let tableNum = 2;
     scores.forEach((s) => {
-      const indicators = safeParse(s.scores);
       heading(`${s.form_type} Domain — Full Indicator Mapping`, 2);
       if (domainMeta[s.form_type]) paragraph(domainMeta[s.form_type], { style: 'italic', size: 9.5 });
+      // Dimension averages (AEA)
+      const dimAvg = safeParse(s.dimension_averages);
+      if (dimAvg && typeof dimAvg === 'object' && Object.keys(dimAvg).length) {
+        table(nextCap(`${s.form_type} dimension averages`), ['Dimension', 'Average'],
+          Object.entries(dimAvg).map(([k, v]) => [prettyKey(k), toCell(v)]));
+      }
+      const indicators = safeParse(s.scores);
       if (indicators && typeof indicators === 'object' && Object.keys(indicators).length) {
-        const rows = Object.entries(indicators).map(([k, v]) => [
-          String(k),
-          typeof v === 'object' ? JSON.stringify(v) : String(v),
-        ]);
-        table(`Table ${tableNum}. ${s.form_type} indicator values.`, ['Indicator', 'Recorded Value'], rows);
-        tableNum += 1;
+        const rows = Object.entries(indicators).map(([k, v]) => [prettyKey(k), toCell(v)]);
+        table(nextCap(`${s.form_type} indicator values`), ['Indicator', 'Recorded Value'], rows);
       } else {
         paragraph('No granular indicator data recorded for this domain.', { style: 'italic', size: 9.5 });
       }
     });
 
-    // ── 3. SOCIOLOGICAL IMPACT ASSESSMENT ──
+    // ── 3. SOCIOLOGICAL IMPACT ASSESSMENT (every record, every flag) ──
     if (siaRecords.length) {
       heading('Sociological Impact Assessment (SIA)', 1);
-      siaRecords.forEach((sia) => {
+      siaRecords.forEach((sia, idx) => {
+        if (siaRecords.length > 1) heading(`SIA Record ${idx + 1}`, 2);
         keyValueBlock([
           ['Mode', sia.mode === 'A_include' ? 'Mode A — Included' : 'Mode B — Exempt'],
           ['Status', sia.status],
+          ['Assessor', sia.assessor_email],
           ['Completed At', sia.completed_at || 'In Progress'],
         ]);
-        const renderFindings = (label, arr, num) => {
-          const parsed = Array.isArray(arr) ? arr : (arr?.triggers || []);
-          if (!parsed?.length) return num;
-          const rows = parsed.map((f) => [
-            f.id || f.finding_id || '—',
-            f.label || '—',
-            f.hpa?.design_feature || f.design_feature || '—',
-            f.hpa?.structural_vulnerability || f.structural_vulnerability || '—',
-            f.hpa?.likely_harm_outcome || f.likely_harm_outcome || '—',
-          ]);
-          table(`Table ${num}. ${label}.`, ['ID', 'Label', 'Design Feature', 'Structural Vulnerability', 'Likely Harm Outcome'], rows);
-          return num + 1;
-        };
-        tableNum = renderFindings('AIO Age Impact Findings', safeParse(sia.aio_findings), tableNum);
-        tableNum = renderFindings('DDIO Digital Divide Flags', safeParse(sia.ddio_flags), tableNum);
-        tableNum = renderFindings('RSIO Racialized Structural Risk Flags', safeParse(sia.rsio_flags), tableNum);
-        tableNum = renderFindings('HPA Harm Ledger', safeParse(sia.hpa_entries), tableNum);
-
-        const tre = safeParse(sia.tre_fixes);
-        if (Array.isArray(tre) && tre.length) {
-          const rows = tre.map((f) => [f.finding_id || '—', f.l1 || '—', f.l2 || '—', f.l3 || '—']);
-          table(`Table ${tableNum}. TRE Remediation Tiers.`, ['Finding ID', 'L1 Remediation', 'L2 Remediation', 'L3 Remediation'], rows);
-          tableNum += 1;
-        }
+        objectArrayTable(nextCap('AER Exemption Records'), safeParse(sia.aer_entries));
+        const aio = safeParse(sia.aio_findings);
+        objectArrayTable(nextCap('AIO Age Impact Findings'), Array.isArray(aio) ? aio : (aio?.triggers || []));
+        objectArrayTable(nextCap('DDIO Digital Divide Flags'), safeParse(sia.ddio_flags));
+        objectArrayTable(nextCap('RSIO Racialized Structural Risk Flags'), safeParse(sia.rsio_flags));
+        objectArrayTable(nextCap('HPA Harm Ledger'), safeParse(sia.hpa_entries));
+        objectArrayTable(nextCap('TRE Remediation Tiers'), safeParse(sia.tre_fixes));
       });
     }
 
     // ── 4. ATTENTION SAFEGUARD MODEL ──
     if (asmScores.length) {
       heading('Attention Safeguard Model (ASM) Diagnostics', 1);
-      const rows = asmScores.map((a) => [
-        a.platform || a.snapshot_label || '—',
-        a.asm_score != null ? String(a.asm_score) : '—',
-        a.attention_pressure_index != null ? String(a.attention_pressure_index) : '—',
-        a.safeguard_activation_frequency != null ? String(a.safeguard_activation_frequency) : '—',
-        a.attention_load_volatility != null ? String(a.attention_load_volatility) : '—',
-        a.recovery_score != null ? String(a.recovery_score) : '—',
-      ]);
-      table(`Table ${tableNum}. ASM diagnostic measures (ASM score: higher indicates better attention regulation).`,
-        ['Platform', 'ASM Score', 'Attention Pressure Index', 'Safeguard Activation', 'Load Volatility', 'Recovery Score'], rows);
-      tableNum += 1;
+      paragraph('ASM score: higher indicates better attention regulation.', { style: 'italic', size: 9.5 });
+      objectArrayTable(nextCap('ASM diagnostic scores'), asmScores.map((a) => ({
+        platform: a.platform, snapshot_label: a.snapshot_label, asm_score: a.asm_score,
+        attention_pressure_index: a.attention_pressure_index, safeguard_activation_frequency: a.safeguard_activation_frequency,
+        attention_load_volatility: a.attention_load_volatility, recovery_score: a.recovery_score, cas_cycle: a.cas_cycle,
+      })));
+    }
+    if (asmPressureInputs.length) {
+      heading('Platform Pressure Inputs (ASM Source Data)', 2);
+      objectArrayTable(nextCap('Social pressure inputs'), asmPressureInputs.map((p) => ({
+        platform: p.platform, snapshot_label: p.snapshot_label, website_label: p.website_label,
+        content_frequency: p.content_frequency, algorithmic_amplification: p.algorithmic_amplification,
+        emotional_salience: p.emotional_salience, engagement_velocity: p.engagement_velocity,
+        feedback_intensity: p.feedback_intensity, attention_pressure_index: p.attention_pressure_index,
+      })));
     }
 
-    // ── 5. DETECTED SIGNALS ──
-    if (signals) {
-      heading('Detected Signals (Raw Scan Log)', 1);
-      const sigArr = Array.isArray(signals) ? signals : (signals.signals || Object.entries(signals).map(([k, v]) => ({ signal: k, detail: typeof v === 'object' ? JSON.stringify(v) : String(v) })));
-      if (Array.isArray(sigArr) && sigArr.length) {
-        const rows = sigArr.map((s) => [
-          s.signal || s.name || s.label || '—',
-          s.severity || s.domain || s.category || '—',
-          s.detail || s.description || (typeof s === 'string' ? s : JSON.stringify(s)),
-        ]);
-        table(`Table ${tableNum}. Detected raw signals.`, ['Signal', 'Domain / Severity', 'Detail'], rows);
-        tableNum += 1;
-      }
-    }
-
-    // ── 6. ALGORITHMIC DETECTION ──
+    // ── 5. ALGORITHMIC DETECTION (complete — structural signals + SIA scoring + all flags) ──
     if (algReport) {
       heading('Algorithmic Detection Findings', 1);
-      const flags = algReport.flags || algReport.findings || [];
-      if (Array.isArray(flags) && flags.length) {
-        const rows = flags.map((f) => [
-          f.flag_type || f.type || '—',
-          f.risk_tier || f.tier || '—',
-          f.risk_score != null ? String(f.risk_score) : '—',
-          f.confidence != null ? String(f.confidence) : '—',
-          (Array.isArray(f.reason_codes) ? f.reason_codes.join(', ') : (f.reason || f.detail || '—')),
+      keyValueBlock([
+        ['Website URL', algReport.website_url],
+        ['Pages Crawled', algReport.pages_crawled],
+        ['Analyzed At', algReport.analyzed_at],
+      ]);
+      // Structural signals — every boolean signal with pages affected
+      if (algReport.structural_signals && typeof algReport.structural_signals === 'object') {
+        const rows = Object.entries(algReport.structural_signals).map(([k, v]) => [
+          prettyKey(k.replace(/^has_/, '')),
+          v?.detected ? 'Detected' : 'Not Detected',
+          v?.pages_affected != null ? String(v.pages_affected) : '—',
         ]);
-        table(`Table ${tableNum}. Algorithmic detection flags.`, ['Flag Type', 'Risk Tier', 'Risk Score', 'Confidence', 'Reason Codes'], rows);
-        tableNum += 1;
-      } else if (algReport.summary) {
-        paragraph(algReport.summary);
+        table(nextCap('Structural design signals'), ['Signal', 'Result', 'Pages Affected'], rows);
+      }
+      // SIA scoring block
+      if (algReport.sia_scoring) {
+        const ss = algReport.sia_scoring;
+        keyValueBlock([
+          ['Synthetic API Score', ss.synthetic_api_score],
+          ['Confirmed Flag Count', ss.confirmed_flag_count],
+          ['Algorithm Flags Created', ss.algorithm_flags_created],
+        ]);
+        objectArrayTable(nextCap('Algorithmic SIA flags'), ss.flags);
+      }
+      // Detected patterns & recommendations
+      objectArrayTable(nextCap('Detected manipulation patterns'), algReport.detected_patterns);
+      if (Array.isArray(algReport.recommendations) && algReport.recommendations.length) {
+        heading('Algorithmic Detection Recommendations', 2);
+        algReport.recommendations.forEach((r, i) => paragraph(`${i + 1}.  ${toCell(r.recommendation || r)}`, { indent: 14 }));
       }
     }
 
-    // ── 7. PRELIMINARY FINDINGS ──
+    // ── 6. DETECTED SIGNALS (raw scan log, per domain) ──
+    if (signals) {
+      heading('Detected Signals (Raw Scan Log)', 1);
+      keyValueBlock([
+        ['Total Signals', signals.total],
+        ['Scanned At', signals.scanned_at],
+      ]);
+      [['AEA', signals.aea], ['AIS', signals.ais], ['SPI', signals.spi]].forEach(([label, arr]) => {
+        if (Array.isArray(arr) && arr.length) {
+          objectArrayTable(nextCap(`${label} domain signals`), arr);
+        }
+      });
+    }
+
+    // ── 7. PRELIMINARY SCAN FINDINGS (full) ──
     if (prelim) {
       heading('Preliminary Scan Findings', 1);
       keyValueBlock([
-        ['Generated', prelim.generated_at || 'N/A'],
-        ['Pages Scanned', prelim.pages_scanned != null ? String(prelim.pages_scanned) : 'N/A'],
+        ['Title', prelim.title],
+        ['Generated', prelim.generated_at],
+        ['Website URL', prelim.website_url],
+        ['Organization', prelim.organization],
+        ['Pages Scanned', prelim.pages_scanned],
+        ['Source', prelim.source],
       ]);
-      if (prelim.executive_summary) paragraph(prelim.executive_summary);
-      const sigGroups = [
-        ['Attention Exposure Signals', prelim.attention_exposure_signals],
-        ['Attention Equity Signals', prelim.attention_equity_signals],
-        ['Safeguard Signals', prelim.safeguard_signals],
-      ];
-      sigGroups.forEach(([label, arr]) => {
-        if (Array.isArray(arr) && arr.length) {
-          const rows = arr.map((s) => [s.signal || '—', s.detail || s.description || '—']);
-          table(`${label}.`, ['Signal', 'Detail'], rows);
-        }
+      if (prelim.executive_summary) { heading('Executive Summary', 2); paragraph(prelim.executive_summary); }
+      [['Attention Exposure Signals', prelim.attention_exposure_signals],
+       ['Attention Equity Signals', prelim.attention_equity_signals],
+       ['Safeguard Signals', prelim.safeguard_signals]].forEach(([label, arr]) => {
+        if (Array.isArray(arr) && arr.length) objectArrayTable(nextCap(label), arr);
       });
+      if (prelim.next_steps) { heading('Next Steps', 2); paragraph(prelim.next_steps); }
+      if (prelim.disclaimer) { heading('Disclaimer', 2); paragraph(prelim.disclaimer, { style: 'italic', size: 9.5 }); }
+    }
+
+    // ── 8. EVIDENCE ARTIFACTS ──
+    if (evidence.length) {
+      heading('Evidence Artifacts', 1);
+      objectArrayTable(nextCap('Uploaded evidence'), evidence.map((e) => ({
+        file_name: e.file_name, evidence_type: e.evidence_type, cas_domain: e.cas_domain,
+        uploaded_by: e.uploaded_by, uploaded_at: e.uploaded_at, assessor_notes: e.assessor_notes,
+      })));
+    } else {
+      heading('Evidence Artifacts', 1);
+      paragraph('No evidence artifacts were uploaded for this assessment.', { style: 'italic' });
     }
 
     // ── REFERENCES ──
