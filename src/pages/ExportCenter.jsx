@@ -3,7 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import {
   Download, Upload, FileText, Building2, Settings,
-  CheckCircle, Loader2, X, ImageIcon, MessageSquare, FlaskConical, Lock, User
+  CheckCircle, Loader2, X, ImageIcon, MessageSquare, FlaskConical, User
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,20 +52,21 @@ export default function ExportCenter() {
 
 
 
-  const doExport = async (assessment) => {
-    setExporting(true);
+  const doExport = async (assessment, fnName, reportLabel) => {
+    setExporting(`${assessment.id}:${fnName}`);
     try {
-      const res = await base44.functions.invoke("exportAssessmentPDF", { assessmentId: assessment.id });
+      const res = await base44.functions.invoke(fnName, { assessmentId: assessment.id });
       const fileUrl = res?.data?.fileUrl;
       if (!fileUrl) throw new Error(res?.data?.error || "PDF was not generated.");
 
+      const slug = reportLabel.replace(/[^a-z0-9]+/gi, "_");
       const link = document.createElement("a");
       link.href = fileUrl;
-      link.download = `C.A.S._Report_${assessment.system_product_name.replace(/\s+/g, "_")}_${new Date().toISOString().slice(0, 10)}.pdf`;
+      link.download = `C.A.S._${slug}_${assessment.system_product_name.replace(/\s+/g, "_")}_${new Date().toISOString().slice(0, 10)}.pdf`;
       link.target = "_blank";
       link.click();
 
-      toast({ title: "Export Complete", description: "Your PDF report has been downloaded." });
+      toast({ title: "Export Complete", description: `Your ${reportLabel} has been downloaded.` });
     } catch (err) {
       toast({ title: "Export Failed", description: err.message, variant: "destructive" });
     } finally {
@@ -73,14 +74,14 @@ export default function ExportCenter() {
     }
   };
 
-  const handleExportClick = (assessment) => {
+  const handleExportClick = (assessment, fnName, reportLabel) => {
     const isResearch = assessment.assessment_type === "Research";
     const isOwnResearch = !isAdmin && isResearch;
     if (isOwnResearch) {
-      setPendingExportFn(() => () => doExport(assessment));
+      setPendingExportFn(() => () => doExport(assessment, fnName, reportLabel));
       setShowVerifyDialog(true);
     } else {
-      doExport(assessment);
+      doExport(assessment, fnName, reportLabel);
     }
   };
 
@@ -191,14 +192,11 @@ export default function ExportCenter() {
                   <div className="divide-y divide-slate-100 dark:divide-slate-700/50">
                     {visibleAssessments.map((a) => {
                       const isResearch = a.assessment_type === "Research";
-                      const canDownload = true; // Research beta — all assessments exportable
-                      const isScored = ["scoring", "in_review", "pending_approval", "returned"].includes(a.status);
-                      const pendingLabel = isScored ? "Scored" : "Pending";
 
                       return (
                         <div
                           key={a.id}
-                          className="flex items-center gap-4 px-6 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+                          className="flex items-center gap-4 px-6 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors flex-wrap"
                         >
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap mb-1">
@@ -222,22 +220,37 @@ export default function ExportCenter() {
                             )}
                           </div>
 
-                          <Button
-                            size="sm"
-                            disabled={!canDownload || exporting}
-                            onClick={() => handleExportClick(a)}
-                            className="flex-shrink-0 gap-1 bg-indigo-600 hover:bg-indigo-700 text-white"
-                            title={!canDownload ? (isResearch ? "Awaiting admin approval" : "Not yet certified") : "Export PDF"}
-                          >
-                            {exporting ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            ) : isResearch ? (
-                              <Lock className="w-3.5 h-3.5" />
-                            ) : (
-                              <Download className="w-3.5 h-3.5" />
-                            )}
-                            {canDownload ? "Export PDF" : pendingLabel}
-                          </Button>
+                          <div className="flex flex-col gap-2 flex-shrink-0 sm:flex-row">
+                            <Button
+                              size="sm"
+                              disabled={!!exporting}
+                              onClick={() => handleExportClick(a, "exportAssessmentPDF", "APA Research Report")}
+                              className="gap-1 bg-indigo-600 hover:bg-indigo-700 text-white"
+                              title="APA-formatted narrative research report"
+                            >
+                              {exporting === `${a.id}:exportAssessmentPDF` ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <FileText className="w-3.5 h-3.5" />
+                              )}
+                              APA Research Report
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={!!exporting}
+                              onClick={() => handleExportClick(a, "exportTechReportPDF", "Research Tech Report")}
+                              className="gap-1 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/30"
+                              title="Detailed technical report with full data tables"
+                            >
+                              {exporting === `${a.id}:exportTechReportPDF` ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <Download className="w-3.5 h-3.5" />
+                              )}
+                              Research/Tech Report
+                            </Button>
+                          </div>
                         </div>
                       );
                     })}
