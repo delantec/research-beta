@@ -224,9 +224,9 @@ Deno.serve(async (req) => {
         heading(lbl, 3);
         arr.forEach((s) => colorBox(`${prefix}: ${s.signal}${s.description ? ' — ' + s.description : ''}`, r, g, b));
       };
-      signalGroup('AEA Signals', prelim.attention_exposure_signals, 255, 247, 220, 'AEA');
-      signalGroup('AIS Signals', prelim.attention_equity_signals, 245, 235, 255, 'AIS');
-      signalGroup('SPI Signals', prelim.safeguard_signals, 230, 255, 240, 'SPI');
+      signalGroup('AEA Signals', prelim.attention_exposure_signals, 255, 251, 235, 'AEA'); // amber-50
+      signalGroup('AIS Signals', prelim.attention_equity_signals, 245, 243, 255, 'AIS');   // violet-50
+      signalGroup('SPI Signals', prelim.safeguard_signals, 236, 253, 245, 'SPI');          // emerald-50
       labeledBlock('Next Steps', prelim.next_steps);
     } else {
       para('No preliminary report recorded for this assessment.', { style: 'italic' });
@@ -237,10 +237,11 @@ Deno.serve(async (req) => {
     const sc = raw?.scores;
     if (sc && (sc.aea || sc.ais || sc.spi)) {
       // Big score pills exactly like the screen
+      // Colors match on-screen: AEA=amber, AIS=violet, SPI=emerald
       scoreRow([
-        { label: 'AEA', value: sc.aea?.total, r: 180, g: 120, b: 20 },
-        { label: 'AIS', value: sc.ais?.total, r: 100, g: 60, b: 160 },
-        { label: 'SPI', value: sc.spi?.total, r: 20, g: 140, b: 90 },
+        { label: 'AEA', value: sc.aea?.total, r: 180, g: 83, b: 9 },    // amber-700
+        { label: 'AIS', value: sc.ais?.total, r: 109, g: 40, b: 217 },  // violet-700
+        { label: 'SPI', value: sc.spi?.total, r: 4, g: 120, b: 87 },    // emerald-700
       ]);
 
       // Assessor meta lines
@@ -383,9 +384,9 @@ Deno.serve(async (req) => {
         y += whyH + 8;
       };
 
-      domainBlock('AEA', sc.aea, 180, 120, 20);
-      domainBlock('AIS', sc.ais, 100, 60, 160);
-      domainBlock('SPI', sc.spi, 20, 140, 90);
+      domainBlock('AEA', sc.aea, 180, 83, 9);    // amber-700
+      domainBlock('AIS', sc.ais, 109, 40, 217);  // violet-700
+      domainBlock('SPI', sc.spi, 4, 120, 87);    // emerald-700
 
       labeledBlock('Scores Summary', compliance.scores_summary);
     } else {
@@ -401,27 +402,27 @@ Deno.serve(async (req) => {
 
       // SIA counts grid (mirrors the 4-box grid on screen)
       metricGrid([
-        { label: 'AIO Triggers', value: sia.aio_triggers?.length ?? 0, r: 100, g: 60, b: 160 },
-        { label: 'DDIO Flags', value: sia.ddio_flags?.length ?? 0, r: 180, g: 100, b: 20 },
-        { label: 'RSIO Flags', value: sia.rsio_flags?.length ?? 0, r: 180, g: 40, b: 60 },
-        { label: 'TRE Fixes', value: sia.tre_fixes?.length ?? 0, r: 20, g: 130, b: 120 },
+        { label: 'AIO Triggers', value: sia.aio_triggers?.length ?? 0, r: 109, g: 40, b: 217 },  // violet-700
+        { label: 'DDIO Flags', value: sia.ddio_flags?.length ?? 0, r: 194, g: 65, b: 12 },       // orange-700
+        { label: 'RSIO Flags', value: sia.rsio_flags?.length ?? 0, r: 190, g: 18, b: 60 },       // rose-700
+        { label: 'TRE Fixes', value: sia.tre_fixes?.length ?? 0, r: 15, g: 118, b: 110 },        // teal-700
       ], 4);
 
       if (Array.isArray(sia.aio_triggers) && sia.aio_triggers.length) {
         heading(`AIO — Age Impact Triggers${sia.aio_primary_cohort ? ' (Primary Cohort: ' + sia.aio_primary_cohort + ')' : ''}`, 2);
-        sia.aio_triggers.forEach((t) => harmCard(t.id, t.label, t.hpa_override || t.hpa, 245, 235, 255));
+        sia.aio_triggers.forEach((t) => harmCard(t.id, t.label, t.hpa_override || t.hpa, 245, 243, 255)); // violet-50
       }
       if (Array.isArray(sia.ddio_flags) && sia.ddio_flags.length) {
         heading('DDIO — Digital Divide Flags', 2);
-        sia.ddio_flags.forEach((f) => harmCard(f.id, f.label, f.hpa_override || f.hpa, 255, 240, 220));
+        sia.ddio_flags.forEach((f) => harmCard(f.id, f.label, f.hpa_override || f.hpa, 255, 247, 237)); // orange-50
       }
       if (Array.isArray(sia.rsio_flags) && sia.rsio_flags.length) {
         heading('RSIO — Racialized Structural Risk', 2);
-        sia.rsio_flags.forEach((f) => harmCard(f.id, f.label, f.hpa_override || f.hpa, 255, 230, 235));
+        sia.rsio_flags.forEach((f) => harmCard(f.id, f.label, f.hpa_override || f.hpa, 255, 241, 242)); // rose-50
       }
       if (Array.isArray(sia.hpa_entries) && sia.hpa_entries.length) {
         heading('HPA — Harm Ledger', 2);
-        sia.hpa_entries.forEach((h) => harmCard(h.id, h.label, h, 240, 240, 255));
+        sia.hpa_entries.forEach((h) => harmCard(h.id, h.label, h, 238, 242, 255)); // indigo-50
       }
       if (Array.isArray(sia.tre_fixes) && sia.tre_fixes.length) {
         heading('TRE — Required Institutional Fixes', 2);
@@ -430,7 +431,7 @@ Deno.serve(async (req) => {
           if (fix.l1) parts.push(`L1 (Design): ${fix.l1}`);
           if (fix.l2) parts.push(`L2 (Structural): ${fix.l2}`);
           if (fix.l3) parts.push(`L3 (Governance): ${fix.l3}`);
-          colorBox(parts.join('\n'), 220, 248, 245);
+          colorBox(parts.join('\n'), 240, 253, 250); // teal-50
         });
       }
       labeledBlock('SIA Narrative', compliance.sia_section);
