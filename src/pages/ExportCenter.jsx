@@ -224,31 +224,16 @@ export default function ExportCenter() {
                             <Button
                               size="sm"
                               disabled={!!exporting}
-                              onClick={() => handleExportClick(a, "exportAssessmentPDF", "APA Research Report")}
+                              onClick={() => handleExportClick(a, "exportTechReportPDF", "Full Assessment Report")}
                               className="gap-1 bg-indigo-600 hover:bg-indigo-700 text-white"
-                              title="APA-formatted narrative research report"
-                            >
-                              {exporting === `${a.id}:exportAssessmentPDF` ? (
-                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                              ) : (
-                                <FileText className="w-3.5 h-3.5" />
-                              )}
-                              APA Research Report
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              disabled={!!exporting}
-                              onClick={() => handleExportClick(a, "exportTechReportPDF", "Research Tech Report")}
-                              className="gap-1 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/30"
-                              title="Detailed technical report with full data tables"
+                              title="Full Assessment Report — exact mirror of the Documents tab"
                             >
                               {exporting === `${a.id}:exportTechReportPDF` ? (
                                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
                               ) : (
                                 <Download className="w-3.5 h-3.5" />
                               )}
-                              Research/Tech Report
+                              Full Assessment Report
                             </Button>
                           </div>
                         </div>
