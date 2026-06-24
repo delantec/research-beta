@@ -39,11 +39,11 @@ export const DEFAULT_RESEARCHER_PAGES = [
   "comparison",
   "asm_scoring",
   "messaging",
-  "analytics",
 ];
 
 // Pages that only admins may ever access (never grantable to researchers).
 export const ADMIN_ONLY_PAGES = new Set([
+  "analytics",
   "audit_log",
   "approval_queue",
   "assessor_queue",
