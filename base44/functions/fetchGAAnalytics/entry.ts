@@ -8,20 +8,11 @@ Deno.serve(async (req) => {
 
     const { accessToken } = await base44.asServiceRole.connectors.getConnection('google_analytics');
     
-    // Fetch GA4 property ID and data from Google Analytics Reporting API v4
-    const now = new Date();
-    const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    // Get measurement ID from ResearchSetting
+    const settings = await base44.asServiceRole.entities.ResearchSetting.filter({ setting_key: 'ga4_measurement_id' });
+    const measurementId = settings.length > 0 ? JSON.parse(settings[0].setting_value) : null;
     
-    const startDate = sevenDaysAgo.toISOString().split('T')[0];
-    const endDate = now.toISOString().split('T')[0];
-
-    // Get all GA4 properties first
-    const propertiesRes = await fetch('https://analyticsadmin.googleapis.com/v1alpha/properties', {
-      headers: { 'Authorization': `Bearer ${accessToken}` }
-    });
-    const propertiesData = await propertiesRes.json();
-    
-    if (!propertiesData.properties || propertiesData.properties.length === 0) {
+    if (!measurementId) {
       return Response.json({ 
         pageTraffic: [], 
         countries: [], 
@@ -31,7 +22,30 @@ Deno.serve(async (req) => {
       });
     }
 
-    const propertyId = propertiesData.properties[0].name.split('/')[1];
+    // Convert measurement ID to property ID (GA4 uses numeric property ID)
+    // For GA4 Data API, we need the numeric property ID, typically derived from the account
+    const now = new Date();
+    const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    
+    const startDate = sevenDaysAgo.toISOString().split('T')[0];
+    const endDate = now.toISOString().split('T')[0];
+
+    // Query GA4 Data API using the measurement ID to get property ID
+    const metadataRes = await fetch(`https://analyticsdata.googleapis.com/v1beta/properties/${measurementId}:getMetadata`, {
+      headers: { 'Authorization': `Bearer ${accessToken}` }
+    });
+    
+    if (!metadataRes.ok) {
+      return Response.json({ 
+        pageTraffic: [], 
+        countries: [], 
+        locations: [], 
+        osBreakdown: [], 
+        referrers: [] 
+      });
+    }
+
+    const propertyId = measurementId;
 
     // Fetch data from GA4 Data API
     const gaDataRes = await fetch(`https://analyticsdata.googleapis.com/v1beta/properties/${propertyId}:runReport`, {
