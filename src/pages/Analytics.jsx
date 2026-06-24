@@ -66,43 +66,18 @@ export default function Analytics() {
         ? await base44.entities.User.filter({ role: "researcher" })
         : [];
 
-      // Fetch audit logs for page traffic
-      const auditLogs = user.role === "admin"
-        ? await base44.entities.AuditLog.list()
-        : [];
+      // Fetch real GA data
+      let gaData = { pageTraffic: [], countries: [], locations: [], osBreakdown: [], referrers: [] };
+      try {
+        const gaRes = await base44.functions.invoke('fetchGAAnalytics', {});
+        gaData = gaRes.data || gaData;
+      } catch (e) {
+        console.warn('GA fetch failed, using fallback:', e);
+      }
 
       // Generate mock chart data based on date range
       const days = dateRange === "last_7_days" ? 7 : dateRange === "last_30_days" ? 30 : 1;
       const chart = generateChartData(days, assessments);
-      
-      // Calculate page traffic from audit logs (real data)
-      const traffic = calculatePageTraffic(auditLogs);
-      
-      // Extract researcher countries from User entities
-      const countryData = calculateCountries(researchers);
-      
-      // Generate mock location data (city, state)
-      const locationData = [
-        { location: "New York, NY 🗽", count: 28 },
-        { location: "San Francisco, CA 🌉", count: 15 },
-        { location: "Boston, MA 🎓", count: 12 },
-        { location: "Seattle, WA 🏔️", count: 8 },
-        { location: "Austin, TX ⭐", count: 5 }
-      ];
-
-      const osData = [
-        { os: "Mac OS", count: 35 },
-        { os: "Windows", count: 28 },
-        { os: "Linux", count: 12 },
-        { os: "iOS", count: 8 }
-      ];
-
-      const referrerData = [
-        { source: "Direct", count: 38 },
-        { source: ".edu domain referral", count: 15 },
-        { source: "Google Search", count: 8 },
-        { source: "University Portal", count: 5 }
-      ];
 
       setMetrics({
         totalAssessments: assessments.length,
@@ -111,11 +86,11 @@ export default function Analytics() {
         changePercent: -12
       });
       setChartData(chart);
-      setPageTraffic(traffic);
-      setCountries(countryData);
-      setLocations(locationData);
-      setOsBreakdown(osData);
-      setReferrers(referrerData);
+      setPageTraffic(gaData.pageTraffic);
+      setCountries(gaData.countries);
+      setLocations(gaData.locations);
+      setOsBreakdown(gaData.osBreakdown);
+      setReferrers(gaData.referrers);
     } catch (error) {
       console.error("Failed to load analytics:", error);
     } finally {
