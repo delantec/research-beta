@@ -16,18 +16,11 @@ Deno.serve(async (req) => {
     let docs = null;
     let raw = null;
     if (assessment.output_documents) {
-      let meta;
-      try { meta = JSON.parse(assessment.output_documents); } catch (_) { meta = null; }
-      if (meta?._docs_url) {
-        try {
-          const r = await fetch(meta._docs_url);
-          const full = await r.json();
-          docs = full ? { ...full, generated_at: meta.generated_at } : null;
-          raw = full?._raw || null;
-        } catch (_) { docs = meta; raw = meta?._raw || null; }
-      } else if (meta) {
-        docs = meta;
-        raw = meta?._raw || null;
+      try {
+        docs = JSON.parse(assessment.output_documents);
+        raw = docs?._raw || null;
+      } catch (_) {
+        docs = null;
       }
     }
 
