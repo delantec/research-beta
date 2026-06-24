@@ -14,6 +14,7 @@ import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ComingSoon from './pages/ComingSoon';
 import Signup from './pages/Signup';
 import ProfileSetup from './pages/ProfileSetup';
+import ProfileSettings from './pages/ProfileSettings';
 import CasDashboard from './pages/CasDashboard';
 import NewAssessment from './pages/NewAssessment';
 import AssessmentList from './pages/AssessmentList';
@@ -92,6 +93,7 @@ const AuthenticatedApp = () => {
       {/* CAS Platform routes — wrapped in Layout */}
       <Route path="/signup" element={<Signup />} />
       <Route path="/profile-setup" element={<ProfileSetup />} />
+      <Route path="/profile-settings" element={<LayoutWrapper currentPageName="ProfileSettings"><ProfileSettings /></LayoutWrapper>} />
       <Route path="/" element={<LayoutWrapper currentPageName="CasDashboard"><CasDashboard /></LayoutWrapper>} />
       <Route path="/cas-dashboard" element={<LayoutWrapper currentPageName="CasDashboard"><CasDashboard /></LayoutWrapper>} />
       <Route path="/new-assessment" element={<LayoutWrapper currentPageName="NewAssessment"><NewAssessment /></LayoutWrapper>} />

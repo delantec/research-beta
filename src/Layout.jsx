@@ -62,6 +62,7 @@ function SidebarContent({ activePath, dark, toggleTheme, user, researcherCounts,
       </nav>
 
       <div className="border-t border-slate-800 p-4 space-y-3">
+        <Link to="/profile-settings" className="block text-xs text-slate-500 hover:text-slate-300 transition-colors text-center">Edit Profile</Link>
         <Link to="/privacy-policy" className="block text-xs text-slate-500 hover:text-slate-300 transition-colors text-center">Privacy Policy</Link>
         <button
           onClick={toggleTheme}
