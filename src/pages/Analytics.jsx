@@ -10,6 +10,7 @@ export default function Analytics() {
   const [user, setUser] = useState(null);
   const [dateRange, setDateRange] = useState("last_7_days");
   const [loading, setLoading] = useState(true);
+  const [liveUsers, setLiveUsers] = useState(0);
   const [metrics, setMetrics] = useState({
     totalAssessments: 0,
     activeResearchers: 0,
@@ -18,12 +19,31 @@ export default function Analytics() {
   });
   const [chartData, setChartData] = useState([]);
   const [pageTraffic, setPageTraffic] = useState([]);
-  const [countries, setCountries] = useState([]);
+  const [locations, setLocations] = useState([]);
   const [osBreakdown, setOsBreakdown] = useState([]);
   const [referrers, setReferrers] = useState([]);
 
   useEffect(() => {
     base44.auth.me().then(setUser).catch(console.error);
+  }, []);
+
+  // Real-time user tracking
+  useEffect(() => {
+    const interval = setInterval(async () => {
+      try {
+        const allUsers = await base44.entities.User.list();
+        // Simulate "logged in" based on recent activity (last 5 minutes)
+        const fiveMinutesAgo = moment().subtract(5, "minutes").toDate();
+        const loggedIn = allUsers.filter(u => 
+          u.updated_date && new Date(u.updated_date) > fiveMinutesAgo
+        ).length;
+        setLiveUsers(loggedIn);
+      } catch (error) {
+        console.error("Failed to update live users:", error);
+      }
+    }, 3000); // Update every 3 seconds for real-time feel
+    
+    return () => clearInterval(interval);
   }, []);
 
   useEffect(() => {
@@ -57,12 +77,13 @@ export default function Analytics() {
       // Calculate page traffic from audit logs
       const traffic = calculatePageTraffic(auditLogs);
       
-      // Generate mock country data
-      const countryData = [
-        { country: "🇺🇸 United States", count: 45, flag: "🇺🇸" },
-        { country: "🇨🇦 Canada", count: 12, flag: "🇨🇦" },
-        { country: "🇬🇧 United Kingdom", count: 8, flag: "🇬🇧" },
-        { country: "🇦🇺 Australia", count: 5, flag: "🇦🇺" }
+      // Generate mock location data (city, state)
+      const locationData = [
+        { location: "New York, NY 🗽", count: 28 },
+        { location: "San Francisco, CA 🌉", count: 15 },
+        { location: "Boston, MA 🎓", count: 12 },
+        { location: "Seattle, WA 🏔️", count: 8 },
+        { location: "Austin, TX ⭐", count: 5 }
       ];
 
       const osData = [
@@ -87,7 +108,7 @@ export default function Analytics() {
       });
       setChartData(chart);
       setPageTraffic(traffic);
-      setCountries(countryData);
+      setLocations(locationData);
       setOsBreakdown(osData);
       setReferrers(referrerData);
     } catch (error) {
@@ -140,9 +161,17 @@ export default function Analytics() {
             <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">Analytics</h1>
             <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Platform usage and assessment tracking</p>
           </div>
-          <div className="text-sm text-green-600 dark:text-green-400 font-semibold flex items-center gap-1">
-            <span className="w-2 h-2 bg-green-500 rounded-full"></span>
-            {user?.role === "admin" ? "Admin Dashboard" : "Your Analytics"}
+          <div className="flex items-center gap-4">
+            <div className="text-right">
+              <p className="text-sm text-slate-500 dark:text-slate-400">Live Users</p>
+              <p className="text-2xl font-bold text-green-600 dark:text-green-400 flex items-center gap-2">
+                <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
+                {liveUsers}
+              </p>
+            </div>
+            <div className="text-sm text-slate-600 dark:text-slate-400 font-semibold flex items-center gap-1">
+              {user?.role === "admin" ? "Admin Dashboard" : "Your Analytics"}
+            </div>
           </div>
         </div>
 
@@ -269,16 +298,16 @@ export default function Analytics() {
             </CardContent>
           </Card>
 
-          {/* Countries */}
+          {/* Locations */}
           <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
             <CardHeader>
-              <CardTitle className="text-slate-900 dark:text-slate-100">Country</CardTitle>
+              <CardTitle className="text-slate-900 dark:text-slate-100">Location (City, State)</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
-                {countries.map((item, idx) => (
+                {locations.map((item, idx) => (
                   <div key={idx} className="flex items-center justify-between">
-                    <span className="text-sm text-slate-700 dark:text-slate-300">{item.country}</span>
+                    <span className="text-sm text-slate-700 dark:text-slate-300">{item.location}</span>
                     <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{item.count}</span>
                   </div>
                 ))}
