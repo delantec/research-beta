@@ -185,16 +185,16 @@ Deno.serve(async (req) => {
 
     y += 6;
 
-    addStep(1, 'Create Your Assessment', 'Click "New Assessment" in the left sidebar. Fill in the organization name, the product name, the web address, and select the type of assessment. For most researchers, choose "Research." When in doubt, choose "Pilot." Click Save when done.');
+    addStep(1, 'Create Your Assessment', 'Click New Assessment in the left sidebar. Fill in the organization name, the product name, the web address, and select the type of assessment. For most researchers, choose Research. When in doubt, choose Pilot. Click Save when done.');
     addTip('Keep your scope description simple. Write one or two sentences about what you are testing. Example: "I am assessing the TikTok mobile app, specifically its video feed and notification system."');
 
-    addStep(2, 'Upload Your Evidence', 'Open the assessment you just created. Find the "Evidence" section. Upload any documents you gathered (Privacy Policy, Terms of Service, screenshots). Tag each file as "Policy," "UX," "Design," or "Governance." If you are not sure, choose "Policy."');
+    addStep(2, 'Upload Your Evidence', 'Open the assessment you just created. Find the Evidence section. Upload any documents you gathered. Tag each file with the correct type: if you are working off design, upload a screenshot of the website. If you are working on policy or governance, upload the policy or law associated. If you are working off UX, upload a screenshot of the code or an actual survey you took from a user.');
     addTip('More evidence is always better, but even just a Privacy Policy is enough to get started. You can always add more later.');
 
-    addStep(3, 'Run the Scoring', 'This is the heart of the assessment. You will score three areas: AEA (attention grabbing), AIS (fairness), and SPI (safety tools). For each one, look for the "Auto-Score" button and click it. The platform will do the work for you automatically.');
-    addWarning('Only adjust the sliders manually if you are an expert and have a specific reason to override the auto-score. For everyone else, click Auto-Score and move on.');
+    addStep(3, 'Run the Scoring', 'This is the heart of the assessment. You will score three areas: AEA (attention grabbing), AIS (fairness), and SPI (safety tools). For each one, look for the Auto-Score button and click it. The platform will do the work for you automatically.');
+    addWarning('Only adjust the sliders manually if you are an expert and have a specific reason to override the auto-score. For everyone else, click Auto-Score and move on. Do not overthink it.');
 
-    addStep(4, 'Complete the Social Impact Review (SIA)', 'After scoring, go to the SIA section. The platform will automatically flag any areas of concern based on your scores. Read through each flag and confirm it makes sense. If the platform looks low-risk, you may select "Mode B (Exempt)" to skip this section — but when in doubt, run the full review.');
+    addStep(4, 'Complete the Social Impact Review (SIA)', 'After scoring, go to the SIA section. The platform will automatically flag any areas of concern based on your scores. Read through each flag and confirm it makes sense. If the platform looks low-risk, you may select Mode B (Exempt) to skip this section - but when in doubt, run the full review.');
     addTip('If you see an auto-generated SIA report, your job here is just to review and confirm it. You do not need to write anything from scratch.');
 
     addStep(5, 'Submit and Download Your Report', 'Once all sections show a green checkmark, click "Submit for Review." An administrator will review your work. Once approved, go to the Export Center in the sidebar and download your final report. You are done!');
@@ -227,10 +227,10 @@ Deno.serve(async (req) => {
     y += 6;
 
     const tiers = [
-      { label: 'Platinum', emoji: '🏆', color: [180, 150, 220], desc: 'The best possible outcome. The platform has very low attention extraction and strong user safety tools. Rare and impressive.' },
-      { label: 'Gold', emoji: '🥇', color: [210, 170, 50], desc: 'Very good. The platform has moderate issues but handles them well. Most responsible platforms aim for this.' },
-      { label: 'Silver', emoji: '🥈', color: [160, 170, 180], desc: 'Acceptable. There are some problems, but they are within a manageable range. Work is needed but the platform passes.' },
-      { label: 'Does Not Meet Standard', emoji: '⚠️', color: [200, 60, 60], desc: 'The platform failed. It poses too much risk to users. It must make changes before it can be certified.' },
+      { label: 'Platinum', emoji: '[Platinum]', color: [180, 150, 220], desc: 'The best possible outcome. The platform has very low attention extraction and strong user safety tools. Rare and impressive.' },
+      { label: 'Gold', emoji: '[Gold]', color: [210, 170, 50], desc: 'Very good. The platform has moderate issues but handles them well. Most responsible platforms aim for this.' },
+      { label: 'Silver', emoji: '[Silver]', color: [160, 170, 180], desc: 'Acceptable. There are some problems, but they are within a manageable range. Work is needed but the platform passes.' },
+      { label: 'Does Not Meet Standard', emoji: '[!]', color: [200, 60, 60], desc: 'The platform failed. It poses too much risk to users. It must make changes before it can be certified.' },
     ];
 
     tiers.forEach(tier => {
@@ -241,7 +241,7 @@ Deno.serve(async (req) => {
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(12);
       doc.setTextColor(...tier.color);
-      doc.text(`${tier.emoji}  ${tier.label}`, 26, y + 7);
+      doc.text(`${tier.emoji}  ${tier.label}`, 26, y + 7, { isInputVisual: false });
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(10);
       doc.setTextColor(60, 60, 60);
