@@ -232,24 +232,142 @@ Deno.serve(async (req) => {
       if (sc.spi) { checkPage(13); doc.text(`SPI Assessor: ${sc.spi.assessor_email || 'N/A'} · ${sc.spi.saved_at ? new Date(sc.spi.saved_at).toLocaleDateString() : 'N/A'}`, margin, y); y += 13; }
       y += 8;
 
-      // Per-domain indicator details
-      const domainBlock = (lbl, o, r, g, b) => {
-        if (!o) return;
-        heading(lbl, 2);
-        doc.setFont(F, 'bold'); doc.setFontSize(11); doc.setTextColor(r, g, b);
-        checkPage(15); doc.text(`Total: ${o.total ?? '—'}`, margin, y); y += 16;
-        if (o.indicators && typeof o.indicators === 'object') {
-          Object.entries(o.indicators).forEach(([k, v]) => {
-            checkPage(13);
-            doc.setFont(F, 'normal'); doc.setFontSize(9.5); doc.setTextColor(40, 40, 40);
-            doc.text(`• ${String(k).replace(/_/g, ' ')}: ${v}`, margin + 12, y); y += 13;
-          });
-        }
-        y += 6;
+      // Per-domain indicator details with progress bars — mirrors ScoringBreakdown component
+      const DOMAIN_META = {
+        AEA: {
+          title: 'Attention Extraction Assessment',
+          indicators: {
+            NotificationPressure: { label: 'Notification Pressure', desc: 'Volume and urgency of push notifications designed to pull users back.' },
+            InfiniteScroll: { label: 'Infinite Scroll', desc: 'Bottomless feed mechanics that remove natural stopping cues.' },
+            VariableRewards: { label: 'Variable Rewards', desc: 'Unpredictable reward intervals that create compulsive checking.' },
+            EngagementLoops: { label: 'Engagement Loops', desc: 'Designed feedback loops that cycle users back into interactions.' },
+          },
+        },
+        AIS: {
+          title: 'Algorithmic Influence Scoring',
+          indicators: {
+            PersonalizationDepth: { label: 'Personalization Depth', desc: 'How deeply content is tailored to the individual.' },
+            AlgorithmOpacity: { label: 'Algorithm Opacity', desc: 'How hidden the ranking logic is from the user.' },
+            RecommendationStrength: { label: 'Recommendation Strength', desc: 'Force with which content is pushed at the user.' },
+            BehavioralPrediction: { label: 'Behavioral Prediction', desc: 'Extent the system predicts and pre-empts user behavior.' },
+          },
+        },
+        SPI: {
+          title: 'Social Pressure Indicators',
+          indicators: {
+            SocialValidation: { label: 'Social Validation', desc: 'Reliance on likes, follows, and approval signals.' },
+            ScarcityMechanics: { label: 'Scarcity Mechanics', desc: 'Artificial limits and expiring content driving urgency.' },
+            FOMO: { label: 'FOMO', desc: 'Fear-of-missing-out cues that compel constant return.' },
+            PeerInfluence: { label: 'Peer Influence', desc: 'Pressure created by visible peer activity and comparison.' },
+          },
+        },
       };
-      domainBlock('AEA — Attention Equity Assessment', sc.aea, 180, 120, 20);
-      domainBlock('AIS — Attention Inequity Score', sc.ais, 100, 60, 160);
-      domainBlock('SPI — Safeguard Pressure Index', sc.spi, 20, 140, 90);
+
+      const levelLabel = (v) => {
+        if (v >= 100) return 'Severe';
+        if (v >= 80) return 'High';
+        if (v >= 60) return 'Moderate';
+        if (v >= 40) return 'Low';
+        if (v >= 20) return 'Minimal';
+        return 'None';
+      };
+
+      const domainClass = (s) => {
+        if (s < 20) return { label: 'Minimal', band: '0–19' };
+        if (s < 40) return { label: 'Low', band: '20–39' };
+        if (s < 60) return { label: 'Moderate', band: '40–59' };
+        if (s < 80) return { label: 'Elevated', band: '60–79' };
+        if (s < 90) return { label: 'Severe', band: '80–89' };
+        return { label: 'Critical', band: '90–100' };
+      };
+
+      const whyText = (total, cls) => {
+        const base = `A domain score of ${Number(total).toFixed(2)} falls in the ${cls.band} band, classified as "${cls.label}". `;
+        if (total >= 80) return base + 'This indicates severe-to-critical attention risk driven by the high-intensity indicators above.';
+        if (total >= 60) return base + 'This indicates elevated attention risk; one or more indicators are rated High or above.';
+        if (total >= 40) return base + 'This indicates moderate attention risk from a mix of mid-range indicators.';
+        if (total >= 20) return base + 'This indicates low attention risk; indicators are mostly minimal with limited extraction pressure.';
+        return base + 'This indicates minimal attention risk; indicators show little to no extraction pressure.';
+      };
+
+      // Draw a progress bar inline in the PDF
+      const drawBar = (value, barR, barG, barB) => {
+        checkPage(12);
+        const barY = y - 2;
+        const barH = 7;
+        const barW = contentWidth - 24;
+        // background
+        doc.setFillColor(220, 220, 230);
+        doc.roundedRect(margin + 12, barY, barW, barH, 2, 2, 'F');
+        // filled portion
+        const filled = Math.max(0, Math.min(100, value)) / 100 * barW;
+        if (filled > 0) {
+          doc.setFillColor(barR, barG, barB);
+          doc.roundedRect(margin + 12, barY, filled, barH, 2, 2, 'F');
+        }
+        y += barH + 4;
+      };
+
+      const domainBlock = (formType, o, barR, barG, barB) => {
+        if (!o) return;
+        const meta = DOMAIN_META[formType];
+        const total = o.total ?? 0;
+        const cls = domainClass(total);
+
+        heading(`${formType} — ${meta.title}`, 2);
+
+        // Header row: score + classification
+        checkPage(18);
+        doc.setFont(F, 'bold'); doc.setFontSize(12); doc.setTextColor(barR, barG, barB);
+        doc.text(`${Number(total).toFixed(2)} / 100`, margin, y);
+        doc.setFont(F, 'normal'); doc.setFontSize(10); doc.setTextColor(80, 80, 100);
+        doc.text(`· ${cls.label} (${cls.band})`, margin + 70, y);
+        y += 16;
+
+        if (o.indicators && typeof o.indicators === 'object') {
+          doc.setFont(F, 'bold'); doc.setFontSize(8.5); doc.setTextColor(100, 100, 120);
+          checkPage(12); doc.text('INDICATOR CONTRIBUTIONS', margin, y); y += 12;
+
+          const keys = Object.keys(meta.indicators);
+          keys.forEach((k) => {
+            const v = Number.isFinite(Number(o.indicators[k])) ? Number(o.indicators[k]) : 0;
+            const indMeta = meta.indicators[k];
+            checkPage(44);
+            // Label + value
+            doc.setFont(F, 'bold'); doc.setFontSize(9.5); doc.setTextColor(40, 40, 40);
+            doc.text(indMeta.label, margin + 12, y);
+            doc.setFont(F, 'normal'); doc.setFontSize(9); doc.setTextColor(100, 100, 100);
+            doc.text(`${v}  (${levelLabel(v)})`, margin + contentWidth - doc.getTextWidth(`${v}  (${levelLabel(v)})`), y);
+            y += 13;
+            // Progress bar
+            drawBar(v, barR, barG, barB);
+            // Description
+            doc.setFont(F, 'normal'); doc.setFontSize(8.5); doc.setTextColor(120, 120, 130);
+            const dLines = doc.splitTextToSize(indMeta.desc, contentWidth - 24);
+            dLines.forEach((l) => { checkPage(11); doc.text(l, margin + 12, y); y += 11; });
+            y += 4;
+          });
+        } else {
+          para('Indicator-level detail not stored for this score. Re-save the form to capture the breakdown.', { style: 'italic', size: 9 });
+        }
+
+        // "Why this score" explanation box
+        checkPage(40);
+        const why = whyText(total, cls);
+        const whyLines = doc.splitTextToSize(why, contentWidth - 20);
+        const whyH = whyLines.length * 12 + 14;
+        doc.setFillColor(235, 240, 255);
+        doc.roundedRect(margin, y, contentWidth, whyH, 3, 3, 'F');
+        doc.setFont(F, 'bold'); doc.setFontSize(8.5); doc.setTextColor(60, 80, 180);
+        doc.text('WHY THIS SCORE', margin + 10, y + 11);
+        doc.setFont(F, 'normal'); doc.setFontSize(9); doc.setTextColor(30, 40, 100);
+        whyLines.forEach((l, i) => doc.text(l, margin + 10, y + 11 + (i + 1) * 12));
+        y += whyH + 8;
+      };
+
+      domainBlock('AEA', sc.aea, 180, 120, 20);
+      domainBlock('AIS', sc.ais, 100, 60, 160);
+      domainBlock('SPI', sc.spi, 20, 140, 90);
 
       labeledBlock('Scores Summary', compliance.scores_summary);
     } else {
