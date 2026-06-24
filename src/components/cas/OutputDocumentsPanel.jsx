@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import ScoringBreakdown from "@/components/cas/ScoringBreakdown";
+import { ASM_REGULATION_LEVEL } from "@/lib/casASM";
 
 function DocSection({ title, icon, children, defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -374,71 +375,81 @@ export default function OutputDocumentsPanel({ assessment, onRefresh }) {
           >
             {raw?.asm_runs?.length > 0 ? (
               <>
-                {raw.asm_runs.map((run, i) => (
-                  <div key={i} className="p-4 bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-700 rounded-xl space-y-3">
-                    <div className="flex items-start justify-between gap-2 flex-wrap">
-                      <div>
-                        <p className="font-mono text-xs text-purple-600 dark:text-purple-400">{run.run_identifier}</p>
-                        <p className="font-semibold text-sm text-slate-800 dark:text-slate-100">{run.target_identifier}</p>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">{run.target_type} · Category {run.target_category}</p>
+                {raw.asm_runs.map((run, i) => {
+                  const asmLevel = run.final_asm_score != null ? ASM_REGULATION_LEVEL(run.final_asm_score) : null;
+                  return (
+                    <div key={i} className={`p-4 border rounded-xl space-y-3 ${asmLevel ? asmLevel.bg : 'bg-purple-50 dark:bg-purple-900/20 border-purple-200 dark:border-purple-700'}`}>
+                      <div className="flex items-start justify-between gap-2 flex-wrap">
+                        <div>
+                          <p className="font-mono text-xs text-slate-500 dark:text-slate-400">{run.run_identifier}</p>
+                          <p className="font-semibold text-sm text-slate-800 dark:text-slate-100">{run.target_identifier}</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">{run.target_type} · Category {run.target_category}</p>
+                        </div>
+                        <div className="text-right">
+                          {run.final_asm_score != null && (
+                            <>
+                              <div className={`text-2xl font-bold ${asmLevel?.color}`}>{run.final_asm_score}<span className="text-sm font-normal">/100</span></div>
+                              <p className={`text-xs font-bold ${asmLevel?.color}`}>{asmLevel?.label}</p>
+                            </>
+                          )}
+                          {run.asm_determination && (
+                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{run.asm_determination}</p>
+                          )}
+                        </div>
                       </div>
-                      <div className="text-right">
-                        {run.final_asm_score != null && (
-                          <div className="text-2xl font-bold text-purple-700 dark:text-purple-300">{run.final_asm_score}<span className="text-sm font-normal">/100</span></div>
-                        )}
-                        {run.asm_determination && (
-                          <p className="text-xs font-semibold text-purple-600 dark:text-purple-400">{run.asm_determination}</p>
-                        )}
+                      <div className="flex gap-2 flex-wrap text-xs">
+                        <span className={`px-2 py-0.5 rounded-full font-semibold ${asmLevel ? asmLevel.color : 'text-purple-700 dark:text-purple-300'} bg-white/60 dark:bg-black/20 border`}>{run.status}</span>
+                        <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">Report: {run.report_status}</span>
                       </div>
+                      {run.scorer_annotations && (
+                        <div className="p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg text-xs text-slate-700 dark:text-slate-200">
+                          <span className={`font-bold ${asmLevel?.color}`}>Scorer Annotations:</span> {run.scorer_annotations}
+                        </div>
+                      )}
+                      {run.started_at && (
+                        <p className="text-xs text-slate-400 dark:text-slate-500">
+                          Started: {new Date(run.started_at).toLocaleString()}
+                          {run.terminated_at && ` · Terminated: ${new Date(run.terminated_at).toLocaleString()}`}
+                        </p>
+                      )}
                     </div>
-                    <div className="flex gap-2 flex-wrap text-xs">
-                      <span className="px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 font-semibold">{run.status}</span>
-                      <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">Report: {run.report_status}</span>
-                    </div>
-                    {run.scorer_annotations && (
-                      <div className="p-2 bg-white dark:bg-slate-800 border border-purple-100 dark:border-purple-800 rounded-lg text-xs text-slate-700 dark:text-slate-200">
-                        <span className="font-bold text-purple-600 dark:text-purple-400">Scorer Annotations:</span> {run.scorer_annotations}
-                      </div>
-                    )}
-                    {run.started_at && (
-                      <p className="text-xs text-slate-400 dark:text-slate-500">
-                        Started: {new Date(run.started_at).toLocaleString()}
-                        {run.terminated_at && ` · Terminated: ${new Date(run.terminated_at).toLocaleString()}`}
-                      </p>
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
                 <InfoBlock label="ASM Narrative (from Compliance Report)" value={docs.compliance_report?.asm_section} />
               </>
             ) : raw?.asm_scores?.length > 0 ? (
               <>
-                {raw.asm_scores.map((a, i) => (
-                  <div key={i} className="p-4 bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-700 rounded-xl space-y-3">
-                    <div className="flex items-start justify-between gap-2 flex-wrap">
-                      <div>
-                        <p className="font-semibold text-sm text-slate-800 dark:text-slate-100">{a.snapshot_label || a.platform}</p>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">Platform: {a.platform}</p>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-2xl font-bold text-purple-700 dark:text-purple-300">{a.asm_score != null ? Number(a.asm_score).toFixed(2) : '—'}<span className="text-sm font-normal">/100</span></div>
-                        <p className="text-xs font-semibold text-purple-600 dark:text-purple-400">ASM Score (higher = better)</p>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                      {[
-                        { label: "Attention Pressure", value: a.attention_pressure_index },
-                        { label: "Safeguard Activation", value: a.safeguard_activation_frequency },
-                        { label: "Load Volatility", value: a.attention_load_volatility },
-                        { label: "Recovery", value: a.recovery_score },
-                      ].map((m) => (
-                        <div key={m.label} className="flex flex-col items-center p-2 rounded-lg border border-purple-100 dark:border-purple-800 bg-white dark:bg-slate-800 text-center">
-                          <span className="text-base font-bold text-purple-700 dark:text-purple-300">{m.value != null ? Number(m.value).toFixed(2) : '—'}</span>
-                          <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5 leading-tight">{m.label}</span>
+                {raw.asm_scores.map((a, i) => {
+                  const asmLevel = a.asm_score != null ? ASM_REGULATION_LEVEL(a.asm_score) : null;
+                  return (
+                    <div key={i} className={`p-4 border rounded-xl space-y-3 ${asmLevel ? asmLevel.bg : 'bg-purple-50 dark:bg-purple-900/20 border-purple-200 dark:border-purple-700'}`}>
+                      <div className="flex items-start justify-between gap-2 flex-wrap">
+                        <div>
+                          <p className="font-semibold text-sm text-slate-800 dark:text-slate-100">{a.snapshot_label || a.platform}</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">Platform: {a.platform}</p>
                         </div>
-                      ))}
+                        <div className="text-right">
+                          <div className={`text-2xl font-bold ${asmLevel?.color}`}>{a.asm_score != null ? Number(a.asm_score).toFixed(2) : '—'}<span className="text-sm font-normal">/100</span></div>
+                          <p className={`text-xs font-bold ${asmLevel?.color}`}>{asmLevel?.label ?? 'ASM Score'}</p>
+                          <p className="text-[10px] text-slate-400 dark:text-slate-500">(higher = more harmful)</p>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                        {[
+                          { label: "Attention Pressure", value: a.attention_pressure_index },
+                          { label: "Safeguard Activation", value: a.safeguard_activation_frequency },
+                          { label: "Load Volatility", value: a.attention_load_volatility },
+                          { label: "Recovery", value: a.recovery_score },
+                        ].map((m) => (
+                          <div key={m.label} className="flex flex-col items-center p-2 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-center">
+                            <span className={`text-base font-bold ${asmLevel?.color}`}>{m.value != null ? Number(m.value).toFixed(2) : '—'}</span>
+                            <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5 leading-tight">{m.label}</span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
                 <InfoBlock label="ASM Narrative (from Compliance Report)" value={docs.compliance_report?.asm_section} />
               </>
             ) : (

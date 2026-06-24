@@ -441,30 +441,52 @@ Deno.serve(async (req) => {
 
     // ── 4. ASM ──
     heading('ASM Scorer Results', 1);
+    // ASM color helpers for runs
+    const asmRunColor = (score) => {
+      if (score <= 30) return [22, 163, 74];   // green
+      if (score <= 70) return [234, 88, 12];   // orange
+      return [220, 38, 38];                     // red
+    };
+    const asmRunLabel = (score) => score <= 30 ? 'Safe' : score <= 70 ? 'Moderate' : 'Warning';
+
     if (Array.isArray(raw?.asm_runs) && raw.asm_runs.length) {
       raw.asm_runs.forEach((run) => {
+        const s = run.final_asm_score != null ? Number(run.final_asm_score) : null;
+        const [cr, cg, cb] = s != null ? asmRunColor(s) : [109, 40, 217];
+        // Tint background (lighten) by mixing with white
+        const bg = [Math.min(255, cr + 200), Math.min(255, cg + 200), Math.min(255, cb + 200)];
         colorBox([
           run.run_identifier,
           `${run.target_identifier} · ${run.target_type} · Category ${run.target_category}`,
-          run.final_asm_score != null ? `Final ASM Score: ${run.final_asm_score}/100` : '',
+          s != null ? `Final ASM Score: ${s}/100 — ${asmRunLabel(s)}` : '',
           run.asm_determination || '',
           `Status: ${run.status} · Report: ${run.report_status}`,
           run.scorer_annotations ? `Scorer Annotations: ${run.scorer_annotations}` : '',
           run.started_at ? `Started: ${new Date(run.started_at).toLocaleString()}${run.terminated_at ? ' · Terminated: ' + new Date(run.terminated_at).toLocaleString() : ''}` : '',
-        ].filter(Boolean).join('\n'), 245, 235, 255);
+        ].filter(Boolean).join('\n'), bg[0], bg[1], bg[2]);
       });
       labeledBlock('ASM Narrative', compliance.asm_section);
     } else if (Array.isArray(raw?.asm_scores) && raw.asm_scores.length) {
+      // ASM score color: ≤30 = green (safe), ≤70 = orange (moderate), >70 = red (failing)
+      const asmColor = (score) => {
+        if (score <= 30) return [22, 163, 74];   // emerald-600 / green
+        if (score <= 70) return [234, 88, 12];   // orange-600
+        return [220, 38, 38];                     // red-600
+      };
+      const asmLabel = (score) => score <= 30 ? 'Safe' : score <= 70 ? 'Moderate' : 'Warning';
+
       raw.asm_scores.forEach((a) => {
         heading(a.snapshot_label || a.platform, 2);
-        // ASM score pill
-        scoreRow([{ label: 'ASM Score (higher = better)', value: a.asm_score != null ? Number(a.asm_score).toFixed(2) : '—', r: 100, g: 60, b: 160 }]);
-        // 4 metric boxes (mirrors the 2x4 grid on screen)
+        const s = a.asm_score != null ? Number(a.asm_score) : null;
+        const [cr, cg, cb] = s != null ? asmColor(s) : [100, 60, 160];
+        // ASM score pill — color reflects harm level
+        scoreRow([{ label: `ASM Score — ${s != null ? asmLabel(s) : '—'} (higher = more harmful)`, value: s != null ? s.toFixed(2) : '—', r: cr, g: cg, b: cb }]);
+        // 4 metric boxes
         metricGrid([
-          { label: 'Attention Pressure', value: a.attention_pressure_index != null ? Number(a.attention_pressure_index).toFixed(2) : '—', r: 100, g: 60, b: 160 },
-          { label: 'Safeguard Activation', value: a.safeguard_activation_frequency != null ? Number(a.safeguard_activation_frequency).toFixed(2) : '—', r: 80, g: 50, b: 140 },
-          { label: 'Load Volatility', value: a.attention_load_volatility != null ? Number(a.attention_load_volatility).toFixed(2) : '—', r: 120, g: 70, b: 170 },
-          { label: 'Recovery', value: a.recovery_score != null ? Number(a.recovery_score).toFixed(2) : '—', r: 90, g: 55, b: 155 },
+          { label: 'Attention Pressure', value: a.attention_pressure_index != null ? Number(a.attention_pressure_index).toFixed(2) : '—', r: cr, g: cg, b: cb },
+          { label: 'Safeguard Activation', value: a.safeguard_activation_frequency != null ? Number(a.safeguard_activation_frequency).toFixed(2) : '—', r: cr, g: cg, b: cb },
+          { label: 'Load Volatility', value: a.attention_load_volatility != null ? Number(a.attention_load_volatility).toFixed(2) : '—', r: cr, g: cg, b: cb },
+          { label: 'Recovery', value: a.recovery_score != null ? Number(a.recovery_score).toFixed(2) : '—', r: cr, g: cg, b: cb },
         ], 4);
       });
       labeledBlock('ASM Narrative', compliance.asm_section);
