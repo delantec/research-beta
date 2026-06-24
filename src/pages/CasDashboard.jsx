@@ -59,13 +59,13 @@ export default function CasDashboard() {
   });
 
   const { data: assessments = [] } = useQuery({
-    queryKey: ["assessments", user?.email, user?.role],
+    queryKey: ["assessments", user?.id, user?.role],
     queryFn: async () => {
       if (!user) return [];
       if (canViewAllAssessments(user.role)) {
         return base44.entities.Assessment.list("-created_date");
       }
-      return base44.entities.Assessment.filter({ created_by: user.email }, "-created_date");
+      return base44.entities.Assessment.filter({ created_by_id: user.id }, "-created_date");
     },
     enabled: !!user,
   });
