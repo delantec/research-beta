@@ -63,7 +63,17 @@ export const AuthProvider = ({ children }) => {
       
       // Handle user auth
       if (authResult.status === 'fulfilled' && authResult.value) {
-        setUser(authResult.value);
+        const user = authResult.value;
+        // Auto-assign researcher role on first login if not already set
+        if (!user.role || user.role === '') {
+          try {
+            await base44.auth.updateMe({ role: 'researcher' });
+            user.role = 'researcher';
+          } catch (err) {
+            console.error('Failed to auto-assign researcher role:', err);
+          }
+        }
+        setUser(user);
         setIsAuthenticated(true);
       } else if (authResult.status === 'rejected') {
         console.error('User auth check failed:', authResult.reason);
