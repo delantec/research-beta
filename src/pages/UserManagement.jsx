@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { UserX, UserCheck, Users, Loader2, Pencil, UserPlus, Lock, AlertCircle } from "lucide-react";
+import { UserX, UserCheck, Users, Loader2, Pencil, UserPlus, Lock, AlertCircle, Trash2 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import RoleBadge from "../components/cas/RoleBadge";
 import { canManageUsers, ROLE_LABELS, getUserRoles, isAdmin } from "@/lib/roles";
@@ -22,6 +22,7 @@ export default function UserManagement() {
   const [updatingId, setUpdatingId] = useState(null);
   const [editTarget, setEditTarget] = useState(null);
   const [editForm, setEditForm] = useState({});
+  const [deleteConfirm, setDeleteConfirm] = useState(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -192,6 +193,26 @@ export default function UserManagement() {
     }
   };
 
+  const handleDeleteUser = async (userId) => {
+    setUpdatingId(userId);
+    try {
+      await base44.functions.invoke("manageUsers", { action: "delete", userId });
+      await base44.functions.invoke("logAction", {
+        action: "deleted_user",
+        entity_type: "User",
+        entity_id: userId,
+        details: {},
+      });
+      queryClient.invalidateQueries(["all-users"]);
+      toast({ title: "User deleted permanently" });
+      setDeleteConfirm(null);
+    } catch (err) {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
   if (loading) return (
     <div className="flex items-center justify-center min-h-screen">
       <div className="w-8 h-8 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin" />
@@ -311,6 +332,16 @@ export default function UserManagement() {
                           Revoke
                         </Button>
                       )}
+                      {!isSelf && (
+                        <Button size="sm" variant="outline"
+                          className="border-red-300 text-red-800 hover:bg-red-100 dark:hover:bg-red-900/30"
+                          onClick={() => setDeleteConfirm(u.id)}
+                          disabled={updatingId === u.id}
+                        >
+                          {updatingId === u.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4 mr-1" />}
+                          Delete
+                        </Button>
+                      )}
                     </div>
                     )}
                   </div>
@@ -361,8 +392,33 @@ export default function UserManagement() {
         </DialogContent>
       </Dialog>
 
+      {/* Delete Confirmation Dialog */}
+       <Dialog open={!!deleteConfirm} onOpenChange={() => setDeleteConfirm(null)}>
+         <DialogContent className="sm:max-w-md">
+           <DialogHeader>
+             <DialogTitle className="text-red-600">Delete User</DialogTitle>
+           </DialogHeader>
+           <div className="space-y-3 py-2">
+             <p className="text-sm text-slate-700 dark:text-slate-300">
+               This action is <strong>permanent</strong> and cannot be undone. The user account and all associated data will be deleted.
+             </p>
+             <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-3">
+               <p className="text-xs text-red-700 dark:text-red-300 font-semibold">User: {users.find(u => u.id === deleteConfirm)?.email}</p>
+             </div>
+             <p className="text-xs text-slate-500 dark:text-slate-400">Are you sure you want to proceed?</p>
+           </div>
+           <DialogFooter>
+             <Button variant="outline" onClick={() => setDeleteConfirm(null)}>Cancel</Button>
+             <Button variant="destructive" onClick={() => handleDeleteUser(deleteConfirm)} disabled={updatingId === deleteConfirm}>
+               {updatingId === deleteConfirm ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+               Delete Permanently
+             </Button>
+           </DialogFooter>
+         </DialogContent>
+       </Dialog>
+
       {/* Edit User Modal */}
-      <Dialog open={!!editTarget} onOpenChange={() => { setEditTarget(null); setFormErrors({}); }}>
+       <Dialog open={!!editTarget} onOpenChange={() => { setEditTarget(null); setFormErrors({}); }}>
         <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Edit User — {editTarget?.email}</DialogTitle>
