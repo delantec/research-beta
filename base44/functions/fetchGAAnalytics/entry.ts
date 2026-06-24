@@ -80,32 +80,40 @@ Deno.serve(async (req) => {
     });
 
     const pageTraffic = Object.entries(pageMap)
-      .map(([page, count]) => ({ page: page.substring(1), count }))
+      .map(([page, count]) => ({ page: page.replace(/^\//, ''), count }))
       .sort((a, b) => b.count - a.count)
-      .slice(0, 5);
+      .slice(0, 10);
 
     const countries = Object.entries(countryMap)
-      .map(([country, count]) => ({ country: `🌍 ${country}`, count }))
+      .map(([country, count]) => ({ country, count }))
       .sort((a, b) => b.count - a.count)
-      .slice(0, 5);
+      .slice(0, 10);
 
-    const locations = Object.entries(cityMap)
-      .map(([city, count]) => ({
-        city,
-        state: Object.entries(stateMap).find(([s]) => s === city)?.[0] || '',
-        count
-      }))
+    // Merge cities with their states
+    const locationPairs = {};
+    gaData.rows.forEach(row => {
+      const [, country, region, city] = row.dimensionValues.map(d => d.value);
+      const views = parseInt(row.metricValues[1].value) || 0;
+      if (city && region && views > 0) {
+        const key = `${city}, ${region}`;
+        locationPairs[key] = (locationPairs[key] || 0) + views;
+      }
+    });
+
+    const locations = Object.entries(locationPairs)
+      .map(([location, count]) => ({ location, count }))
       .sort((a, b) => b.count - a.count)
       .slice(0, 5);
 
     const osBreakdown = Object.entries(deviceMap)
       .map(([device, count]) => ({ os: device, count }))
-      .sort((a, b) => b.count - a.count);
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 10);
 
     const referrers = Object.entries(sourceMap)
       .map(([source, count]) => ({ source, count }))
       .sort((a, b) => b.count - a.count)
-      .slice(0, 5);
+      .slice(0, 10);
 
     return Response.json({
       pageTraffic,
