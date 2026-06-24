@@ -62,6 +62,7 @@ function SidebarContent({ activePath, dark, toggleTheme, user, researcherCounts,
       </nav>
 
       <div className="border-t border-slate-800 p-4 space-y-3">
+        <Link to="/privacy-policy" className="block text-xs text-slate-500 hover:text-slate-300 transition-colors text-center">Privacy Policy</Link>
         <button
           onClick={toggleTheme}
           className="w-full text-xs text-slate-400 py-2 px-3 rounded hover:bg-slate-800/50 transition-colors text-left flex items-center gap-2"
