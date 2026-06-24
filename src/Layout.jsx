@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Sun, Moon, LogOut, Users } from "lucide-react";
+import { Sun, Moon, LogOut, Users, Settings } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { isAdmin } from "@/lib/roles";
 import { PAGE_REGISTRY, getAllowedPageIds } from "@/lib/pagePermissions";
@@ -62,7 +62,6 @@ function SidebarContent({ activePath, dark, toggleTheme, user, researcherCounts,
       </nav>
 
       <div className="border-t border-slate-800 p-4 space-y-3">
-        <Link to="/profile-settings" className="block text-xs text-slate-500 hover:text-slate-300 transition-colors text-center">Edit Profile</Link>
         <Link to="/privacy-policy" className="block text-xs text-slate-500 hover:text-slate-300 transition-colors text-center">Privacy Policy</Link>
         <button
           onClick={toggleTheme}
@@ -180,16 +179,21 @@ export default function Layout({ children }) {
 
       {/* Main content */}
       <div className="flex-1 flex flex-col md:pl-64 min-h-screen">
-        <header className="md:hidden bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center gap-3">
-          <button
-            onClick={() => setMobileOpen(true)}
-            className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 transition-colors"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-          </button>
-          <h1 className="text-sm font-bold text-slate-100">C.A.S. Research Beta v1.0</h1>
+        <header className="md:hidden bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setMobileOpen(true)}
+              className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 transition-colors"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+            <h1 className="text-sm font-bold text-slate-100">C.A.S. Research Beta v1.0</h1>
+          </div>
+          <Link to="/profile-settings" className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 transition-colors" title="Edit Profile">
+            <Settings className="w-5 h-5" />
+          </Link>
         </header>
 
         <div className="flex-1 overflow-auto">{children}</div>
