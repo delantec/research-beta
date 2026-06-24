@@ -38,6 +38,24 @@ Deno.serve(async (req) => {
     const compliance = docs.compliance_report || {};
     const roadmap = docs.improvement_roadmap || {};
 
+    // Fallback: if raw scores are missing indicators, fetch live Score records from DB
+    if (raw?.scores) {
+      const needsFetch = !raw.scores.aea?.indicators && !raw.scores.ais?.indicators && !raw.scores.spi?.indicators;
+      if (needsFetch) {
+        try {
+          const liveScores = await base44.asServiceRole.entities.Score.filter({ assessment_id: assessmentId });
+          liveScores.forEach((rec) => {
+            const key = rec.form_type?.toLowerCase();
+            if (!key || !raw.scores[key]) return;
+            if (!raw.scores[key].indicators) {
+              try { raw.scores[key].indicators = rec.scores ? JSON.parse(rec.scores) : null; } catch (_) {}
+            }
+            if (raw.scores[key].total == null && rec.total != null) raw.scores[key].total = rec.total;
+          });
+        } catch (_) {}
+      }
+    }
+
     // ── PDF setup ──
     const doc = new jsPDF({ unit: 'pt', format: 'letter' });
     const pageWidth = doc.internal.pageSize.width;
