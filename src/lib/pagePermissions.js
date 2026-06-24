@@ -22,7 +22,7 @@ export const PAGE_REGISTRY = [
   { id: "social_pressure", label: "Social Pressure", icon: "📈", path: "/social-pressure" },
   { id: "cas_api", label: "C.A.S. API", icon: "🌐", path: "/tiktok-cas" },
   { id: "dsa_risk", label: "DSA Risk Module", icon: "🇪🇺", path: "/dsa-risk" },
-  { id: "messaging", label: "Feedback", icon: "💬", path: "/messaging" },
+  { id: "messaging", label: "Message Center", icon: "💬", path: "/messaging" },
   { id: "audit_log", label: "Audit Log", icon: "📜", path: "/audit-log" },
   { id: "approval_queue", label: "Approval Queue", icon: "✅", path: "/approval-queue" },
   { id: "assessor_queue", label: "My Assessor Queue", icon: "🔄", path: "/assessor-queue" },
@@ -37,6 +37,7 @@ export const DEFAULT_RESEARCHER_PAGES = [
   "export_center",
   "comparison",
   "asm_scoring",
+  "messaging",
 ];
 
 // Pages that only admins may ever access (never grantable to researchers).
