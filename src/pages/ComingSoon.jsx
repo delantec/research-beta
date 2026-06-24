@@ -1,21 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
-
-const TARGET = new Date("2026-06-24T12:00:00-04:00").getTime();
-
-function pad(n) {
-  return String(Math.max(0, n)).padStart(2, "0");
-}
-
-function calcRemaining() {
-  const now = Date.now();
-  const diff = Math.max(0, TARGET - now);
-  return {
-    days: Math.floor(diff / (1000 * 60 * 60 * 24)),
-    hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
-    minutes: Math.floor((diff / (1000 * 60)) % 60),
-    seconds: Math.floor((diff / 1000) % 60),
-  };
-}
+import React, { useMemo } from "react";
 
 function CircuitLine({ top, left, width, angle, delay, duration }) {
   return (
@@ -45,12 +28,6 @@ function Particle({ top, left, delay, size }) {
 }
 
 export default function ComingSoon() {
-  const [remaining, setRemaining] = useState(calcRemaining);
-
-  useEffect(() => {
-    const t = setInterval(() => setRemaining(calcRemaining), 1000);
-    return () => clearInterval(t);
-  }, []);
 
   const particles = useMemo(() => [
     { top: 12, left: 8, delay: 0, size: 3 },
@@ -181,7 +158,7 @@ export default function ComingSoon() {
           </h3>
         </div>
 
-        <div className="mb-4">
+        <div className="mb-6">
           <span
             className="px-4 sm:px-5 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold tracking-[0.15em] sm:tracking-[0.25em] uppercase rounded-full border"
             style={{
@@ -190,32 +167,17 @@ export default function ComingSoon() {
               background: "rgba(0,242,255,0.05)",
             }}
           >
-            Coming Soon
+            Loading
           </span>
         </div>
 
-        <div className="flex items-center gap-1 sm:gap-3 md:gap-5">
-          {[
-            { label: "Days", value: remaining.days },
-            { label: "Hours", value: remaining.hours },
-            { label: "Minutes", value: remaining.minutes },
-            { label: "Seconds", value: remaining.seconds },
-          ].map((unit, i) => (
-            <React.Fragment key={unit.label}>
-              <div className="flex flex-col items-center w-[52px] sm:w-[64px] md:w-[80px]">
-                <span
-                  className="text-xl sm:text-2xl md:text-4xl font-bold tabular-nums"
-                  style={{ color: "#c5a059", textShadow: "0 0 20px rgba(197,160,89,0.3)" }}
-                >
-                  {pad(unit.value)}
-                </span>
-                <span className="text-[8px] sm:text-[10px] md:text-xs uppercase tracking-[0.15em] mt-1.5 sm:mt-2 text-slate-500">
-                  {unit.label}
-                </span>
-              </div>
-              {i < 3 && <span className="text-base sm:text-xl md:text-3xl font-light text-slate-600 mb-3 sm:mb-4">:</span>}
-            </React.Fragment>
-          ))}
+        <div className="flex flex-col items-center gap-4">
+          <div className="flex items-center gap-2">
+            <div className="w-2 h-2 rounded-full bg-cyan-400 animate-bounce" style={{ animationDelay: "0s" }} />
+            <div className="w-2 h-2 rounded-full bg-cyan-400 animate-bounce" style={{ animationDelay: "0.2s" }} />
+            <div className="w-2 h-2 rounded-full bg-cyan-400 animate-bounce" style={{ animationDelay: "0.4s" }} />
+          </div>
+          <p className="text-xs sm:text-sm text-slate-400 tracking-wider">Initializing Cognitive Attentional Standard...</p>
         </div>
       </div>
     </div>
