@@ -302,61 +302,88 @@ export default function Analytics() {
         </Card>
 
         {/* Bottom Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Page Traffic */}
-          <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
-            <CardHeader>
-              <CardTitle className="text-slate-900 dark:text-slate-100">Page Traffic</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                {pageTraffic.length > 0 ? (
-                  pageTraffic.map((item, idx) => (
-                    <div key={idx} className="flex items-center justify-between">
-                      <span className="text-sm text-slate-700 dark:text-slate-300 capitalize">{item.page}</span>
-                      <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{item.count}</span>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-sm text-slate-500 dark:text-slate-400">No traffic data available</p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+           {/* Page Traffic */}
+           <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
+             <CardHeader>
+               <CardTitle className="text-slate-900 dark:text-slate-100">Page Traffic</CardTitle>
+             </CardHeader>
+             <CardContent>
+               <div className="space-y-3">
+                 {pageTraffic.length > 0 ? (
+                   pageTraffic.map((item, idx) => (
+                     <div key={idx} className="flex items-center justify-between">
+                       <span className="text-sm text-slate-700 dark:text-slate-300 capitalize">{item.page}</span>
+                       <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{item.count}</span>
+                     </div>
+                   ))
+                 ) : (
+                   <p className="text-sm text-slate-500 dark:text-slate-400">No traffic data available</p>
+                 )}
+               </div>
+             </CardContent>
+           </Card>
 
-          {/* Countries */}
-          <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
-            <CardHeader>
-              <CardTitle className="text-slate-900 dark:text-slate-100">Country</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                {countries.map((item, idx) => (
-                  <div key={idx} className="flex items-center justify-between">
-                    <span className="text-sm text-slate-700 dark:text-slate-300">{item.country}</span>
-                    <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{item.count}</span>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+           {/* Countries */}
+           <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
+             <CardHeader>
+               <CardTitle className="text-slate-900 dark:text-slate-100">Country</CardTitle>
+             </CardHeader>
+             <CardContent>
+               <div className="space-y-3">
+                 {countries.length > 0 ? (
+                   countries.map((item, idx) => (
+                     <div key={idx} className="flex items-center justify-between">
+                       <span className="text-sm text-slate-700 dark:text-slate-300">{item.country}</span>
+                       <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{item.count}</span>
+                     </div>
+                   ))
+                 ) : (
+                   <p className="text-sm text-slate-500 dark:text-slate-400">No country data</p>
+                 )}
+               </div>
+             </CardContent>
+           </Card>
 
-          {/* Locations */}
-          <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
-            <CardHeader>
-              <CardTitle className="text-slate-900 dark:text-slate-100">Location (City, State)</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                {locations.map((item, idx) => (
-                  <div key={idx} className="flex items-center justify-between">
-                    <span className="text-sm text-slate-700 dark:text-slate-300">{item.location}</span>
-                    <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{item.count}</span>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+           {/* Cities */}
+           <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
+             <CardHeader>
+               <CardTitle className="text-slate-900 dark:text-slate-100">City</CardTitle>
+             </CardHeader>
+             <CardContent>
+               <div className="space-y-3">
+                 {locations.map((item, idx) => {
+                   const city = item.location.split(",")[0];
+                   return (
+                     <div key={idx} className="flex items-center justify-between">
+                       <span className="text-sm text-slate-700 dark:text-slate-300">{city}</span>
+                       <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{item.count}</span>
+                     </div>
+                   );
+                 })}
+               </div>
+             </CardContent>
+           </Card>
+
+           {/* States */}
+           <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
+             <CardHeader>
+               <CardTitle className="text-slate-900 dark:text-slate-100">State</CardTitle>
+             </CardHeader>
+             <CardContent>
+               <div className="space-y-3">
+                 {locations.map((item, idx) => {
+                   const state = item.location.split(",")[1]?.trim();
+                   return (
+                     <div key={idx} className="flex items-center justify-between">
+                       <span className="text-sm text-slate-700 dark:text-slate-300">{state}</span>
+                       <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{item.count}</span>
+                     </div>
+                   );
+                 })}
+               </div>
+             </CardContent>
+           </Card>
 
           {/* Operating System */}
           <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
