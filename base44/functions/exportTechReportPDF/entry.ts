@@ -187,6 +187,23 @@ Deno.serve(async (req) => {
     doc.text('Cognitive Attentional Standards Research Platform', margin, y); y += 30;
     doc.setDrawColor(180, 180, 200); doc.setLineWidth(0.7);
     doc.line(margin, y, margin + contentWidth, y); y += 16;
+
+    // ── "CAS Assessment Report" metadata block — mirrors the on-screen header exactly ──
+    doc.setFont(BODY, 'bold'); doc.setFontSize(11); doc.setTextColor(120, 80, 20);
+    doc.text('CAS Assessment Report', margin, y + 10); y += 22;
+    keyValueBlock([
+      ['Author', assessment.researcher_full_name || assessment.organization_name],
+      ['School', assessment.researcher_school || '—'],
+      ['System', 'Cognitive Attentional Standards Platform'],
+      ['Framework Originator', 'Delante Clarke'],
+      ['Framework Components', 'Attention Safeguard Models, Sociological Impact Assessment'],
+      ['Year', '2026'],
+      ['Subject', assessment.system_product_name],
+      ['Mode', 'Research Mode (Non-Certifying)'],
+    ]);
+    doc.setDrawColor(180, 180, 200); doc.setLineWidth(0.7);
+    doc.line(margin, y, margin + contentWidth, y); y += 16;
+
     keyValueBlock([
       ['Subject Organization', assessment.organization_name],
       ['System / Product', `${assessment.system_product_name} (${assessment.system_type})`],
