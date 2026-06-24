@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import {
   FileText, Loader2, RefreshCw, ShieldCheck, Map, AlertTriangle,
   ChevronDown, ChevronUp, Users, FileSearch, BarChart2, Award,
-  Flag, Wrench, ShieldAlert, Activity
+  Flag, Wrench, ShieldAlert, Activity, Download
 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import ScoringBreakdown from "@/components/cas/ScoringBreakdown";
@@ -85,10 +85,30 @@ function HarmCard({ id, label, hpa, color }) {
 
 export default function OutputDocumentsPanel({ assessment, onRefresh }) {
   const [generating, setGenerating] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [docs, setDocs] = useState(null);
   const [raw, setRaw] = useState(null);
   const [loadingDocs, setLoadingDocs] = useState(false);
   const { toast } = useToast();
+
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const res = await base44.functions.invoke("exportTechReportPDF", { assessmentId: assessment.id });
+      const fileUrl = res?.data?.fileUrl;
+      if (!fileUrl) throw new Error(res?.data?.error || "PDF was not generated.");
+      const link = document.createElement("a");
+      link.href = fileUrl;
+      link.download = `Research-Tech-Report-${assessment.system_product_name?.replace(/\s+/g, "_")}.pdf`;
+      link.target = "_blank";
+      link.click();
+      toast({ title: "Export Complete", description: "Research/Tech Report downloaded." });
+    } catch (err) {
+      toast({ title: "Export Failed", description: err.message, variant: "destructive" });
+    } finally {
+      setExporting(false);
+    }
+  };
 
   // Parse stored output_documents and fetch remote URLs if needed
   useEffect(() => {
@@ -142,20 +162,34 @@ export default function OutputDocumentsPanel({ assessment, onRefresh }) {
             </p>
           </div>
         </div>
-        <Button
-          onClick={handleGenerate}
-          disabled={generating}
-          size="sm"
-          className="bg-indigo-600 hover:bg-indigo-700 text-white"
-        >
-          {generating ? (
-            <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Generating…</>
-          ) : docs ? (
-            <><RefreshCw className="w-4 h-4 mr-2" /> Regenerate</>
-          ) : (
-            <><FileText className="w-4 h-4 mr-2" /> Generate Report</>
+        <div className="flex gap-2 flex-wrap">
+          {docs && (
+            <Button
+              onClick={handleExport}
+              disabled={exporting || generating}
+              size="sm"
+              variant="outline"
+              className="border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/30"
+            >
+              {exporting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Download className="w-4 h-4 mr-2" />}
+              Research/Tech Export
+            </Button>
           )}
-        </Button>
+          <Button
+            onClick={handleGenerate}
+            disabled={generating}
+            size="sm"
+            className="bg-indigo-600 hover:bg-indigo-700 text-white"
+          >
+            {generating ? (
+              <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Generating…</>
+            ) : docs ? (
+              <><RefreshCw className="w-4 h-4 mr-2" /> Regenerate</>
+            ) : (
+              <><FileText className="w-4 h-4 mr-2" /> Generate Report</>
+            )}
+          </Button>
+        </div>
       </div>
 
       {docs && (
