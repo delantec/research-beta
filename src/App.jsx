@@ -43,6 +43,7 @@ import AdminAccess from './pages/AdminAccess';
 import PageAccessGuard from './components/cas/PageAccessGuard';
 import UserDashboardView from './pages/UserDashboardView';
 import PrivacyPolicy from './pages/PrivacyPolicy';
+import Analytics from './pages/Analytics';
 
 const { Pages, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -113,6 +114,7 @@ const AuthenticatedApp = () => {
       <Route path="/export-approvals" element={<LayoutWrapper currentPageName="ExportApprovals"><ExportApprovals /></LayoutWrapper>} />
       <Route path="/admin" element={<AdminAccess />} />
       <Route path="/privacy-policy" element={<LayoutWrapper currentPageName="PrivacyPolicy"><PrivacyPolicy /></LayoutWrapper>} />
+      <Route path="/analytics" element={<LayoutWrapper currentPageName="Analytics"><Analytics /></LayoutWrapper>} />
 
       {/* Legacy pages from pagesConfig */}
       {Object.entries(Pages).map(([path, Page]) => (

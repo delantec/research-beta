@@ -23,6 +23,7 @@ export const PAGE_REGISTRY = [
   { id: "cas_api", label: "C.A.S. API", icon: "🌐", path: "/tiktok-cas" },
   { id: "dsa_risk", label: "DSA Risk Module", icon: "🇪🇺", path: "/dsa-risk" },
   { id: "messaging", label: "Message Center", icon: "💬", path: "/messaging" },
+  { id: "analytics", label: "Analytics", icon: "📈", path: "/analytics" },
   { id: "audit_log", label: "Audit Log", icon: "📜", path: "/audit-log" },
   { id: "approval_queue", label: "Approval Queue", icon: "✅", path: "/approval-queue" },
   { id: "assessor_queue", label: "My Assessor Queue", icon: "🔄", path: "/assessor-queue" },
@@ -38,6 +39,7 @@ export const DEFAULT_RESEARCHER_PAGES = [
   "comparison",
   "asm_scoring",
   "messaging",
+  "analytics",
 ];
 
 // Pages that only admins may ever access (never grantable to researchers).
