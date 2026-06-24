@@ -1,10 +1,24 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useAuth } from "@/lib/AuthContext";
+import { useNavigate } from "react-router-dom";
 import ResearcherProfileSetup from "@/components/profile/ResearcherProfileSetup";
 
 export default function ProfileSetup() {
-  const { user, isLoadingAuth, checkAppState } = useAuth();
+  const { user, isLoadingAuth, isProfileComplete, checkAppState } = useAuth();
+  const navigate = useNavigate();
   const [isRefreshing, setIsRefreshing] = useState(false);
+
+  // Block navigation away from this page until profile is complete
+  useEffect(() => {
+    const handleBeforeUnload = (e) => {
+      if (!isProfileComplete) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isProfileComplete]);
 
   if (isLoadingAuth) {
     return (
@@ -17,10 +31,20 @@ export default function ProfileSetup() {
     );
   }
 
+  // If profile is already complete, redirect to dashboard
+  if (isProfileComplete) {
+    navigate('/cas-dashboard', { replace: true });
+    return null;
+  }
+
   const handleComplete = async () => {
     setIsRefreshing(true);
     try {
       await checkAppState();
+      // Redirect after profile is complete
+      setTimeout(() => {
+        navigate('/cas-dashboard', { replace: true });
+      }, 500);
     } finally {
       setIsRefreshing(false);
     }
