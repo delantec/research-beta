@@ -6,9 +6,26 @@ import { FlaskConical, ArrowRight, AlertTriangle } from "lucide-react";
 
 export default function SignupPage() {
   const [accepted, setAccepted] = useState(false);
+  const [email, setEmail] = useState("");
+  const [emailError, setEmailError] = useState("");
+
+  const validateEmail = (emailValue) => {
+    if (!emailValue) {
+      setEmailError("");
+      return true;
+    }
+    const isEdu = emailValue.toLowerCase().endsWith(".edu");
+    if (!isEdu) {
+      setEmailError("Only .edu email addresses can sign up. Contact an admin for other access.");
+      return false;
+    }
+    setEmailError("");
+    return true;
+  };
 
   const handleProceed = () => {
     if (!accepted) return;
+    if (!validateEmail(email)) return;
     base44.auth.redirectToLogin("/cas-dashboard");
   };
 
@@ -57,6 +74,22 @@ export default function SignupPage() {
             </div>
           </div>
 
+          <div className="space-y-2">
+            <label className="text-sm font-semibold text-slate-300">Email Address</label>
+            <input
+              type="email"
+              placeholder="yourname@university.edu"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                validateEmail(e.target.value);
+              }}
+              className="w-full px-4 py-2.5 rounded-lg border border-slate-600 bg-slate-800 text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            {emailError && <p className="text-xs text-red-400">{emailError}</p>}
+            {email && !emailError && <p className="text-xs text-emerald-400">✓ Valid .edu email</p>}
+          </div>
+
           <label className="flex items-start gap-3 cursor-pointer group p-3 rounded-lg hover:bg-slate-800/50 transition-colors">
             <input
               type="checkbox"
@@ -71,15 +104,15 @@ export default function SignupPage() {
 
           <Button
             onClick={handleProceed}
-            disabled={!accepted}
+            disabled={!accepted || !email || !!emailError}
             className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white py-6 text-base font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            {accepted ? (
+            {accepted && email && !emailError ? (
               <>
                 Proceed to Sign Up <ArrowRight className="w-5 h-5 ml-2" />
               </>
             ) : (
-              "Accept Terms to Proceed"
+              "Accept Terms & Enter .edu Email"
             )}
           </Button>
 
