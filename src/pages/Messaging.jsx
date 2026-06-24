@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Pencil, Inbox, Send, RefreshCw, MessageSquare } from "lucide-react";
+import { Pencil, Inbox, Send, RefreshCw, MessageSquare, ShieldCheck } from "lucide-react";
 import { format } from "date-fns";
 import ComposeModal from "@/components/messaging/ComposeModal";
 import MessageThread from "@/components/messaging/MessageThread";
@@ -82,12 +82,12 @@ export default function Messaging() {
           <div>
             <h1 className="text-xl font-bold text-slate-100 flex items-center gap-2">
               <MessageSquare className="w-5 h-5 text-indigo-400" />
-              Feedback
+              Message Center
             </h1>
             <p className="text-xs text-slate-500 mt-0.5">
               {adminUser
-                ? "View and respond to researcher feedback"
-                : "Send feedback directly to the admin team"}
+                ? "View and respond to researcher messages"
+                : "Send questions or messages to the admin team"}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -99,7 +99,7 @@ export default function Messaging() {
                 onClick={() => setComposeOpen(true)}
                 className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm"
               >
-                <Pencil className="w-3.5 h-3.5 mr-1.5" /> Send Feedback
+                <Pencil className="w-3.5 h-3.5 mr-1.5" /> New Message
               </Button>
             )}
           </div>
@@ -140,7 +140,7 @@ export default function Messaging() {
               ) : tabMessages.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-32 text-slate-600">
                   <Inbox className="w-6 h-6 mb-2" />
-                  <p className="text-xs">No feedback messages</p>
+                  <p className="text-xs">No messages yet</p>
                 </div>
               ) : (
                 tabMessages.map(msg => {
@@ -192,10 +192,13 @@ export default function Messaging() {
             ) : (
               <div className="flex flex-col items-center justify-center h-full text-slate-600">
                 <MessageSquare className="w-10 h-10 mb-3" />
-                <p className="text-sm">Select a feedback message to read</p>
-                <p className="text-xs mt-1">
-                  {adminUser ? "Reply to researcher feedback" : "Send feedback directly to the admin"}
-                </p>
+                <p className="text-sm">Select a message to read</p>
+                {!adminUser && (
+                  <div className="flex items-center gap-1.5 mt-3 px-4 py-2 bg-slate-800/60 rounded-lg border border-slate-700">
+                    <ShieldCheck className="w-3.5 h-3.5 text-indigo-400 flex-shrink-0" />
+                    <p className="text-xs text-slate-400">Messages are sent to and received from admins only</p>
+                  </div>
+                )}
               </div>
             )}
           </div>

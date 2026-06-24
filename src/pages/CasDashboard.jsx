@@ -5,7 +5,8 @@ import { Link } from "react-router-dom";
 import {
   ShieldCheck, Microscope, Building2, Eye,
   ClipboardList, FileCheck2, Clock, AlertCircle,
-  ArrowRight, PlusCircle, RotateCcw, BadgeCheck, CalendarClock, BookOpen, Loader2
+  ArrowRight, PlusCircle, RotateCcw, BadgeCheck, CalendarClock, BookOpen, Loader2,
+  MessageSquare
 } from "lucide-react";
 import { capitalizeName } from "@/lib/platformId";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -45,6 +46,17 @@ export default function CasDashboard() {
     d.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone: TZ });
   const formatLoginTime = (d) =>
     d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
+
+  const { data: unreadMessages = 0 } = useQuery({
+    queryKey: ["unread-messages", user?.email],
+    queryFn: async () => {
+      if (!user) return 0;
+      const msgs = await base44.entities.Message.filter({ recipient_email: user.email, is_read: false });
+      return msgs.length;
+    },
+    enabled: !!user,
+    refetchInterval: 30000,
+  });
 
   const { data: assessments = [] } = useQuery({
     queryKey: ["assessments", user?.email, user?.role],
@@ -199,6 +211,28 @@ export default function CasDashboard() {
 
         {/* Alerts section */}
         <div className="space-y-3">
+          {/* Unread messages alert */}
+          {unreadMessages > 0 && (
+            <Card className="border-indigo-300 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-900/20 shadow-md">
+              <CardContent className="flex items-center gap-4 p-5">
+                <MessageSquare className="w-6 h-6 text-indigo-600 dark:text-indigo-400 flex-shrink-0" />
+                <div className="flex-1">
+                  <p className="font-semibold text-indigo-800 dark:text-indigo-300">
+                    You have {unreadMessages} unread message{unreadMessages > 1 ? "s" : ""}
+                  </p>
+                  <p className="text-sm text-indigo-600 dark:text-indigo-400">
+                    {isAdmin(user) ? "Researchers have sent you questions" : "You have a reply from the admin team"}
+                  </p>
+                </div>
+                <Link to="/messaging">
+                  <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700 text-white">
+                    Open Messages <ArrowRight className="w-4 h-4 ml-1" />
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
+          )}
+
           {/* Authority alert: pending approvals */}
           {canApprove(user.role) && stats.pending > 0 && (
             <Card className="border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 shadow-md">

@@ -58,7 +58,7 @@ export default function ComposeModal({ open, onClose, currentUser, users, feedba
         <DialogHeader>
           <DialogTitle className="text-slate-100 flex items-center gap-2">
             <Send className="w-4 h-4 text-indigo-400" />
-            {isFeedback ? "Send Feedback" : "Send Message"}
+            {isFeedback ? "Message to Admin" : "Send Message"}
           </DialogTitle>
         </DialogHeader>
 
@@ -66,7 +66,7 @@ export default function ComposeModal({ open, onClose, currentUser, users, feedba
           {isFeedback && (
             <div className="flex items-center gap-2 p-2.5 bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800 rounded-lg text-xs text-indigo-700 dark:text-indigo-300">
               <Send className="w-3 h-3 flex-shrink-0" />
-              Your feedback will be sent directly to the admin team.
+              Your message will be sent directly to the admin team. Replies will appear in your inbox.
             </div>
           )}
 
