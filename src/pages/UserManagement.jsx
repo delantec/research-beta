@@ -274,7 +274,9 @@ export default function UserManagement() {
                           to={`/user-dashboard/${u.id}`}
                           className="font-semibold text-slate-900 dark:text-slate-100 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline transition-colors"
                         >
-                          {capitalizeName(u.full_name || u.email)}
+                          {u.first_name || u.last_name
+                            ? `${capitalizeName(u.first_name || "")} ${capitalizeName(u.last_name || "")}`.trim()
+                            : capitalizeName(u.full_name || u.email)}
                           {isSelf && <span className="ml-1 text-xs font-normal text-indigo-500">(you)</span>}
                         </Link>
                         {displayId && (
