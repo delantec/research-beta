@@ -11,6 +11,7 @@ import { isAdmin } from "@/lib/roles";
 // All gateable pages, keyed by a stable permission id.
 // `path` matches the route in App.jsx; `label`/`icon` mirror the sidebar.
 export const PAGE_REGISTRY = [
+  { id: "profile_settings", label: "My Profile", icon: "👤", path: "/profile-settings" },
   { id: "research_dashboard", label: "Research Dashboard", icon: "🔬", path: "/research-dashboard" },
   { id: "research_portal", label: "Research Portal", icon: "📝", path: "/research-portal" },
   { id: "dashboard", label: "Dashboard", icon: "📊", path: "/cas-dashboard" },
@@ -34,6 +35,7 @@ export const PAGE_REGISTRY = [
 
 // Pages every researcher gets by default (no admin action needed).
 export const DEFAULT_RESEARCHER_PAGES = [
+  "profile_settings",
   "research_dashboard",
   "research_portal",
   "dashboard",
