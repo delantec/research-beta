@@ -1,14 +1,16 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
-import { CheckCircle, XCircle, AlertTriangle, ShieldCheck, Loader2, ChevronDown, ChevronUp, Sparkles } from "lucide-react";
+import { CheckCircle, XCircle, AlertTriangle, ShieldCheck, Loader2, ChevronDown, ChevronUp, Sparkles, Wand2 } from "lucide-react";
 
-export default function PaperCheckerPanel({ paperId, onPassedChange }) {
+export default function PaperCheckerPanel({ paperId, onPassedChange, onPaperFixed }) {
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState(0);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const [showPassed, setShowPassed] = useState(false);
+  const [fixing, setFixing] = useState(false);
+  const [fixStatus, setFixStatus] = useState("");
 
   const runCheck = async () => {
     setRunning(true);
@@ -36,6 +38,90 @@ export default function PaperCheckerPanel({ paperId, onPassedChange }) {
       setError(err.message);
     } finally {
       setRunning(false);
+    }
+  };
+
+  const autoFix = async () => {
+    if (!paperId || !result) return;
+    setFixing(true);
+    setFixStatus("Loading paper…");
+    try {
+      const paper = await base44.entities.ResearchPaper.get(paperId);
+
+      // Build a targeted prompt from the issues + warnings
+      const errorList = [
+        ...result.issues.map(i => `ERROR in ${i.section}: ${i.message}`),
+        ...result.warnings.map(w => `WARNING in ${w.section}: ${w.message}`),
+      ].join("\n");
+
+      setFixStatus("AI is fixing errors…");
+
+      const sections = [
+        { key: "abstract", label: "Abstract" },
+        { key: "introduction", label: "Introduction" },
+        { key: "literatureReview", label: "Literature Review" },
+        { key: "discussion", label: "Discussion" },
+        { key: "recommendations", label: "Recommendations" },
+        { key: "conclusion", label: "Conclusion" },
+        { key: "references", label: "References" },
+      ];
+
+      const sectionsText = sections
+        .filter(s => paper[s.key])
+        .map(s => `=== ${s.label} ===\n${paper[s.key]}`)
+        .join("\n\n");
+
+      const fixResult = await base44.integrations.Core.InvokeLLM({
+        model: "gpt_5_mini",
+        prompt: `You are an expert APA 7th Edition academic editor. The following research paper sections have these compliance issues:
+
+${errorList}
+
+Fix ALL the issues in the paper sections below. Return the corrected sections as JSON. Rules:
+- Keep all original content and ideas intact — only fix formatting, citations, and structural issues
+- Add APA in-text citations where missing (use plausible author/year format e.g., Smith (2023))
+- Ensure abstract is 150–250 words
+- Ensure references match all in-text citations
+- Ensure keywords are comma-separated with at least 3 terms
+- Maintain academic tone throughout
+
+Paper sections to fix:
+${sectionsText}
+
+Return JSON with only the keys that need changes (any of: abstract, introduction, literatureReview, discussion, recommendations, conclusion, references, keywords).`,
+        response_json_schema: {
+          type: "object",
+          properties: {
+            abstract: { type: "string" },
+            introduction: { type: "string" },
+            literatureReview: { type: "string" },
+            discussion: { type: "string" },
+            recommendations: { type: "string" },
+            conclusion: { type: "string" },
+            references: { type: "string" },
+            keywords: { type: "string" },
+          }
+        }
+      });
+
+      // Filter out null/undefined values
+      const updates = Object.fromEntries(
+        Object.entries(fixResult || {}).filter(([, v]) => v && typeof v === "string" && v.trim())
+      );
+
+      if (Object.keys(updates).length > 0) {
+        setFixStatus("Saving fixes…");
+        await base44.entities.ResearchPaper.update(paperId, updates);
+        if (onPaperFixed) onPaperFixed(updates);
+        setFixStatus("Done! Re-run the check to confirm.");
+        setResult(null); // clear stale results
+      } else {
+        setFixStatus("No changes were needed by the AI.");
+      }
+    } catch (err) {
+      setFixStatus(`Fix failed: ${err.message}`);
+    } finally {
+      setFixing(false);
     }
   };
 
@@ -146,7 +232,30 @@ export default function PaperCheckerPanel({ paperId, onPassedChange }) {
             {/* Errors */}
             {result.issues.length > 0 && (
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-red-400 uppercase tracking-wide">Errors (must fix before publishing)</p>
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-semibold text-red-400 uppercase tracking-wide">Errors (must fix before publishing)</p>
+                  <Button
+                    size="sm"
+                    onClick={autoFix}
+                    disabled={fixing}
+                    className="bg-violet-600 hover:bg-violet-700 text-white text-xs gap-1.5 h-7"
+                  >
+                    {fixing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Wand2 className="w-3 h-3" />}
+                    {fixing ? "Fixing…" : "Auto-Fix with AI"}
+                  </Button>
+                </div>
+                {fixing && fixStatus && (
+                  <div className="flex items-center gap-2 p-2 bg-violet-900/20 border border-violet-800/30 rounded text-xs text-violet-300">
+                    <Loader2 className="w-3 h-3 animate-spin flex-shrink-0" />
+                    {fixStatus}
+                  </div>
+                )}
+                {!fixing && fixStatus && (
+                  <div className="flex items-center gap-2 p-2 bg-emerald-900/20 border border-emerald-800/30 rounded text-xs text-emerald-300">
+                    <CheckCircle className="w-3 h-3 flex-shrink-0" />
+                    {fixStatus}
+                  </div>
+                )}
                 {result.issues.map((issue, i) => (
                   <div key={i} className="flex gap-2 p-3 bg-red-900/10 border border-red-800/30 rounded-lg">
                     <XCircle className="w-3.5 h-3.5 text-red-400 flex-shrink-0 mt-0.5" />

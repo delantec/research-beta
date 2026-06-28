@@ -48,6 +48,7 @@ import PrivacyPolicy from './pages/PrivacyPolicy';
 import Analytics from './pages/Analytics';
 import ResearchDashboard from './pages/ResearchDashboard';
 import ResearchPortal from './pages/ResearchPortal';
+import PaperUploader from './pages/PaperUploader';
 
 const { Pages, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -128,6 +129,7 @@ const AuthenticatedApp = () => {
       <Route path="/analytics" element={<LayoutWrapper currentPageName="Analytics"><Analytics /></LayoutWrapper>} />
       <Route path="/research-dashboard" element={<LayoutWrapper currentPageName="ResearchDashboard"><ResearchDashboard /></LayoutWrapper>} />
       <Route path="/research-portal" element={<LayoutWrapper currentPageName="ResearchPortal"><ResearchPortal /></LayoutWrapper>} />
+      <Route path="/paper-uploader" element={<LayoutWrapper currentPageName="PaperUploader"><PaperUploader /></LayoutWrapper>} />
 
       {/* Legacy pages from pagesConfig */}
       {Object.entries(Pages).map(([path, Page]) => (

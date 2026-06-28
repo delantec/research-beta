@@ -75,6 +75,14 @@
       "type": "string",
       "description": "JSON array of uploaded appendix file URLs"
     },
+    "uploadedFileUrl": {
+      "type": "string",
+      "description": "URL of a pre-written paper file uploaded by the researcher"
+    },
+    "uploadedFileName": {
+      "type": "string",
+      "description": "Original filename of the uploaded paper"
+    },
     "status": {
       "type": "string",
       "enum": [

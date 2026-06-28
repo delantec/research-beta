@@ -464,7 +464,11 @@ export default function ResearchPortal() {
               <p className="text-sm text-slate-400">Select an assessment to see its summary here.</p>
             </div>
           )}
-          <PaperCheckerPanel paperId={paperId} onPassedChange={setCheckerPassed} />
+          <PaperCheckerPanel
+            paperId={paperId}
+            onPassedChange={setCheckerPassed}
+            onPaperFixed={(updates) => setForm((f) => ({ ...f, ...updates }))}
+          />
           <PaperImageGenerator paperTitle={form.title} />
         </div>
       </div>

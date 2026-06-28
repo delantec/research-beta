@@ -13,6 +13,7 @@ import { isAdmin } from "@/lib/roles";
 export const PAGE_REGISTRY = [
   { id: "research_dashboard", label: "Research Dashboard", icon: "🔬", path: "/research-dashboard" },
   { id: "research_portal", label: "Research Portal", icon: "📝", path: "/research-portal" },
+  { id: "paper_uploader", label: "Upload Paper", icon: "📤", path: "/paper-uploader" },
   { id: "dashboard", label: "Dashboard", icon: "📊", path: "/cas-dashboard" },
   { id: "new_assessment", label: "New Assessment", icon: "➕", path: "/new-assessment" },
   { id: "assessments", label: "Assessments", icon: "📋", path: "/assessments" },
@@ -36,6 +37,7 @@ export const PAGE_REGISTRY = [
 export const DEFAULT_RESEARCHER_PAGES = [
   "research_dashboard",
   "research_portal",
+  "paper_uploader",
   "dashboard",
   "new_assessment",
   "assessments",
