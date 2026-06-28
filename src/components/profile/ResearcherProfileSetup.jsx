@@ -5,8 +5,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AlertTriangle, CheckCircle2, User, School, BookOpen, Loader2 } from "lucide-react";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function ResearcherProfileSetup({ user, onComplete }) {
+  const { toast } = useToast();
   const [firstName, setFirstName] = useState(user?.first_name || "");
   const [lastName, setLastName] = useState(user?.last_name || "");
   const [school, setSchool] = useState(user?.school || "");
@@ -15,14 +17,16 @@ export default function ResearcherProfileSetup({ user, onComplete }) {
   const [reasonForAccess, setReasonForAccess] = useState(user?.reason_for_access || "");
   const [accepted, setAccepted] = useState(user?.profile_warning_accepted || false);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(null);
 
   const loginEmail = user?.email?.toLowerCase() || "";
-  const hasEduEmail = loginEmail.endsWith('.edu') || loginEmail.endsWith('.org');
-  const isComplete = firstName.trim() && lastName.trim() && school.trim() && schoolEmail.trim() && major.trim() && reasonForAccess.trim() && accepted && hasEduEmail;
+  const hasValidEmail = loginEmail.endsWith('.edu') || loginEmail.endsWith('.org');
+  const isComplete = firstName.trim() && lastName.trim() && school.trim() && schoolEmail.trim() && major.trim() && reasonForAccess.trim() && accepted;
 
   const handleSave = async () => {
     if (!isComplete) return;
     setSaving(true);
+    setSaveError(null);
     try {
       await base44.auth.updateMe({
         first_name: firstName.trim(),
@@ -36,7 +40,9 @@ export default function ResearcherProfileSetup({ user, onComplete }) {
       });
       onComplete?.();
     } catch (e) {
-      // silent
+      const msg = e?.message || "Failed to save profile. Please try again.";
+      setSaveError(msg);
+      toast({ title: "Save failed", description: msg, variant: "destructive" });
     } finally {
       setSaving(false);
     }
@@ -105,7 +111,7 @@ export default function ResearcherProfileSetup({ user, onComplete }) {
         </div>
 
         {/* .edu email requirement */}
-        {!hasEduEmail && (
+        {!hasValidEmail && (
           <div className="flex items-start gap-3 p-4 bg-red-100 dark:bg-red-900/50 border border-red-400 dark:border-red-600 rounded-lg">
             <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400 mt-0.5 flex-shrink-0" />
             <div>
@@ -204,6 +210,12 @@ export default function ResearcherProfileSetup({ user, onComplete }) {
             I confirm that all information provided is accurate and truthful. I understand that false information will result in immediate profile deletion and IP ban from the C.A.S. Research Beta platform.
           </span>
         </label>
+
+        {saveError && (
+          <div className="p-3 bg-red-100 dark:bg-red-900/40 border border-red-400 dark:border-red-600 rounded-lg text-xs text-red-700 dark:text-red-300">
+            {saveError}
+          </div>
+        )}
 
         <Button
           onClick={handleSave}
