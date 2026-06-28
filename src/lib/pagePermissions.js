@@ -36,8 +36,6 @@ export const PAGE_REGISTRY = [
 // Pages every researcher gets by default (no admin action needed).
 export const DEFAULT_RESEARCHER_PAGES = [
   "profile_settings",
-  "research_dashboard",
-  "research_portal",
   "dashboard",
   "new_assessment",
   "assessments",
