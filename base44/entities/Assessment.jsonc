@@ -89,6 +89,10 @@
       "type": "string",
       "description": "Researcher's school email address"
     },
+    "researcher_orcid": {
+      "type": "string",
+      "description": "Researcher's ORCID iD (optional)"
+    },
     "status": {
       "type": "string",
       "enum": [
