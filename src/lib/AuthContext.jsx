@@ -133,6 +133,16 @@ export const AuthProvider = ({ children }) => {
     base44.auth.redirectToLogin(window.location.href);
   };
 
+  const refreshUser = async () => {
+    try {
+      const updated = await base44.auth.me();
+      setUser(updated);
+      return updated;
+    } catch (e) {
+      console.error('Failed to refresh user:', e);
+    }
+  };
+
   return (
     <AuthContext.Provider value={{ 
       user, 
@@ -144,6 +154,7 @@ export const AuthProvider = ({ children }) => {
       logout,
       navigateToLogin,
       checkAppState,
+      refreshUser,
       isObserver: isObserverUser(user),
       isProfileComplete: isProfileComplete(user),
     }}>

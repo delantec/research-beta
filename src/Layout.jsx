@@ -75,7 +75,7 @@ function SidebarContent({ activePath, dark, toggleTheme, user, researcherCounts,
           <div className="flex items-center gap-3 p-3 bg-slate-800/30 rounded-lg border border-slate-700">
             <div className="w-7 h-7 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex-shrink-0" />
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold text-slate-100 truncate">{user?.full_name || "User"}</p>
+              <p className="text-xs font-semibold text-slate-100 truncate">{user?.first_name && user?.last_name ? `${user.first_name} ${user.last_name}` : user?.full_name || "User"}</p>
               <p className="text-xs text-slate-500 truncate">{user?.email}</p>
             </div>
             <button
@@ -118,7 +118,7 @@ export default function Layout({ children }) {
 
   useEffect(() => {
     base44.auth.me().then(setUser).catch(console.error);
-    const handler = (e) => setUser((u) => ({ ...u, full_name: e.detail.full_name }));
+    const handler = (e) => setUser((u) => ({ ...u, full_name: e.detail.full_name, first_name: e.detail.first_name || u?.first_name, last_name: e.detail.last_name || u?.last_name }));
     window.addEventListener("userProfileUpdated", handler);
     return () => window.removeEventListener("userProfileUpdated", handler);
   }, []);

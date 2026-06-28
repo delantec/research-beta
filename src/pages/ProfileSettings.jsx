@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,7 +11,7 @@ import { School, BookOpen, Loader2, CheckCircle2 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 
 export default function ProfileSettings() {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const { toast } = useToast();
   const [firstName, setFirstName] = useState(user?.first_name || "");
   const [lastName, setLastName] = useState(user?.last_name || "");
@@ -31,6 +32,9 @@ export default function ProfileSettings() {
         major: major.trim(),
         reason_for_access: reasonForAccess.trim(),
       });
+      const updated = await refreshUser();
+      const fullName = `${firstName.trim()} ${lastName.trim()}`.trim();
+      window.dispatchEvent(new CustomEvent("userProfileUpdated", { detail: { full_name: fullName, first_name: firstName.trim(), last_name: lastName.trim() } }));
       toast({
         title: "Profile Updated",
         description: "Your profile has been saved successfully.",
