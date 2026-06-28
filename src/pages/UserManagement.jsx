@@ -157,7 +157,7 @@ export default function UserManagement() {
         researcher_field: isResearcherRole ? editForm.researcher_field?.trim() || "" : "",
         reason_for_access: isResearcherRole ? editForm.reason_for_access?.trim() || "" : "",
         assessment_limit: Number(editForm.assessment_limit) || 5,
-        page_permissions: isResearcherRole ? (editForm.page_permissions || []) : [],
+        page_permissions: editForm.page_permissions || [],
         orcid: editForm.orcid?.trim() || "",
       };
       if (!isSelf) updates.status = editForm.status;
@@ -601,8 +601,8 @@ export default function UserManagement() {
                 <p className="text-xs text-slate-500">Maximum number of assessments this user can create. Set to 0 for unlimited.</p>
               </div>
 
-              {/* ── Page Access (researchers only) ── */}
-              {(editForm.roles || []).includes("researcher") && (
+              {/* ── Page Access ── */}
+              {!(editForm.roles || []).includes("admin") && (
                 <PageAccessEditor
                   value={editForm.page_permissions || []}
                   onChange={(pages) => setEditForm((f) => ({ ...f, page_permissions: pages }))}
