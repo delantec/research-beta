@@ -336,10 +336,11 @@ Deno.serve(async (req) => {
 
     // ── Upload PDF ─────────────────────────────────────────────────────────
     const pdfBytes = doc.output('arraybuffer');
-    const pdfBase64 = btoa(String.fromCharCode(...new Uint8Array(pdfBytes)));
+    const pdfBlob = new Blob([pdfBytes], { type: 'application/pdf' });
+    const pdfFile = new File([pdfBlob], `research_paper_${researchPaperId}.pdf`, { type: 'application/pdf' });
 
     const uploadRes = await base44.asServiceRole.integrations.Core.UploadFile({
-      file: `data:application/pdf;base64,${pdfBase64}`
+      file: pdfFile
     });
 
     await base44.asServiceRole.entities.ResearchPaper.update(researchPaperId, {

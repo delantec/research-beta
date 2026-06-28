@@ -241,7 +241,7 @@ Return JSON with only the keys that need changes (any of: abstract, introduction
                     className="bg-violet-600 hover:bg-violet-700 text-white text-xs gap-1.5 h-7"
                   >
                     {fixing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Wand2 className="w-3 h-3" />}
-                    {fixing ? "Fixing…" : "Auto-Fix with AI"}
+                    {fixing ? "Fixing…" : "Auto-Fix with Algorithm"}
                   </Button>
                 </div>
                 {fixing && fixStatus && (
