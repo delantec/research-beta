@@ -16,7 +16,7 @@ export default function ResearcherProfileSetup({ user, onComplete }) {
   const [accepted, setAccepted] = useState(user?.profile_warning_accepted || false);
   const [saving, setSaving] = useState(false);
 
-  const hasEduEmail = user?.email?.endsWith('.edu');
+  const hasEduEmail = user?.email?.endsWith('.edu') || user?.email?.endsWith('.org');
   const isComplete = firstName.trim() && lastName.trim() && school.trim() && schoolEmail.trim() && major.trim() && reasonForAccess.trim() && accepted && hasEduEmail;
 
   const handleSave = async () => {
@@ -98,7 +98,7 @@ export default function ResearcherProfileSetup({ user, onComplete }) {
               Any false information will result in profile being deleted and an IP ban.
             </p>
             <p className="text-xs text-red-600 dark:text-red-500 mt-0.5">
-              All researcher profiles are verified. Use your real name, institution, and .edu email.
+              All researcher profiles are verified. Use your real name, institution, and .edu or .org email.
             </p>
           </div>
         </div>
@@ -109,10 +109,10 @@ export default function ResearcherProfileSetup({ user, onComplete }) {
             <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400 mt-0.5 flex-shrink-0" />
             <div>
               <p className="text-sm font-semibold text-red-700 dark:text-red-300">
-                .edu Email Required
+                .edu or .org Email Required
               </p>
               <p className="text-xs text-red-600 dark:text-red-400 mt-1">
-                Your email address ({user?.email}) is not a .edu institutional email. Only researchers with .edu email addresses can access this platform.
+                Your email address ({user?.email}) is not a recognized institutional email. Only researchers with .edu or .org email addresses can access this platform.
               </p>
             </div>
           </div>
