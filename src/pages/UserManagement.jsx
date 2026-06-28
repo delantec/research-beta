@@ -267,30 +267,41 @@ export default function UserManagement() {
                 const displayId = u.platform_id ||
                   (u.email?.toLowerCase() === "delante@asmcas.com" ? "A-1" : null);
                 return (
-                  <div key={u.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-6 py-5">
-                    <div>
-                    <div className="flex items-center gap-2 flex-wrap mb-1">
-                      <Link
-                        to={`/user-dashboard/${u.id}`}
-                        className="font-semibold text-slate-900 dark:text-slate-100 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline transition-colors"
-                      >
-                        {capitalizeName(u.full_name || u.email)}
-                        {isSelf && <span className="ml-1 text-xs font-normal text-indigo-500">(you)</span>}
-                      </Link>
-                      {displayId && (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 border border-indigo-200 dark:bg-indigo-900/40 dark:text-indigo-300 dark:border-indigo-700">
-                          {displayId}
+                  <div key={u.id} className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 px-6 py-5">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap mb-1">
+                        <Link
+                          to={`/user-dashboard/${u.id}`}
+                          className="font-semibold text-slate-900 dark:text-slate-100 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline transition-colors"
+                        >
+                          {capitalizeName(u.full_name || u.email)}
+                          {isSelf && <span className="ml-1 text-xs font-normal text-indigo-500">(you)</span>}
+                        </Link>
+                        {displayId && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 border border-indigo-200 dark:bg-indigo-900/40 dark:text-indigo-300 dark:border-indigo-700">
+                            {displayId}
+                          </span>
+                        )}
+                        {(getUserRoles(u).length > 0 ? getUserRoles(u) : [u.role])
+                          .filter(r => r && r !== "user")
+                          .map((r) => <RoleBadge key={r} role={r} />)
+                        }
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${STATUS_COLOR[u.status || "active"]}`}>
+                          {u.status || "active"}
                         </span>
-                      )}
-                      {(getUserRoles(u).length > 0 ? getUserRoles(u) : [u.role])
-                        .filter(r => r && r !== "user")
-                        .map((r) => <RoleBadge key={r} role={r} />)
-                      }
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${STATUS_COLOR[u.status || "active"]}`}>
-                        {u.status || "active"}
-                      </span>
-                    </div>
-                    <p className="text-sm text-slate-500 dark:text-slate-400">{u.email}</p>
+                      </div>
+                      <p className="text-sm text-slate-500 dark:text-slate-400 mb-2">{u.email}</p>
+                      {/* Profile details */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+                        {u.phone && <span><span className="font-medium text-slate-600 dark:text-slate-300">Phone:</span> {u.phone}</span>}
+                        {u.affiliation && <span><span className="font-medium text-slate-600 dark:text-slate-300">Affiliation:</span> {u.affiliation}</span>}
+                        {u.contact_email && u.contact_email !== u.email && <span><span className="font-medium text-slate-600 dark:text-slate-300">Contact:</span> {u.contact_email}</span>}
+                        {u.researcher_institution && <span><span className="font-medium text-slate-600 dark:text-slate-300">Institution:</span> {u.researcher_institution}</span>}
+                        {u.researcher_field && <span><span className="font-medium text-slate-600 dark:text-slate-300">Field:</span> {u.researcher_field}</span>}
+                        {u.researcher_school_email && <span><span className="font-medium text-slate-600 dark:text-slate-300">School Email:</span> {u.researcher_school_email}</span>}
+                        {u.orcid && <span><span className="font-medium text-slate-600 dark:text-slate-300">ORCID:</span> {u.orcid}</span>}
+                        {u.reason_for_access && <span className="sm:col-span-2"><span className="font-medium text-slate-600 dark:text-slate-300">Access Reason:</span> {u.reason_for_access}</span>}
+                      </div>
                     </div>
                     {canManage && (isDelanteUser || !isObserver) && (
                     <div className="flex items-center gap-2">
