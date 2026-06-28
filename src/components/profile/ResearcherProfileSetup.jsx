@@ -19,9 +19,10 @@ export default function ResearcherProfileSetup({ user, onComplete }) {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(null);
 
+  const isAdmin = user?.role === 'admin';
+  const isComplete = firstName.trim() && lastName.trim() && school.trim() && schoolEmail.trim() && major.trim() && reasonForAccess.trim() && (accepted || isAdmin);
   const loginEmail = user?.email?.toLowerCase() || "";
-  const hasValidEmail = loginEmail.endsWith('.edu') || loginEmail.endsWith('.org');
-  const isComplete = firstName.trim() && lastName.trim() && school.trim() && schoolEmail.trim() && major.trim() && reasonForAccess.trim() && accepted;
+  const hasValidEmail = isAdmin || loginEmail.endsWith('.edu') || loginEmail.endsWith('.org');
 
   const handleSave = async () => {
     if (!isComplete) return;

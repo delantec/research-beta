@@ -83,8 +83,8 @@ const AuthenticatedApp = () => {
     // All other auth errors: just render routes — protected pages will handle auth themselves
   }
 
-  // Force profile completion for authenticated, non-admin users
-  if (isAuthenticated && user?.role !== 'admin' && !isProfileComplete && location.pathname !== '/signup') {
+  // Force profile completion for authenticated researchers only (never admins)
+  if (isAuthenticated && user?.role === 'researcher' && !isProfileComplete && location.pathname !== '/signup') {
     return <ProfileSetup />;
   }
 
