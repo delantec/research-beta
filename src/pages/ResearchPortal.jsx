@@ -10,6 +10,8 @@ import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/use-toast";
 import AssessmentSummaryPanel from "@/components/research/AssessmentSummaryPanel";
 import PaperStatusBadge from "@/components/research/PaperStatusBadge";
+import PaperCheckerPanel from "@/components/research/PaperCheckerPanel";
+import PaperImageGenerator from "@/components/research/PaperImageGenerator";
 import { Save, FileDown, Send, Loader2, BookOpen, Upload, ChevronDown, ChevronUp, Eye } from "lucide-react";
 
 const SECTIONS = [
@@ -47,6 +49,7 @@ export default function ResearchPortal() {
   const [expandedSections, setExpandedSections] = useState({ abstract: true });
   const [appendixFiles, setAppendixFiles] = useState([]);
   const [uploadingFile, setUploadingFile] = useState(false);
+  const [checkerPassed, setCheckerPassed] = useState(null);
   const fileInputRef = useRef(null);
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -431,7 +434,7 @@ export default function ResearchPortal() {
             </Button>
             <Button
               onClick={handlePublish}
-              disabled={publishing || !requiredComplete || !paperId}
+              disabled={publishing || !requiredComplete || !paperId || checkerPassed === false}
               className="bg-emerald-700 hover:bg-emerald-600 text-white gap-2"
             >
               {publishing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
@@ -443,13 +446,16 @@ export default function ResearchPortal() {
             {!paperId && (
               <p className="text-xs text-slate-500 ml-2">Save your paper before generating a PDF.</p>
             )}
+            {checkerPassed === false && (
+              <p className="text-xs text-red-400 ml-2">Fix APA errors before publishing.</p>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Right: Assessment Summary Panel */}
+      {/* Right: Sidebar Panels */}
       <div className="w-full lg:w-80 xl:w-96 space-y-4">
-        <div className="sticky top-6">
+        <div className="sticky top-6 space-y-4">
           {selectedAssessment ? (
             <AssessmentSummaryPanel assessment={selectedAssessment} />
           ) : (
@@ -458,6 +464,8 @@ export default function ResearchPortal() {
               <p className="text-sm text-slate-400">Select an assessment to see its summary here.</p>
             </div>
           )}
+          <PaperCheckerPanel paperId={paperId} onPassedChange={setCheckerPassed} />
+          <PaperImageGenerator paperTitle={form.title} />
         </div>
       </div>
     </div>
