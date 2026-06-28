@@ -13,6 +13,7 @@ export const ROLE_ID_PREFIX = {
   assessor: "CA",
   participant: "IP",
   researcher: "R",
+  ideas_researcher: "IR",
   observer: "O",
   trainee: "T",
 };

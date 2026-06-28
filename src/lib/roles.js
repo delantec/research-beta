@@ -7,16 +7,19 @@
 export const ROLES = {
   ADMIN: 'admin',
   RESEARCHER: 'researcher',
+  IDEAS_RESEARCHER: 'ideas_researcher',
 };
 
 export const ROLE_LABELS = {
   admin: 'Admin',
   researcher: 'Researcher',
+  ideas_researcher: 'I.D.E.A.S. Researcher',
 };
 
 export const ROLE_COLORS = {
   admin: 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/40 dark:text-purple-300 dark:border-purple-700',
   researcher: 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-700',
+  ideas_researcher: 'bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-900/40 dark:text-teal-300 dark:border-teal-700',
 };
 
 /** Returns all roles for a user */
@@ -29,7 +32,8 @@ export const getUserRoles = (user) => {
 export const hasRole = (user, role) => user?.role === role;
 
 export const isAdmin = (user) => user?.role === 'admin';
-export const isResearcher = (user) => user?.role === 'researcher';
+export const isResearcher = (user) => user?.role === 'researcher' || user?.role === 'ideas_researcher';
+export const isIdeasResearcher = (user) => user?.role === 'ideas_researcher';
 
 // Researchers can create research-type assessments only
 export const canCreateAssessments = (role, user) => isAdmin(user) || role === 'researcher';
@@ -49,7 +53,7 @@ export const isObserverUser = (user) => false;
 export const canTakeActions = (user) => true;
 
 // Researchers are the primary users in this beta
-export const isResearcherUser = (user) => !isAdmin(user) && user?.role === 'researcher';
+export const isResearcherUser = (user) => !isAdmin(user) && (user?.role === 'researcher' || user?.role === 'ideas_researcher');
 
 // Export: research-only beta — everyone exports directly, no approval needed
 export const canExportReports = (user) => !!user;

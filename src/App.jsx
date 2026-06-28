@@ -84,7 +84,7 @@ const AuthenticatedApp = () => {
   }
 
   // Force profile completion for authenticated researchers only (never admins)
-  if (isAuthenticated && user?.role === 'researcher' && !isProfileComplete && location.pathname !== '/signup') {
+  if (isAuthenticated && (user?.role === 'researcher' || user?.role === 'ideas_researcher') && !isProfileComplete && location.pathname !== '/signup') {
     return <ProfileSetup />;
   }
 
