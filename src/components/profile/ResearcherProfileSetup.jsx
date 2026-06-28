@@ -16,7 +16,8 @@ export default function ResearcherProfileSetup({ user, onComplete }) {
   const [accepted, setAccepted] = useState(user?.profile_warning_accepted || false);
   const [saving, setSaving] = useState(false);
 
-  const hasEduEmail = user?.email?.endsWith('.edu') || user?.email?.endsWith('.org');
+  const loginEmail = user?.email?.toLowerCase() || "";
+  const hasEduEmail = loginEmail.endsWith('.edu') || loginEmail.endsWith('.org');
   const isComplete = firstName.trim() && lastName.trim() && school.trim() && schoolEmail.trim() && major.trim() && reasonForAccess.trim() && accepted && hasEduEmail;
 
   const handleSave = async () => {
