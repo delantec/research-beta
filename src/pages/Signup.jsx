@@ -14,9 +14,9 @@ export default function SignupPage() {
       setEmailError("");
       return true;
     }
-    const isEdu = emailValue.toLowerCase().endsWith(".edu");
-    if (!isEdu) {
-      setEmailError("Only .edu email addresses can sign up. Contact an admin for other access.");
+    const isAllowed = emailValue.toLowerCase().endsWith(".edu") || emailValue.toLowerCase().endsWith(".org");
+    if (!isAllowed) {
+      setEmailError("Only .edu or .org email addresses can sign up. Contact an admin for other access.");
       return false;
     }
     setEmailError("");
@@ -78,7 +78,7 @@ export default function SignupPage() {
             <label className="text-sm font-semibold text-slate-300">Email Address</label>
             <input
               type="email"
-              placeholder="yourname@university.edu"
+              placeholder="yourname@university.edu or name@org.org"
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);
@@ -87,7 +87,7 @@ export default function SignupPage() {
               className="w-full px-4 py-2.5 rounded-lg border border-slate-600 bg-slate-800 text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
             {emailError && <p className="text-xs text-red-400">{emailError}</p>}
-            {email && !emailError && <p className="text-xs text-emerald-400">✓ Valid .edu email</p>}
+            {email && !emailError && <p className="text-xs text-emerald-400">✓ Valid email</p>}
           </div>
 
           <label className="flex items-start gap-3 cursor-pointer group p-3 rounded-lg hover:bg-slate-800/50 transition-colors">
@@ -112,7 +112,7 @@ export default function SignupPage() {
                 Proceed to Sign Up <ArrowRight className="w-5 h-5 ml-2" />
               </>
             ) : (
-              "Accept Terms & Enter .edu Email"
+              "Accept Terms & Enter .edu or .org Email"
             )}
           </Button>
 
