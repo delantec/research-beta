@@ -19,6 +19,7 @@ export default function ProfileSettings() {
   const [schoolEmail, setSchoolEmail] = useState(user?.school_email || "");
   const [major, setMajor] = useState(user?.major || "");
   const [reasonForAccess, setReasonForAccess] = useState(user?.reason_for_access || "");
+  const [orcid, setOrcid] = useState(user?.orcid || "");
   const [saving, setSaving] = useState(false);
 
   const handleSave = async () => {
@@ -31,6 +32,7 @@ export default function ProfileSettings() {
         school_email: schoolEmail.trim(),
         major: major.trim(),
         reason_for_access: reasonForAccess.trim(),
+        orcid: orcid.trim(),
       });
       const updated = await refreshUser();
       const fullName = `${firstName.trim()} ${lastName.trim()}`.trim();
@@ -56,7 +58,8 @@ export default function ProfileSettings() {
     school !== (user?.school || "") ||
     schoolEmail !== (user?.school_email || "") ||
     major !== (user?.major || "") ||
-    reasonForAccess !== (user?.reason_for_access || "");
+    reasonForAccess !== (user?.reason_for_access || "") ||
+    orcid !== (user?.orcid || "");
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 p-6 md:p-8">
@@ -136,6 +139,19 @@ export default function ProfileSettings() {
                   <p className="text-sm font-medium text-slate-700 dark:text-slate-300">3 assessments</p>
                 </div>
               </div>
+            </div>
+
+            <div>
+              <Label className="text-sm text-slate-700 dark:text-slate-200">
+                ORCID iD
+              </Label>
+              <Input
+                value={orcid}
+                onChange={(e) => setOrcid(e.target.value)}
+                placeholder="0000-0000-0000-0000"
+                className="mt-1"
+              />
+              <p className="text-xs text-slate-500 mt-1">Optional — your 16-digit ORCID researcher identifier.</p>
             </div>
 
             <div>
