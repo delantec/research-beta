@@ -106,6 +106,7 @@ export default function UserManagement() {
       reason_for_access: u.reason_for_access || "",
       assessment_limit: u.assessment_limit ?? 5,
       page_permissions: Array.isArray(u.page_permissions) ? u.page_permissions : [],
+      orcid: u.orcid || "",
     });
   };
 
@@ -157,6 +158,7 @@ export default function UserManagement() {
         reason_for_access: isResearcherRole ? editForm.reason_for_access?.trim() || "" : "",
         assessment_limit: Number(editForm.assessment_limit) || 5,
         page_permissions: isResearcherRole ? (editForm.page_permissions || []) : [],
+        orcid: editForm.orcid?.trim() || "",
       };
       if (!isSelf) updates.status = editForm.status;
 
@@ -561,6 +563,17 @@ export default function UserManagement() {
                   </div>
                 </div>
               )}
+
+              {/* ── ORCID ── */}
+              <div className="space-y-1.5">
+                <Label>ORCID iD</Label>
+                <Input
+                  value={editForm.orcid}
+                  onChange={(e) => setEditForm((f) => ({ ...f, orcid: e.target.value }))}
+                  placeholder="0000-0000-0000-0000"
+                />
+                <p className="text-xs text-slate-500">Optional — 16-digit ORCID researcher identifier.</p>
+              </div>
 
               {/* ── Assessment Limit ── */}
               <div className="space-y-1.5">
