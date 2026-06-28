@@ -234,31 +234,35 @@ Deno.serve(async (req) => {
     doc.text(dateStr, PW / 2, y, { align: 'center' });
     y += APA_LH;
 
-    // Author note at bottom of title page (APA standard placement)
-    if (assessment?.citation) {
-      y = PH - MAR - APA_LH * 4;
-      // Thin rule above author note
-      doc.setDrawColor(...DARK);
-      doc.setLineWidth(0.5);
-      doc.line(MAR, y, PW - MAR, y);
-      y += APA_LH;
-      doc.setFont(T, 'bold');
-      doc.text('Author Note', PW / 2, y, { align: 'center' });
-      y += APA_LH;
-      doc.setFont(T, 'normal');
-      const citeLines = doc.splitTextToSize(assessment.citation, CW);
-      citeLines.forEach(l => { doc.text(l, MAR, y); y += APA_LH; });
+    // Author Note — APA 7th: placed at bottom of title page, centered bold heading,
+    // body paragraphs left-aligned, standard double-spacing
+    const authorNoteLines = [];
+    if (assessment?.citation) authorNoteLines.push(...doc.splitTextToSize(assessment.citation, CW));
+    if (assessment) {
+      const appendixNote = `Note. The full C.A.S. Assessment Report for ${assessment.organization_name} — ${assessment.system_product_name} is attached as Appendix A.`;
+      authorNoteLines.push(...doc.splitTextToSize(appendixNote, CW));
     }
 
-    // Note about appendix — bottom of cover, small italic
-    if (assessment) {
-      const noteY = PH - MAR - APA_LH;
-      doc.setFont(T, 'italic');
-      doc.setFontSize(9);
-      doc.setTextColor(...MED);
-      const noteText = `Note. Full C.A.S. Assessment Report for ${assessment.organization_name} — ${assessment.system_product_name} is attached as Appendix A.`;
-      const noteLines = doc.splitTextToSize(noteText, CW);
-      noteLines.forEach((l, i) => doc.text(l, MAR, noteY - (noteLines.length - 1 - i) * 13));
+    if (authorNoteLines.length > 0) {
+      // Position Author Note section: start far enough from bottom to fit content
+      const noteBlockHeight = APA_LH + authorNoteLines.length * APA_LH + APA_LH;
+      const noteStartY = PH - MAR - noteBlockHeight;
+      y = noteStartY;
+
+      // Thin horizontal rule above Author Note (APA standard)
+      doc.setDrawColor(...DARK);
+      doc.setLineWidth(0.5);
+      doc.line(MAR, y, MAR + CW / 2, y); // APA: rule only spans ~half the page width
+      y += APA_LH;
+
+      doc.setFont(T, 'bold');
+      doc.setFontSize(APA_FS);
+      doc.setTextColor(...DARK);
+      doc.text('Author Note', PW / 2, y, { align: 'center' });
+      y += APA_LH;
+
+      doc.setFont(T, 'normal');
+      authorNoteLines.forEach(l => { doc.text(l, MAR, y); y += APA_LH; });
     }
 
     // ════════════════════════════════════════════════════════════════════════
