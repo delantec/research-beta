@@ -93,45 +93,37 @@ Deno.serve(async (req) => {
     // ════════════════════════════════════════════════════════════════════════
     const doc = new jsPDF({ unit: 'pt', format: 'letter' });
     const PW = 612, PH = 792;
-    const MAR = 54;
+    // APA: 1-inch margins = 72pt
+    const MAR = 72;
     const CW = PW - 2 * MAR;
     let y = MAR;
-    const F = 'helvetica';
-    const T = 'times';
+    const F = 'helvetica';  // appendix only
+    const T = 'times';      // paper body — APA requires Times New Roman
 
-    // ── Colors ────────────────────────────────────────────────────────────────
+    // ── Colors (cream background as color template; paper text stays black per APA) ──
     const NAVY = [27, 42, 74];
     const GOLD = [201, 168, 76];
     const CREAM = [249, 246, 240];
     const WHITE = [255, 255, 255];
-    const DARK = [25, 25, 25];
+    const DARK = [20, 20, 20];
     const MED = [80, 80, 80];
 
-    const checkPage = (need = 14) => {
-      if (y + need > PH - MAR) { doc.addPage(); y = MAR; }
-    };
+    // APA double spacing = 12pt × 2 = 24pt line height
+    const APA_FS = 12;
+    const APA_LH = 24;
+    const APA_INDENT = 36; // 0.5-inch first-line paragraph indent
 
     const fillBg = () => { doc.setFillColor(...CREAM); doc.rect(0, 0, PW, PH, 'F'); };
 
-    // ── Paper header (inner pages of paper section) ───────────────────────────
-    const drawPaperHeader = () => {
-      doc.setFillColor(...NAVY);
-      doc.rect(0, 0, PW, 34, 'F');
-      doc.setFillColor(...GOLD);
-      doc.rect(0, 34, PW, 2.5, 'F');
-      doc.setFillColor(...GOLD);
-      doc.rect(0, 36.5, 4, PH - 36.5 - 36, 'F');
-      doc.setFont(F, 'bold');
-      doc.setFontSize(7.5);
-      doc.setTextColor(...WHITE);
-      doc.text('C.A.S. RESEARCH PAPER', MAR, 22);
-      doc.setFont(F, 'normal');
-      doc.setFontSize(7);
-      doc.setTextColor(...GOLD);
-      doc.text('Institute for Digital Equity and Attention Science', PW - MAR, 22, { align: 'right' });
+    // APA running head: top-right page number, no decorative bars
+    const drawApaRunHead = (pageN) => {
+      doc.setFont(T, 'normal');
+      doc.setFontSize(APA_FS);
+      doc.setTextColor(...DARK);
+      doc.text(String(pageN), PW - MAR, MAR - 18, { align: 'right' });
     };
 
-    // ── Appendix header (assessment section) ─────────────────────────────────
+    // Appendix header (assessment section — keeps its own style)
     const drawAppendixHeader = () => {
       doc.setFillColor(30, 41, 80);
       doc.rect(0, 0, PW, 34, 'F');
@@ -148,217 +140,167 @@ Deno.serve(async (req) => {
       doc.text('APPENDIX', PW - MAR, 22, { align: 'right' });
     };
 
-    // ── Paper body text ───────────────────────────────────────────────────────
-    const paperPara = (text, opts = {}) => {
-      if (!text) return;
-      const { size = 11, style = 'normal', indent = 0, lineGap = 6, color = DARK } = opts;
-      doc.setFont(T, style);
-      doc.setFontSize(size);
-      doc.setTextColor(...color);
-      const lines = doc.splitTextToSize(String(text), CW - indent);
-      const lh = size * 1.45;
-      lines.forEach(line => {
-        checkPage(lh);
-        doc.text(line, MAR + indent, y);
-        y += lh;
-      });
-      y += lineGap;
-    };
-
-    const paperHeading = (text, level = 1) => {
-      const sizes = { 1: 14, 2: 12, 3: 11 };
-      const sz = sizes[level] || 11;
-      checkPage(sz * 2.5);
-      y += level === 1 ? 10 : 6;
-      if (level === 1) {
-        doc.setFillColor(...NAVY);
-        doc.rect(MAR, y - sz, CW, sz + 8, 'F');
-        doc.setFont(T, 'bold');
-        doc.setFontSize(sz);
-        doc.setTextColor(...WHITE);
-        doc.text(String(text), MAR + 8, y);
-        y += 14;
-      } else if (level === 2) {
-        doc.setFont(T, 'bold');
-        doc.setFontSize(sz);
-        doc.setTextColor(...GOLD);
-        doc.text(String(text), MAR, y);
-        y += sz * 1.2;
-      } else {
-        doc.setFont(T, 'bold');
-        doc.setFontSize(sz);
-        doc.setTextColor(...NAVY);
-        doc.text(String(text), MAR, y);
-        y += sz * 1.2;
+    // ── APA body paragraph (double-spaced, first-line indent optional) ────────
+    let paperPageNum = 1;
+    const paperCheckPage = () => {
+      if (y > PH - MAR - APA_LH) {
+        doc.addPage();
+        fillBg();
+        paperPageNum++;
+        drawApaRunHead(paperPageNum);
+        y = MAR;
       }
     };
 
-    const paperTableRow = (label, value, i) => {
-      if (!value && value !== 0) return;
-      const bg = i % 2 === 0 ? [240, 236, 228] : WHITE;
-      doc.setFillColor(...bg);
-      doc.rect(MAR, y, CW, 18, 'F');
-      doc.setDrawColor(200, 195, 185);
-      doc.setLineWidth(0.3);
-      doc.rect(MAR, y, CW, 18, 'S');
-      doc.setFont(T, 'bold');
-      doc.setFontSize(9.5);
-      doc.setTextColor(...NAVY);
-      doc.text(String(label), MAR + 6, y + 12);
+    const apaBody = (text, { indent = false } = {}) => {
+      if (!text || !String(text).trim()) return;
       doc.setFont(T, 'normal');
-      doc.setFontSize(9.5);
+      doc.setFontSize(APA_FS);
       doc.setTextColor(...DARK);
-      const valLines = doc.splitTextToSize(String(value), CW - 160);
-      doc.text(valLines[0], MAR + 152, y + 12);
-      y += 18;
+      const maxW = CW - (indent ? APA_INDENT : 0);
+      const lines = doc.splitTextToSize(String(text).trim(), maxW);
+      lines.forEach((line, i) => {
+        paperCheckPage();
+        const x = (indent && i === 0) ? MAR + APA_INDENT : MAR;
+        doc.text(line, x, y);
+        y += APA_LH;
+      });
     };
 
-    const writePaperParagraphs = (content) => {
+    // APA Level 1 heading: centered, bold, Title Case, no color, no bar
+    const apaH1 = (text) => {
+      paperCheckPage();
+      y += APA_LH; // blank line before heading
+      doc.setFont(T, 'bold');
+      doc.setFontSize(APA_FS);
+      doc.setTextColor(...DARK);
+      doc.text(String(text), PW / 2, y, { align: 'center' });
+      y += APA_LH;
+    };
+
+    // Write paragraphs with first-line indent (APA body text)
+    const apaSection = (content) => {
       if (!content || !stripHtml(content).trim()) return;
       const text = stripHtml(content);
-      text.split(/\n\n+/).map(p => p.replace(/\n/g, ' ').trim()).filter(Boolean)
-        .forEach(para => { paperPara(para); });
+      const paragraphs = text.split(/\n\n+/).map(p => p.replace(/\n/g, ' ').trim()).filter(Boolean);
+      paragraphs.forEach(para => {
+        apaBody(para, { indent: true });
+        // APA: no extra space between paragraphs, just continue double-spacing
+      });
     };
 
     // ════════════════════════════════════════════════════════════════════════
-    // PAGE 1: RESEARCH PAPER COVER PAGE (I.D.E.A.S. style)
+    // PAGE 1: APA TITLE PAGE
+    // APA 7th: title, author, affiliation, course info, date — all centered,
+    // double-spaced, Times New Roman 12pt. Cream background, black text.
     // ════════════════════════════════════════════════════════════════════════
     fillBg();
+    drawApaRunHead(1); // page number top right
 
-    // Full navy header bar
-    doc.setFillColor(...NAVY);
-    doc.rect(0, 0, PW, 108, 'F');
-    doc.setFillColor(...GOLD);
-    doc.rect(0, 106, PW, 4, 'F');
+    // Title block starts ~1/3 down the page (APA recommendation)
+    y = PH / 3 - APA_LH * 2;
 
-    // I.D.E.A.S. header text
-    doc.setFont(F, 'bold');
-    doc.setFontSize(15);
-    doc.setTextColor(...WHITE);
-    doc.text('Institute for Digital Equity', MAR, 36);
-    doc.text('and Attention Science', MAR, 56);
-    doc.setFont(F, 'normal');
-    doc.setFontSize(8);
-    doc.setTextColor(...GOLD);
-    doc.setCharSpace(2);
-    doc.text('C . A . S .  F U L L  R E S E A R C H  P A P E R', MAR, 74);
-    doc.setCharSpace(0);
-    // Badge
-    const cx = PW - 54, cy = 54, cr = 28;
-    doc.setDrawColor(...GOLD);
-    doc.setLineWidth(1.5);
-    doc.circle(cx, cy, cr, 'S');
-    doc.setFont(F, 'bold');
-    doc.setFontSize(8.5);
-    doc.setTextColor(...GOLD);
-    doc.text('I.D.E.A.S.', cx, cy + 3, { align: 'center' });
-
-    // Paper title block
-    y = 140;
+    // Paper title — bold, centered, Title Case
     doc.setFont(T, 'bold');
-    doc.setFontSize(22);
-    doc.setTextColor(...NAVY);
+    doc.setFontSize(APA_FS);
+    doc.setTextColor(...DARK);
     const titleLines = doc.splitTextToSize(paper.title || 'Untitled Research Paper', CW);
-    titleLines.forEach(line => { doc.text(line, MAR, y); y += 30; });
-    y += 10;
+    titleLines.forEach(line => { doc.text(line, PW / 2, y, { align: 'center' }); y += APA_LH; });
 
-    // Author / institution / date
+    y += APA_LH; // blank double-spaced line
+
+    // Author name — normal, centered
     doc.setFont(T, 'normal');
-    doc.setFontSize(12);
-    doc.setTextColor(100, 90, 70);
-    if (paper.authorName) { doc.text(paper.authorName, MAR, y); y += 18; }
-    if (paper.orcid) { doc.setFontSize(10); doc.text(`ORCID: ${paper.orcid}`, MAR, y); doc.setFontSize(12); y += 16; }
-    if (paper.institution) { doc.text(paper.institution, MAR, y); y += 18; }
+    doc.setFontSize(APA_FS);
+    if (paper.authorName) { doc.text(paper.authorName, PW / 2, y, { align: 'center' }); y += APA_LH; }
+
+    // ORCID iD — normal, centered
+    if (paper.orcid) { doc.text(`https://orcid.org/${paper.orcid}`, PW / 2, y, { align: 'center' }); y += APA_LH; }
+
+    // Institution/affiliation — normal, centered
+    if (paper.institution) { doc.text(paper.institution, PW / 2, y, { align: 'center' }); y += APA_LH; }
+
+    // Assessment subject line (italic, centered) — contextual note
+    if (assessment) {
+      y += APA_LH;
+      doc.setFont(T, 'italic');
+      doc.text(`${assessment.organization_name}: ${assessment.system_product_name}`, PW / 2, y, { align: 'center' });
+      y += APA_LH;
+      doc.setFont(T, 'normal');
+    }
+
+    // Date — normal, centered
     const dateStr = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-    doc.text(dateStr, MAR, y);
-    y += 18;
+    doc.text(dateStr, PW / 2, y, { align: 'center' });
+    y += APA_LH;
 
-    if (assessment) {
-      y += 6;
-      doc.setFont(T, 'italic');
-      doc.setFontSize(11);
-      doc.setTextColor(...MED);
-      doc.text(`Assessment Subject: ${assessment.organization_name} — ${assessment.system_product_name}`, MAR, y);
-      y += 16;
-    }
-
-    // Divider
-    y += 10;
-    doc.setDrawColor(...GOLD);
-    doc.setLineWidth(1);
-    doc.line(MAR, y, PW - MAR, y);
-    y += 14;
-
-    // Keywords
-    if (paper.keywords) {
-      doc.setFont(T, 'italic');
-      doc.setFontSize(10);
-      doc.setTextColor(...MED);
-      doc.text(`Keywords: ${paper.keywords}`, MAR, y);
-      y += 14;
-    }
-
-    // Publication type badge
-    doc.setFont(F, 'bold');
-    doc.setFontSize(9);
-    doc.setFillColor(...NAVY);
-    doc.roundedRect(MAR, y, 140, 18, 3, 3, 'F');
-    doc.setTextColor(...WHITE);
-    doc.text(paper.publicationType || 'Research Paper', MAR + 8, y + 12);
-    y += 28;
-
-    // Note about appendix
-    if (assessment) {
-      doc.setFont(T, 'italic');
-      doc.setFontSize(9.5);
-      doc.setTextColor(...MED);
-      const noteLines = doc.splitTextToSize(`Note: The full C.A.S. Assessment Report for ${assessment.organization_name} — ${assessment.system_product_name} is attached as Appendix A following the research paper sections.`, CW);
-      noteLines.forEach(l => { doc.text(l, MAR, y); y += 14; });
-    }
-
-    // Citation at bottom of cover page
+    // Author note at bottom of title page (APA standard placement)
     if (assessment?.citation) {
-      y = PH - 80;
-      doc.setFont(T, 'italic');
-      doc.setFontSize(8.5);
-      doc.setTextColor(100, 90, 70);
-      const cLines = doc.splitTextToSize(`Citation: ${assessment.citation}`, CW);
-      cLines.forEach(l => { doc.text(l, MAR, y); y += 13; });
+      y = PH - MAR - APA_LH * 4;
+      // Thin rule above author note
+      doc.setDrawColor(...DARK);
+      doc.setLineWidth(0.5);
+      doc.line(MAR, y, PW - MAR, y);
+      y += APA_LH;
+      doc.setFont(T, 'bold');
+      doc.text('Author Note', PW / 2, y, { align: 'center' });
+      y += APA_LH;
+      doc.setFont(T, 'normal');
+      const citeLines = doc.splitTextToSize(assessment.citation, CW);
+      citeLines.forEach(l => { doc.text(l, MAR, y); y += APA_LH; });
     }
 
-    // Footer line on cover
-    doc.setDrawColor(180, 180, 180);
-    doc.setLineWidth(0.5);
-    doc.line(MAR, PH - 28, PW - MAR, PH - 28);
-    doc.setFont(F, 'italic');
-    doc.setFontSize(7.5);
-    doc.setTextColor(100, 100, 100);
-    doc.text('"Advancing knowledge, promoting digital equity, and empowering the next generation of researchers."', PW / 2, PH - 14, { align: 'center' });
+    // Note about appendix — bottom of cover, small italic
+    if (assessment) {
+      const noteY = PH - MAR - APA_LH;
+      doc.setFont(T, 'italic');
+      doc.setFontSize(9);
+      doc.setTextColor(...MED);
+      const noteText = `Note. Full C.A.S. Assessment Report for ${assessment.organization_name} — ${assessment.system_product_name} is attached as Appendix A.`;
+      const noteLines = doc.splitTextToSize(noteText, CW);
+      noteLines.forEach((l, i) => doc.text(l, MAR, noteY - (noteLines.length - 1 - i) * 13));
+    }
 
     // ════════════════════════════════════════════════════════════════════════
-    // PAGE 2: ABSTRACT
+    // PAGE 2: ABSTRACT (APA: own page, heading "Abstract" centered bold,
+    // body NOT indented, keywords on last line italic)
     // ════════════════════════════════════════════════════════════════════════
     if (paper.abstract) {
       doc.addPage();
       fillBg();
-      drawPaperHeader();
-      y = 58;
-      paperHeading('Abstract', 1);
-      y += 4;
-      writePaperParagraphs(paper.abstract);
+      paperPageNum++;
+      drawApaRunHead(paperPageNum);
+      y = MAR;
+
+      // "Abstract" centered bold heading
+      doc.setFont(T, 'bold');
+      doc.setFontSize(APA_FS);
+      doc.setTextColor(...DARK);
+      doc.text('Abstract', PW / 2, y, { align: 'center' });
+      y += APA_LH;
+
+      // Abstract body: NOT indented (APA rule)
+      apaBody(stripHtml(paper.abstract));
+
+      // Keywords line: italic "Keywords:" then normal text
       if (paper.keywords) {
+        y += APA_LH * 0; // no extra gap per APA
         doc.setFont(T, 'italic');
-        doc.setFontSize(10.5);
+        doc.setFontSize(APA_FS);
         doc.setTextColor(...DARK);
-        doc.text('Keywords: ', MAR, y);
+        const kwLabel = 'Keywords: ';
+        doc.text(kwLabel, MAR, y);
         doc.setFont(T, 'normal');
-        doc.text(paper.keywords, MAR + doc.getTextWidth('Keywords: '), y);
-        y += 18;
+        doc.text(paper.keywords, MAR + doc.getTextWidth(kwLabel), y);
+        y += APA_LH;
       }
     }
 
     // ════════════════════════════════════════════════════════════════════════
     // PAPER BODY SECTIONS
+    // APA 7th: each major section heading centered bold on same page (no
+    // forced page break per section unless running out of space).
+    // Body text: Times New Roman 12pt, double-spaced, first-line indent 0.5".
     // ════════════════════════════════════════════════════════════════════════
     const bodySections = [
       { title: 'Introduction', content: paper.introduction },
@@ -371,38 +313,40 @@ Deno.serve(async (req) => {
 
     for (const section of bodySections) {
       if (!section.content || !stripHtml(section.content).trim()) continue;
-      doc.addPage();
-      fillBg();
-      drawPaperHeader();
-      y = 58;
-      paperHeading(section.title, 1);
-      y += 4;
-      writePaperParagraphs(section.content);
+      // APA: new sections continue on same page; only page-break when needed
+      apaH1(section.title);
+      apaSection(section.content);
     }
 
     // ════════════════════════════════════════════════════════════════════════
-    // REFERENCES PAGE
+    // REFERENCES PAGE (APA: starts on new page, heading "References" centered
+    // bold, hanging indent 0.5", double-spaced)
     // ════════════════════════════════════════════════════════════════════════
     if (paper.references && stripHtml(paper.references).trim()) {
       doc.addPage();
       fillBg();
-      drawPaperHeader();
-      y = 58;
-      paperHeading('References', 1);
-      y += 4;
+      paperPageNum++;
+      drawApaRunHead(paperPageNum);
+      y = MAR;
+
+      doc.setFont(T, 'bold');
+      doc.setFontSize(APA_FS);
+      doc.setTextColor(...DARK);
+      doc.text('References', PW / 2, y, { align: 'center' });
+      y += APA_LH;
+
       const refEntries = stripHtml(paper.references).split(/\n+/).map(r => r.trim()).filter(Boolean);
       refEntries.forEach(entry => {
-        if (y > PH - MAR - 20) { doc.addPage(); fillBg(); drawPaperHeader(); y = 58; }
         doc.setFont(T, 'normal');
-        doc.setFontSize(10.5);
+        doc.setFontSize(APA_FS);
         doc.setTextColor(...DARK);
         const lines = doc.splitTextToSize(entry, CW);
         lines.forEach((line, i) => {
-          checkPage(16);
-          doc.text(line, i === 0 ? MAR : MAR + 24, y);
-          y += 17;
+          paperCheckPage();
+          // APA hanging indent: first line flush left, subsequent lines indented
+          doc.text(line, i === 0 ? MAR : MAR + APA_INDENT, y);
+          y += APA_LH;
         });
-        y += 4;
       });
     }
 
@@ -443,7 +387,7 @@ Deno.serve(async (req) => {
 
       // ── Assessment helpers ────────────────────────────────────────────────
       const appCheckPage = (need = 14) => {
-        if (y + need > PH - MAR) { doc.addPage(); fillBg(); drawAppendixHeader(); y = MAR + 20; }
+        if (y + need > PH - 54) { doc.addPage(); fillBg(); drawAppendixHeader(); y = 54 + 20; }
       };
 
       const aHeading = (text, level = 1) => {
