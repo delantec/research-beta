@@ -1,0 +1,120 @@
+{
+  "name": "ResearchPaper",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Paper title"
+    },
+    "authorName": {
+      "type": "string",
+      "description": "Author full name"
+    },
+    "orcid": {
+      "type": "string",
+      "description": "Author ORCID iD"
+    },
+    "institution": {
+      "type": "string",
+      "description": "Author institution"
+    },
+    "publicationType": {
+      "type": "string",
+      "enum": [
+        "Research Paper",
+        "Assessment Report"
+      ],
+      "description": "Type of publication"
+    },
+    "keywords": {
+      "type": "string",
+      "description": "Comma-separated keywords"
+    },
+    "abstract": {
+      "type": "string",
+      "description": "Abstract (rich text)"
+    },
+    "introduction": {
+      "type": "string",
+      "description": "Introduction (rich text)"
+    },
+    "literatureReview": {
+      "type": "string",
+      "description": "Literature review (rich text)"
+    },
+    "methods": {
+      "type": "string",
+      "description": "Methods section (rich text)"
+    },
+    "includeMethodsSection": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether to include methods in final publication"
+    },
+    "discussion": {
+      "type": "string",
+      "description": "Discussion (rich text)"
+    },
+    "recommendations": {
+      "type": "string",
+      "description": "Recommendations (rich text)"
+    },
+    "conclusion": {
+      "type": "string",
+      "description": "Conclusion (rich text)"
+    },
+    "references": {
+      "type": "string",
+      "description": "References (rich text)"
+    },
+    "appendix": {
+      "type": "string",
+      "description": "Appendix content (rich text)"
+    },
+    "appendixFileUrls": {
+      "type": "string",
+      "description": "JSON array of uploaded appendix file URLs"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Draft",
+        "In Review",
+        "Ready for Publication",
+        "Published"
+      ],
+      "default": "Draft",
+      "description": "Paper status"
+    },
+    "createdBy": {
+      "type": "string",
+      "description": "Email of creating user"
+    },
+    "linkedAssessmentId": {
+      "type": "string",
+      "description": "ID of linked assessment"
+    },
+    "generatedPDF": {
+      "type": "string",
+      "description": "URL of generated PDF"
+    },
+    "generatedDOCX": {
+      "type": "string",
+      "description": "URL of generated DOCX"
+    },
+    "publicationDate": {
+      "type": "string",
+      "description": "ISO date of publication"
+    },
+    "versionNumber": {
+      "type": "number",
+      "default": 1,
+      "description": "Version number"
+    }
+  },
+  "required": [
+    "title",
+    "linkedAssessmentId",
+    "publicationType"
+  ]
+}

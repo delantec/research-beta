@@ -46,6 +46,8 @@ import PageAccessGuard from './components/cas/PageAccessGuard';
 import UserDashboardView from './pages/UserDashboardView';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import Analytics from './pages/Analytics';
+import ResearchDashboard from './pages/ResearchDashboard';
+import ResearchPortal from './pages/ResearchPortal';
 
 const { Pages, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -124,6 +126,8 @@ const AuthenticatedApp = () => {
       <Route path="/admin" element={<AdminAccess />} />
       <Route path="/privacy-policy" element={<LayoutWrapper currentPageName="PrivacyPolicy"><PrivacyPolicy /></LayoutWrapper>} />
       <Route path="/analytics" element={<LayoutWrapper currentPageName="Analytics"><Analytics /></LayoutWrapper>} />
+      <Route path="/research-dashboard" element={<LayoutWrapper currentPageName="ResearchDashboard"><ResearchDashboard /></LayoutWrapper>} />
+      <Route path="/research-portal" element={<LayoutWrapper currentPageName="ResearchPortal"><ResearchPortal /></LayoutWrapper>} />
 
       {/* Legacy pages from pagesConfig */}
       {Object.entries(Pages).map(([path, Page]) => (
