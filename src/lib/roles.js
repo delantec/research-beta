@@ -22,9 +22,12 @@ export const ROLE_COLORS = {
   ideas_researcher: 'bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-900/40 dark:text-teal-300 dark:border-teal-700',
 };
 
-/** Returns all roles for a user */
+/** Returns all roles for a user (prefers the multi-role array, falls back to single role) */
 export const getUserRoles = (user) => {
   if (!user) return [];
+  if (Array.isArray(user.roles) && user.roles.length > 0) {
+    return [...new Set(user.roles.filter(Boolean))];
+  }
   const role = user.role || '';
   return role ? [role] : [];
 };

@@ -9,6 +9,7 @@ const ROLE_ICONS = {
   participant: Building2,
   observer: Eye,
   researcher: FlaskConical,
+  ideas_researcher: GraduationCap,
   trainee: GraduationCap,
 };
 
