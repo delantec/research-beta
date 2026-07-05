@@ -195,7 +195,7 @@ Deno.serve(async (req) => {
       ['Author', assessment.researcher_full_name || assessment.organization_name],
       ['School', assessment.researcher_school || '—'],
       ['System', 'Cognitive Attentional Standards Platform'],
-      ['Framework Originator', 'Delante Clarke'],
+      ['Framework Originator', 'Delante Clark'],
       ['Subject', assessment.system_product_name],
       ['Mode', 'Research Mode (Non-Certifying)'],
       ['Generated', docs.generated_at ? new Date(docs.generated_at).toLocaleString() : new Date().toLocaleString()],

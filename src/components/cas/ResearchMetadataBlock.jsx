@@ -18,7 +18,7 @@ export default function ResearchMetadataBlock({ assessment }) {
       </div>
       <div className="flex items-baseline gap-2">
         <span className="text-slate-600 dark:text-slate-400 min-w-fit font-medium">Framework Originator:</span>
-        <span className="text-slate-800 dark:text-slate-200">Delante Clarke</span>
+        <span className="text-slate-800 dark:text-slate-200">Delante Clark</span>
       </div>
       <div className="flex items-baseline gap-2">
         <span className="text-slate-600 dark:text-slate-400 min-w-fit font-medium">Framework Components:</span>
