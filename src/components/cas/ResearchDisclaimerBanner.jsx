@@ -40,7 +40,7 @@ export default function ResearchDisclaimerBanner({ assessment }) {
           <div className="flex items-center gap-2">
             <Mail className="w-4 h-4 text-amber-500 flex-shrink-0" />
             <div>
-              <p className="text-xs text-amber-600 dark:text-amber-400 font-semibold uppercase tracking-wide">School Email</p>
+              <p className="text-xs text-amber-600 dark:text-amber-400 font-semibold uppercase tracking-wide">Institution Email</p>
               <p className="text-sm text-amber-900 dark:text-amber-200 font-medium">{assessment.researcher_school_email}</p>
             </div>
           </div>

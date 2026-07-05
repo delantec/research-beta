@@ -238,7 +238,7 @@ export default function AssessmentDetail() {
                   {isResearch && <>
                     <InfoRow label="Researcher Name" value={assessment.researcher_full_name} />
                     <InfoRow label="Institution" value={assessment.researcher_school} />
-                    <InfoRow label="School Email" value={assessment.researcher_school_email} />
+                    <InfoRow label="Institution Email" value={assessment.researcher_school_email} />
                   </>}
                   <div className="border-t border-slate-100 dark:border-slate-700 pt-4 space-y-4">
                     <InfoRow label="Scope Description" value={assessment.scope_description} />

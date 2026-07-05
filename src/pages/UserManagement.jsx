@@ -300,7 +300,7 @@ export default function UserManagement() {
                         {u.contact_email && u.contact_email !== u.email && <span><span className="font-medium text-slate-600 dark:text-slate-300">Contact:</span> {u.contact_email}</span>}
                         {u.researcher_institution && <span><span className="font-medium text-slate-600 dark:text-slate-300">Institution:</span> {u.researcher_institution}</span>}
                         {u.researcher_field && <span><span className="font-medium text-slate-600 dark:text-slate-300">Field:</span> {u.researcher_field}</span>}
-                        {u.researcher_school_email && <span><span className="font-medium text-slate-600 dark:text-slate-300">School Email:</span> {u.researcher_school_email}</span>}
+                        {u.researcher_school_email && <span><span className="font-medium text-slate-600 dark:text-slate-300">Institution Email:</span> {u.researcher_school_email}</span>}
                         {u.orcid && <span><span className="font-medium text-slate-600 dark:text-slate-300">ORCID:</span> {u.orcid}</span>}
                         {u.reason_for_access && <span className="sm:col-span-2"><span className="font-medium text-slate-600 dark:text-slate-300">Access Reason:</span> {u.reason_for_access}</span>}
                       </div>
@@ -545,7 +545,7 @@ export default function UserManagement() {
                     {formErrors.researcher_institution && <p className="text-xs text-red-500 flex items-center gap-1"><AlertCircle className="w-3 h-3" />{formErrors.researcher_institution}</p>}
                   </div>
                   <div className="space-y-1.5">
-                    <Label>School Email</Label>
+                    <Label>Institution Email</Label>
                     <Input
                       type="email"
                       placeholder="researcher@university.edu"

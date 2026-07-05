@@ -109,7 +109,7 @@ export default function ProfileSettings() {
               </div>
               <div>
                 <Label className="text-sm text-slate-700 dark:text-slate-200">
-                  School Email <span className="text-red-500">*</span>
+                  Institution Email <span className="text-red-500">*</span>
                 </Label>
                 <Input
                   value={schoolEmail}

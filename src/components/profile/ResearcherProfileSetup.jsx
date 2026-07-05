@@ -68,7 +68,7 @@ export default function ResearcherProfileSetup({ user, onComplete }) {
               <p className="text-slate-800 dark:text-slate-200 font-medium">{user.school}</p>
             </div>
             <div>
-              <span className="text-slate-500 dark:text-slate-400 text-xs">School Email</span>
+              <span className="text-slate-500 dark:text-slate-400 text-xs">Institution Email</span>
               <p className="text-slate-800 dark:text-slate-200 font-medium">{user.school_email}</p>
             </div>
             <div>
@@ -164,7 +164,7 @@ export default function ResearcherProfileSetup({ user, onComplete }) {
           </div>
           <div>
             <Label className="text-sm text-slate-700 dark:text-slate-200">
-              School Email <span className="text-red-500">*</span>
+              Institution Email <span className="text-red-500">*</span>
             </Label>
             <Input
               value={schoolEmail}

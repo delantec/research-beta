@@ -135,7 +135,7 @@ export default function IntakeForm({ onSuccess, restrictToResearch = false }) {
         <Field label="School / Institution" required>
           <Input placeholder="e.g. University of Florida" value={form.researcher_school} onChange={(e) => set("researcher_school", e.target.value)} />
         </Field>
-        <Field label="School Email Address" required>
+        <Field label="Institution Email Address" required>
           <Input placeholder="researcher@university.edu" type="email" value={form.researcher_school_email} onChange={(e) => set("researcher_school_email", e.target.value)} />
         </Field>
         <Field label="ORCID iD">
