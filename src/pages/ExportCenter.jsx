@@ -192,6 +192,7 @@ export default function ExportCenter() {
                   <div className="divide-y divide-slate-100 dark:divide-slate-700/50">
                     {visibleAssessments.map((a) => {
                       const isResearch = a.assessment_type === "Research";
+                      const hasFullReport = !!a.output_documents;
 
                       return (
                         <div
@@ -218,6 +219,11 @@ export default function ExportCenter() {
                                 <User className="w-3 h-3" /> {a.assessor_email}
                               </p>
                             )}
+                            {!hasFullReport && (
+                              <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">
+                                Tech Report unavailable — generate the Full Assessment Report in the assessment's Documents tab first.
+                              </p>
+                            )}
                           </div>
 
                           <div className="flex flex-col gap-2 flex-shrink-0 sm:flex-row">
@@ -238,10 +244,12 @@ export default function ExportCenter() {
                             <Button
                               size="sm"
                               variant="outline"
-                              disabled={!!exporting}
+                              disabled={!!exporting || !hasFullReport}
                               onClick={() => handleExportClick(a, "exportTechReportPDF", "Research Tech Report")}
-                              className="gap-1 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/30"
-                              title="Full Assessment Report — exact mirror of the Documents tab"
+                              className="gap-1 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 disabled:opacity-50"
+                              title={hasFullReport
+                                ? "Full Assessment Report — exact mirror of the Documents tab"
+                                : "Generate the Full Assessment Report first: open the assessment → Documents tab → Generate Report"}
                             >
                               {exporting === `${a.id}:exportTechReportPDF` ? (
                                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
