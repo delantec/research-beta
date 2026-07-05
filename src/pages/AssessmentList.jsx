@@ -129,6 +129,9 @@ export default function AssessmentList() {
                          <span className="text-xs text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-slate-600 px-2 py-0.5 rounded-full">{a.assessment_type}</span>
                        </div>
                        <p className="text-sm text-slate-500 dark:text-slate-400">{a.organization_name} · {a.system_type}</p>
+                       {a.researcher_full_name && (
+                         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Completed by {a.researcher_full_name}</p>
+                       )}
                        <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">Created {new Date(a.created_date).toLocaleDateString()}</p>
                      </Link>
                      <div className="flex items-center gap-2 ml-4">
