@@ -44,7 +44,7 @@ export default function IntakeForm({ onSuccess, restrictToResearch = false }) {
 
   const isComplete = (() => {
     const base = ['organization_name', 'system_product_name', 'system_type', 'primary_url', 'assessment_type', 'scope_description', 'included_components', 'excluded_components'];
-    const extra = ['researcher_full_name', 'researcher_school', 'researcher_school_email'];
+    const extra = ['researcher_full_name', 'researcher_school', 'researcher_school_email', 'researcher_orcid'];
     return [...base, ...extra].every((k) => form[k] && String(form[k]).trim().length > 0);
   })();
 
@@ -138,9 +138,9 @@ export default function IntakeForm({ onSuccess, restrictToResearch = false }) {
         <Field label="Institution Email Address" required>
           <Input placeholder="researcher@university.edu" type="email" value={form.researcher_school_email} onChange={(e) => set("researcher_school_email", e.target.value)} />
         </Field>
-        <Field label="ORCID iD">
+        <Field label="ORCID iD" required>
           <Input placeholder="0000-0000-0000-0000" value={form.researcher_orcid} onChange={(e) => set("researcher_orcid", e.target.value)} />
-          <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Optional — your 16-digit ORCID researcher identifier.</p>
+          <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Required — your 16-digit ORCID researcher identifier.</p>
         </Field>
       </div>
 
