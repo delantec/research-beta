@@ -345,7 +345,7 @@ export default function AssessmentDetail() {
               </Card>
             ) : !canEnterScores(user?.role, user) ? (
               <AccessDenied message="Only C.A.S. Accredited Assessors can enter AEA/AIS/SPI scores." />
-            ) : assessment.assessor_email && assessment.assessor_email !== user?.email ? (
+            ) : user?.role !== "admin" && assessment.assessor_email && assessment.assessor_email !== user?.email ? (
               <AccessDenied message="Only the assigned assessor for this assessment may enter scores." />
             ) : (
               <Tabs defaultValue="aea">
