@@ -42,7 +42,7 @@ export const isIdeasResearcher = (user) => user?.role === 'ideas_researcher';
 export const canCreateAssessments = (role, user) => isAdmin(user) || role === 'researcher';
 export const canCreateResearchIntake = (role, user) => isAdmin(user) || role === 'researcher';
 export const canRunFullAssessment = (role, user) => isAdmin(user);
-export const canEnterScores = (role, user) => isAdmin(user);
+export const canEnterScores = (role, user) => isAdmin(user) || isResearcher(user);
 export const canApprove = (role, user) => isAdmin(user);
 export const canManageUsers = (role, user) => isAdmin(user);
 export const canUploadEvidence = (role, user) => isAdmin(user) || role === 'researcher';
