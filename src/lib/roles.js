@@ -39,15 +39,15 @@ export const isResearcher = (user) => user?.role === 'researcher' || user?.role 
 export const isIdeasResearcher = (user) => user?.role === 'ideas_researcher';
 
 // Researchers can create research-type assessments only
-export const canCreateAssessments = (role, user) => isAdmin(user) || role === 'researcher';
-export const canCreateResearchIntake = (role, user) => isAdmin(user) || role === 'researcher';
+export const canCreateAssessments = (role, user) => isAdmin(user) || isResearcher(user);
+export const canCreateResearchIntake = (role, user) => isAdmin(user) || isResearcher(user);
 export const canRunFullAssessment = (role, user) => isAdmin(user);
 export const canEnterScores = (role, user) => isAdmin(user) || isResearcher(user);
 export const canApprove = (role, user) => isAdmin(user);
 export const canManageUsers = (role, user) => isAdmin(user);
-export const canUploadEvidence = (role, user) => isAdmin(user) || role === 'researcher';
+export const canUploadEvidence = (role, user) => isAdmin(user) || isResearcher(user);
 export const canViewAllAssessments = (role, user) => isAdmin(user);
-export const canViewReports = (role, user) => isAdmin(user) || role === 'researcher';
+export const canViewReports = (role, user) => isAdmin(user) || isResearcher(user);
 
 // No observer concept in research beta
 export const isObserverUser = (user) => false;
