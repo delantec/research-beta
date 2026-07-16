@@ -165,27 +165,6 @@ export default function ComingSoon() {
           </h3>
         </div>
 
-        <div className="mb-6">
-          <span
-            className="px-4 sm:px-5 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold tracking-[0.15em] sm:tracking-[0.25em] uppercase rounded-full border"
-            style={{
-              color: "rgba(0,242,255,0.9)",
-              borderColor: "rgba(0,242,255,0.25)",
-              background: "rgba(0,242,255,0.05)",
-            }}
-          >
-            Loading
-          </span>
-        </div>
-
-        <div className="flex flex-col items-center gap-4">
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-cyan-400 animate-bounce" style={{ animationDelay: "0s" }} />
-            <div className="w-2 h-2 rounded-full bg-cyan-400 animate-bounce" style={{ animationDelay: "0.2s" }} />
-            <div className="w-2 h-2 rounded-full bg-cyan-400 animate-bounce" style={{ animationDelay: "0.4s" }} />
-          </div>
-          <p className="text-xs sm:text-sm text-slate-400 tracking-wider">Initializing Cognitive Attentional Standard...</p>
-        </div>
       </div>
     </div>
   );
