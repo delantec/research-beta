@@ -5,10 +5,17 @@ import { queryClientInstance } from '@/lib/query-client'
 import VisualEditAgent from '@/lib/VisualEditAgent'
 import NavigationTracker from '@/lib/NavigationTracker'
 import { pagesConfig } from './pages.config'
-import { BrowserRouter as Router, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, useLocation, Navigate } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
+import ProtectedRoute from '@/components/ProtectedRoute';
+
+// Auth pages
+import Login from './pages/Login';
+import Register from './pages/Register';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 
 // CAS Platform pages
 import ComingSoon from './pages/ComingSoon';
@@ -60,12 +67,26 @@ const LayoutWrapper = ({ children, currentPageName }) =>
   </Layout>;
 
 const AuthenticatedApp = () => {
-  const { isLoadingAuth, isLoadingPublicSettings, authError, isAuthenticated, isProfileComplete, user } = useAuth();
+  const { isLoadingAuth, isLoadingPublicSettings, isAuthenticated, isProfileComplete, user } = useAuth();
   const location = useLocation();
+
+  const authPaths = ['/login', '/register', '/forgot-password', '/reset-password'];
 
   // Coming Soon — shown regardless of auth state
   if (location.pathname === '/' || location.pathname === '/coming-soon') {
     return <ComingSoon />;
+  }
+
+  // Public auth pages — always accessible without login
+  if (authPaths.includes(location.pathname)) {
+    return (
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+      </Routes>
+    );
   }
 
   if (isLoadingPublicSettings || isLoadingAuth) {
@@ -79,13 +100,6 @@ const AuthenticatedApp = () => {
     );
   }
 
-  if (authError) {
-    if (authError.type === 'user_not_registered') {
-      return <UserNotRegisteredError />;
-    }
-    // All other auth errors: just render routes — protected pages will handle auth themselves
-  }
-
   // Force profile completion for authenticated researchers only (never admins)
   if (isAuthenticated && (user?.role === 'researcher' || user?.role === 'ideas_researcher') && !isProfileComplete && location.pathname !== '/signup') {
     return <ProfileSetup />;
@@ -93,48 +107,49 @@ const AuthenticatedApp = () => {
 
   return (
     <Routes>
-      {/* CAS Platform routes — wrapped in Layout */}
-      <Route path="/signup" element={<Signup />} />
-      <Route path="/profile-setup" element={<ProfileSetup />} />
-      <Route path="/profile-settings" element={<LayoutWrapper currentPageName="ProfileSettings"><ProfileSettings /></LayoutWrapper>} />
-      <Route path="/" element={<LayoutWrapper currentPageName="CasDashboard"><CasDashboard /></LayoutWrapper>} />
-      <Route path="/cas-dashboard" element={<LayoutWrapper currentPageName="CasDashboard"><CasDashboard /></LayoutWrapper>} />
-      <Route path="/new-assessment" element={<LayoutWrapper currentPageName="NewAssessment"><NewAssessment /></LayoutWrapper>} />
-      <Route path="/assessments" element={<LayoutWrapper currentPageName="AssessmentList"><AssessmentList /></LayoutWrapper>} />
-      <Route path="/assessment/:id" element={<LayoutWrapper currentPageName="AssessmentDetail"><AssessmentDetail /></LayoutWrapper>} />
-      <Route path="/user-management" element={<LayoutWrapper currentPageName="UserManagement"><UserManagement /></LayoutWrapper>} />
-      <Route path="/user-dashboard/:id" element={<LayoutWrapper currentPageName="UserDashboardView"><UserDashboardView /></LayoutWrapper>} />
-      <Route path="/audit-log" element={<LayoutWrapper currentPageName="AuditLogPage"><AuditLogPage /></LayoutWrapper>} />
-      <Route path="/social-pressure" element={<LayoutWrapper currentPageName="SocialPressureDashboard"><SocialPressureDashboard /></LayoutWrapper>} />
-      <Route path="/export" element={<LayoutWrapper currentPageName="ExportCenter"><ExportCenter /></LayoutWrapper>} />
-      <Route path="/algorithm-detection" element={<LayoutWrapper currentPageName="AlgorithmDetection"><AlgorithmDetection /></LayoutWrapper>} />
-      <Route path="/sia-dashboard" element={<LayoutWrapper currentPageName="SIADashboard"><SIADashboard /></LayoutWrapper>} />
-      <Route path="/approval-queue" element={<LayoutWrapper currentPageName="ApprovalQueue"><ApprovalQueue /></LayoutWrapper>} />
-      <Route path="/assessor-queue" element={<LayoutWrapper currentPageName="AssessorQueue"><AssessorQueue /></LayoutWrapper>} />
-      <Route path="/tiktok-cas" element={<CASAPIAssessment />} />
-      <Route path="/dsa-risk" element={<LayoutWrapper currentPageName="DSARiskDashboard"><DSARiskDashboard /></LayoutWrapper>} />
-      <Route path="/comparison" element={<LayoutWrapper currentPageName="ComparisonDashboard"><ComparisonDashboard /></LayoutWrapper>} />
-      <Route path="/messaging" element={<LayoutWrapper currentPageName="Messaging"><Messaging /></LayoutWrapper>} />
-      <Route path="/asm-scoring" element={<LayoutWrapper currentPageName="ASMScoring"><ASMScoring /></LayoutWrapper>} />
-      <Route path="/enterprise-dashboard" element={<LayoutWrapper currentPageName="EnterpriseDashboard"><EnterpriseDashboard /></LayoutWrapper>} />
-      <Route path="/enterprise-assessment/:id" element={<LayoutWrapper currentPageName="EnterpriseAssessmentDetail"><EnterpriseAssessmentDetail /></LayoutWrapper>} />
-      <Route path="/enterprise-assessments" element={<LayoutWrapper currentPageName="EnterpriseAssessmentsList"><EnterpriseAssessmentsList /></LayoutWrapper>} />
-      <Route path="/economic-impact-analyses" element={<LayoutWrapper currentPageName="EconomicImpactAnalyses"><EconomicImpactAnalyses /></LayoutWrapper>} />
-      <Route path="/economic-impact-analysis/:id" element={<LayoutWrapper currentPageName="EconomicImpactDetail"><EconomicImpactDetail /></LayoutWrapper>} />
-      <Route path="/economic-impact-comparisons" element={<LayoutWrapper currentPageName="EconomicImpactComparisons"><EconomicImpactComparisons /></LayoutWrapper>} />
-      <Route path="/economic-impact-comparison/:id" element={<LayoutWrapper currentPageName="EconomicImpactComparisonDetail"><EconomicImpactComparisonDetail /></LayoutWrapper>} />
-      <Route path="/export-approvals" element={<LayoutWrapper currentPageName="ExportApprovals"><ExportApprovals /></LayoutWrapper>} />
-      <Route path="/admin" element={<AdminAccess />} />
-      <Route path="/privacy-policy" element={<LayoutWrapper currentPageName="PrivacyPolicy"><PrivacyPolicy /></LayoutWrapper>} />
-      <Route path="/analytics" element={<LayoutWrapper currentPageName="Analytics"><Analytics /></LayoutWrapper>} />
-      <Route path="/research-dashboard" element={<LayoutWrapper currentPageName="ResearchDashboard"><ResearchDashboard /></LayoutWrapper>} />
-      <Route path="/research-portal" element={<LayoutWrapper currentPageName="ResearchPortal"><ResearchPortal /></LayoutWrapper>} />
+      {/* All app routes require authentication — unauthenticated users land on /login */}
+      <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
+        {/* CAS Platform routes — wrapped in Layout */}
+        <Route path="/signup" element={<Signup />} />
+        <Route path="/profile-setup" element={<ProfileSetup />} />
+        <Route path="/profile-settings" element={<LayoutWrapper currentPageName="ProfileSettings"><ProfileSettings /></LayoutWrapper>} />
+        <Route path="/cas-dashboard" element={<LayoutWrapper currentPageName="CasDashboard"><CasDashboard /></LayoutWrapper>} />
+        <Route path="/new-assessment" element={<LayoutWrapper currentPageName="NewAssessment"><NewAssessment /></LayoutWrapper>} />
+        <Route path="/assessments" element={<LayoutWrapper currentPageName="AssessmentList"><AssessmentList /></LayoutWrapper>} />
+        <Route path="/assessment/:id" element={<LayoutWrapper currentPageName="AssessmentDetail"><AssessmentDetail /></LayoutWrapper>} />
+        <Route path="/user-management" element={<LayoutWrapper currentPageName="UserManagement"><UserManagement /></LayoutWrapper>} />
+        <Route path="/user-dashboard/:id" element={<LayoutWrapper currentPageName="UserDashboardView"><UserDashboardView /></LayoutWrapper>} />
+        <Route path="/audit-log" element={<LayoutWrapper currentPageName="AuditLogPage"><AuditLogPage /></LayoutWrapper>} />
+        <Route path="/social-pressure" element={<LayoutWrapper currentPageName="SocialPressureDashboard"><SocialPressureDashboard /></LayoutWrapper>} />
+        <Route path="/export" element={<LayoutWrapper currentPageName="ExportCenter"><ExportCenter /></LayoutWrapper>} />
+        <Route path="/algorithm-detection" element={<LayoutWrapper currentPageName="AlgorithmDetection"><AlgorithmDetection /></LayoutWrapper>} />
+        <Route path="/sia-dashboard" element={<LayoutWrapper currentPageName="SIADashboard"><SIADashboard /></LayoutWrapper>} />
+        <Route path="/approval-queue" element={<LayoutWrapper currentPageName="ApprovalQueue"><ApprovalQueue /></LayoutWrapper>} />
+        <Route path="/assessor-queue" element={<LayoutWrapper currentPageName="AssessorQueue"><AssessorQueue /></LayoutWrapper>} />
+        <Route path="/tiktok-cas" element={<CASAPIAssessment />} />
+        <Route path="/dsa-risk" element={<LayoutWrapper currentPageName="DSARiskDashboard"><DSARiskDashboard /></LayoutWrapper>} />
+        <Route path="/comparison" element={<LayoutWrapper currentPageName="ComparisonDashboard"><ComparisonDashboard /></LayoutWrapper>} />
+        <Route path="/messaging" element={<LayoutWrapper currentPageName="Messaging"><Messaging /></LayoutWrapper>} />
+        <Route path="/asm-scoring" element={<LayoutWrapper currentPageName="ASMScoring"><ASMScoring /></LayoutWrapper>} />
+        <Route path="/enterprise-dashboard" element={<LayoutWrapper currentPageName="EnterpriseDashboard"><EnterpriseDashboard /></LayoutWrapper>} />
+        <Route path="/enterprise-assessment/:id" element={<LayoutWrapper currentPageName="EnterpriseAssessmentDetail"><EnterpriseAssessmentDetail /></LayoutWrapper>} />
+        <Route path="/enterprise-assessments" element={<LayoutWrapper currentPageName="EnterpriseAssessmentsList"><EnterpriseAssessmentsList /></LayoutWrapper>} />
+        <Route path="/economic-impact-analyses" element={<LayoutWrapper currentPageName="EconomicImpactAnalyses"><EconomicImpactAnalyses /></LayoutWrapper>} />
+        <Route path="/economic-impact-analysis/:id" element={<LayoutWrapper currentPageName="EconomicImpactDetail"><EconomicImpactDetail /></LayoutWrapper>} />
+        <Route path="/economic-impact-comparisons" element={<LayoutWrapper currentPageName="EconomicImpactComparisons"><EconomicImpactComparisons /></LayoutWrapper>} />
+        <Route path="/economic-impact-comparison/:id" element={<LayoutWrapper currentPageName="EconomicImpactComparisonDetail"><EconomicImpactComparisonDetail /></LayoutWrapper>} />
+        <Route path="/export-approvals" element={<LayoutWrapper currentPageName="ExportApprovals"><ExportApprovals /></LayoutWrapper>} />
+        <Route path="/admin" element={<AdminAccess />} />
+        <Route path="/privacy-policy" element={<LayoutWrapper currentPageName="PrivacyPolicy"><PrivacyPolicy /></LayoutWrapper>} />
+        <Route path="/analytics" element={<LayoutWrapper currentPageName="Analytics"><Analytics /></LayoutWrapper>} />
+        <Route path="/research-dashboard" element={<LayoutWrapper currentPageName="ResearchDashboard"><ResearchDashboard /></LayoutWrapper>} />
+        <Route path="/research-portal" element={<LayoutWrapper currentPageName="ResearchPortal"><ResearchPortal /></LayoutWrapper>} />
 
-
-      {/* Legacy pages from pagesConfig */}
-      {Object.entries(Pages).map(([path, Page]) => (
-        <Route key={path} path={`/${path}`} element={<LayoutWrapper currentPageName={path}><Page /></LayoutWrapper>} />
-      ))}
+        {/* Legacy pages from pagesConfig */}
+        {Object.entries(Pages).map(([path, Page]) => (
+          <Route key={path} path={`/${path}`} element={<LayoutWrapper currentPageName={path}><Page /></LayoutWrapper>} />
+        ))}
+      </Route>
 
       <Route path="*" element={<PageNotFound />} />
     </Routes>
