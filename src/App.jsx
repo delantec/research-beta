@@ -18,7 +18,6 @@ import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 
 // CAS Platform pages
-import ComingSoon from './pages/ComingSoon';
 import Signup from './pages/Signup';
 import ProfileSetup from './pages/ProfileSetup';
 import ProfileSettings from './pages/ProfileSettings';
@@ -72,11 +71,6 @@ const AuthenticatedApp = () => {
 
   const authPaths = ['/login', '/register', '/forgot-password', '/reset-password'];
 
-  // Coming Soon — shown regardless of auth state
-  if (location.pathname === '/' || location.pathname === '/coming-soon') {
-    return <ComingSoon />;
-  }
-
   // Public auth pages — always accessible without login
   if (authPaths.includes(location.pathname)) {
     return (
@@ -109,6 +103,8 @@ const AuthenticatedApp = () => {
     <Routes>
       {/* All app routes require authentication — unauthenticated users land on /login */}
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
+        {/* Root → dashboard */}
+        <Route path="/" element={<LayoutWrapper currentPageName="CasDashboard"><CasDashboard /></LayoutWrapper>} />
         {/* CAS Platform routes — wrapped in Layout */}
         <Route path="/signup" element={<Signup />} />
         <Route path="/profile-setup" element={<ProfileSetup />} />
