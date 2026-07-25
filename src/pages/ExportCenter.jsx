@@ -54,6 +54,12 @@ export default function ExportCenter() {
 
   const doExport = async (assessment, fnName, reportLabel) => {
     setExporting(`${assessment.id}:${fnName}`);
+    if (fnName === "exportAssessmentPDF") {
+      toast({
+        title: "Generating APA Research Report…",
+        description: "This writes a full academic paper with AI and can take up to a minute. Please keep this tab open.",
+      });
+    }
     try {
       const res = await base44.functions.invoke(fnName, { assessmentId: assessment.id });
       const fileUrl = res?.data?.fileUrl;
@@ -235,11 +241,10 @@ export default function ExportCenter() {
                               title="APA-formatted narrative research report"
                             >
                               {exporting === `${a.id}:exportAssessmentPDF` ? (
-                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Generating… (up to 1 min)</>
                               ) : (
-                                <FileText className="w-3.5 h-3.5" />
+                                <><FileText className="w-3.5 h-3.5" /> APA Research Report</>
                               )}
-                              APA Research Report
                             </Button>
                             <Button
                               size="sm"
