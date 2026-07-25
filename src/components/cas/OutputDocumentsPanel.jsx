@@ -133,16 +133,23 @@ export default function OutputDocumentsPanel({ assessment, onRefresh }) {
     }
   }, [assessment.output_documents]);
 
+  const [genStep, setGenStep] = useState("");
+
   const handleGenerate = async () => {
     setGenerating(true);
     try {
-      await base44.functions.invoke("generateOutputDocuments", { assessment_id: assessment.id });
+      // Generate each section in its own request so neither call hits the 120s proxy timeout.
+      setGenStep("Generating compliance report…");
+      await base44.functions.invoke("generateOutputDocuments", { assessment_id: assessment.id, section: "compliance" });
+      setGenStep("Generating improvement roadmap…");
+      await base44.functions.invoke("generateOutputDocuments", { assessment_id: assessment.id, section: "roadmap" });
       toast({ title: "Documents generated", description: "Full assessment report with all sections is ready." });
       onRefresh?.();
     } catch (err) {
       toast({ title: "Error", description: err.message, variant: "destructive" });
     } finally {
       setGenerating(false);
+      setGenStep("");
     }
   };
 
@@ -183,7 +190,7 @@ export default function OutputDocumentsPanel({ assessment, onRefresh }) {
             className="bg-indigo-600 hover:bg-indigo-700 text-white"
           >
             {generating ? (
-              <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Generating…</>
+              <><Loader2 className="w-4 h-4 animate-spin mr-2" /> {genStep || "Generating…"}</>
             ) : docs ? (
               <><RefreshCw className="w-4 h-4 mr-2" /> Regenerate</>
             ) : (
