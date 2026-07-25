@@ -291,8 +291,9 @@ Deno.serve(async (req) => {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();
 
-    if (!user || user.role !== 'admin') {
-      return Response.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
+    const allowedRoles = ['admin', 'researcher', 'ideas_researcher'];
+    if (!user || !allowedRoles.includes(user.role)) {
+      return Response.json({ error: 'Forbidden: You do not have permission to run the algorithm scan' }, { status: 403 });
     }
 
     const { assessmentId } = await req.json();
