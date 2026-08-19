@@ -371,6 +371,7 @@ ${JSON.stringify(llmContext, null, 2)}`;
     doc.setTextColor(40, 40, 40);
     const meta = [
       ['Author', assessment.researcher_full_name || 'C.A.S. Research Team'],
+      ...(assessment.researcher_orcid ? [['ORCID iD', assessment.researcher_orcid]] : []),
       ['Affiliation', assessment.researcher_school || 'Institute for Digital Equity and Attention Science'],
       ['Subject System', `${assessment.organization_name}, ${assessment.system_product_name}`],
       ['Assessment Type', assessment.assessment_type || 'Research'],

@@ -13,7 +13,7 @@ Deno.serve(async (req) => {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { assessment_id } = await req.json();
+    const { assessment_id, section } = await req.json();
     if (!assessment_id) return Response.json({ error: 'assessment_id required' }, { status: 400 });
 
     const assessment = await base44.entities.Assessment.get(assessment_id);
@@ -171,12 +171,29 @@ ${siaSection}
 ${asmSection}
 ${prelimSection}`;
 
-    // Generate compliance report and improvement roadmap in parallel
-    // Note: Certification statement is intentionally NOT generated — this is a research-only
-    // platform and no certifications are issued from assessment reports.
-    const [complianceRaw, roadmapRaw] = await Promise.all([
-      base44.integrations.Core.InvokeLLM({
-        model: 'claude_opus_4_8',
+    // Section-aware generation. The panel calls this twice: section="compliance"
+    // then section="roadmap". Each call runs only ONE LLM request (gpt_5_mini) so
+    // neither hits the proxy timeout. When no section is given, both run (legacy).
+    // Each single-section run preserves the other section from the stored document.
+    const runCompliance = !section || section === 'compliance';
+    const runRoadmap = !section || section === 'roadmap';
+
+    let existingDocs = { compliance_report: {}, improvement_roadmap: {} };
+    if (assessment.output_documents) {
+      try {
+        const meta = JSON.parse(assessment.output_documents);
+        if (meta._docs_url) {
+          const r = await fetch(meta._docs_url);
+          const full = await r.json();
+          existingDocs = { compliance_report: full.compliance_report || {}, improvement_roadmap: full.improvement_roadmap || {} };
+        } else {
+          existingDocs = { compliance_report: meta.compliance_report || {}, improvement_roadmap: meta.improvement_roadmap || {} };
+        }
+      } catch (_) { /* start fresh */ }
+    }
+
+    const complianceRaw = runCompliance ? await base44.integrations.Core.InvokeLLM({
+        model: 'gpt_5_mini',
         prompt: `You are a CAS (Cognitive Accessibility Standards) compliance expert. Generate a detailed CAS Compliance Report for the following assessment. Be specific, reference actual scores and findings. Do NOT use placeholders.
 
 ${context}
@@ -208,9 +225,10 @@ CRITICAL WRITING RULE: Do not use hyphens or em-dashes anywhere in your written 
             validity: { type: 'string' },
           },
         },
-      }),
-      base44.integrations.Core.InvokeLLM({
-        model: 'claude_opus_4_8',
+      }) : (existingDocs.compliance_report || {});
+
+    const roadmapRaw = runRoadmap ? await base44.integrations.Core.InvokeLLM({
+        model: 'gpt_5_mini',
         prompt: `You are a CAS (Cognitive Accessibility Standards) improvement advisor. Generate a detailed, actionable CAS Improvement Roadmap for the following assessment. Each recommendation must be specific to this organization and reference actual findings.
 
 ${context}
@@ -240,17 +258,11 @@ CRITICAL WRITING RULE: Do not use hyphens or em-dashes anywhere in your written 
             validity: { type: 'string' },
           },
         },
-      }),
-    ]);
-
-    const rawDocs = {
-      compliance_report: complianceRaw,
-      improvement_roadmap: roadmapRaw,
-    };
+      }) : (existingDocs.improvement_roadmap || {});
 
     const docs = {
-      compliance_report: rawDocs.compliance_report || {},
-      improvement_roadmap: rawDocs.improvement_roadmap || {},
+      compliance_report: complianceRaw || existingDocs.compliance_report || {},
+      improvement_roadmap: roadmapRaw || existingDocs.improvement_roadmap || {},
     };
 
     // Build raw data snapshot

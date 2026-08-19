@@ -193,6 +193,7 @@ Deno.serve(async (req) => {
     doc.text('CAS Assessment Report', margin, y); y += 20;
     const metaPairs = [
       ['Author', assessment.researcher_full_name || assessment.organization_name],
+      ...(assessment.researcher_orcid ? [['ORCID iD', assessment.researcher_orcid]] : []),
       ['School', assessment.researcher_school || '—'],
       ['System', 'Cognitive Attentional Standards Platform'],
       ['Framework Originator', 'Delante Clark'],
