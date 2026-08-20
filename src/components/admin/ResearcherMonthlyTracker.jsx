@@ -28,12 +28,16 @@ export default function ResearcherMonthlyTracker() {
           const monthlyAssessments = assessments.filter(
             (a) => a.created_by_id === r.id && a.created_date >= monthStart
           );
+          const first = r.data?.first_name || r.first_name || "";
+          const last = r.data?.last_name || r.last_name || "";
+          const builtName = `${first} ${last}`.trim();
+          const isEmailPrefix = r.full_name && !r.full_name.includes(" ") && r.email?.toLowerCase().startsWith(r.full_name.toLowerCase());
           return {
             id: r.id,
             email: r.email,
-            full_name: r.full_name || `${r.first_name || ""} ${r.last_name || ""}`.trim() || r.email,
-            school: r.school || "—",
-            major: r.major || "—",
+            full_name: builtName || (isEmailPrefix ? "" : r.full_name) || r.email,
+            school: r.data?.school || r.school || "—",
+            major: r.data?.major || r.major || "—",
             monthly_count: monthlyAssessments.length,
             total_count: assessments.filter((a) => a.created_by_id === r.id).length,
             limit: r.assessment_limit ?? 5,
