@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { BookOpen, FileText, Upload, Eye, Edit, Download, Trash2, Plus, Search, BarChart3, ChevronDown, ChevronUp, CheckCircle, Loader2, ShieldCheck, XCircle, FileDown } from "lucide-react";
+import { BookOpen, FileText, Upload, Eye, Edit, Download, Trash2, Plus, Search, BarChart3, ChevronDown, ChevronUp, CheckCircle, Loader2, ShieldCheck, XCircle, FileDown, Clock, FlaskConical, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -208,6 +208,46 @@ export default function ResearchDashboard() {
           </div>
         ))}
       </div>
+
+      {/* Section: Research — Pending Admin Approval */}
+      {(() => {
+        const pending = assessments.filter((a) => a.status === "pending_approval");
+        if (pending.length === 0) return null;
+        return (
+          <div>
+            <h2 className="text-lg font-semibold text-slate-100 mb-3 flex items-center gap-2">
+              <FlaskConical className="w-5 h-5 text-amber-400" /> Research — Pending Admin Approval
+            </h2>
+            <div className="space-y-3">
+              {pending.map((a) => {
+                const runBy = a.researcher_full_name || user?.full_name || a.assessor_email;
+                const submittedAt = a.intake_completed_at || a.created_date;
+                return (
+                  <div key={a.id} className="bg-amber-900/10 border border-amber-700/50 rounded-xl p-4 flex items-start justify-between gap-4">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 mb-1">
+                        <p className="font-semibold text-slate-100 truncate">{a.system_product_name}</p>
+                        <span className="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-600/40">Awaiting Approval</span>
+                      </div>
+                      <p className="text-sm text-slate-400">{a.organization_name}</p>
+                      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-slate-400">
+                        <span className="flex items-center gap-1"><User className="w-3 h-3" /> Run by: <span className="text-slate-300 font-medium">{runBy}</span></span>
+                        <span className="flex items-center gap-1"><FileText className="w-3 h-3" /> Entity: <span className="text-slate-300 font-medium">{a.system_product_name}</span></span>
+                        {submittedAt && <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {new Date(submittedAt).toLocaleString()}</span>}
+                      </div>
+                    </div>
+                    <Link to={`/assessment/${a.id}`} className="flex-shrink-0">
+                      <Button size="sm" variant="ghost" className="h-8 px-2 text-xs text-indigo-400 hover:text-indigo-300">
+                        <Eye className="w-3 h-3 mr-1" /> Open
+                      </Button>
+                    </Link>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Section 1: My Assessments */}
       <div>

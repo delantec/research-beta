@@ -133,9 +133,10 @@ export default function Layout({ children }) {
         const counts = await Promise.all(
           researchers.map(async (r) => {
             const assessments = await base44.entities.Assessment.filter({ created_by_id: r.id });
+            const first = r.data?.first_name || r.first_name || (r.full_name ? r.full_name.trim().split(/\s+/)[0] : "");
             return {
               email: r.email,
-              full_name: r.full_name || `${r.first_name || ""} ${r.last_name || ""}`.trim(),
+              full_name: first || r.email,
               count: assessments.length,
               limit: r.assessment_limit ?? 5,
             };

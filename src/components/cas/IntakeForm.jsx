@@ -56,7 +56,8 @@ export default function IntakeForm({ onSuccess, restrictToResearch = false }) {
       const user = await base44.auth.me();
       const assessment = await base44.entities.Assessment.create({
         ...form,
-        status: "research_approved",
+        status: "pending_approval",
+        authority_decision: "pending",
         assessor_email: user.email,
         intake_completed_at: new Date().toISOString(),
         citation: "Clark, D. (2026). Cognitive Attentional Standards Platform (C.A.S.)",
@@ -71,8 +72,8 @@ export default function IntakeForm({ onSuccess, restrictToResearch = false }) {
         details: { organization: form.organization_name, system: form.system_product_name, type: form.assessment_type },
       });
       toast({
-        title: "Research Assessment Created",
-        description: "Ready for scoring. No admin approval needed — research beta.",
+        title: "Research Assessment Submitted",
+        description: "Sent to the approval queue — an admin must approve it before it's finalized.",
       });
       onSuccess?.(assessment);
     } catch (err) {
@@ -161,7 +162,7 @@ export default function IntakeForm({ onSuccess, restrictToResearch = false }) {
       <div className="flex items-start gap-3 p-4 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-700 rounded-xl">
         <FlaskConical className="w-5 h-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5" />
         <p className="text-sm text-emerald-800 dark:text-emerald-300 font-medium">
-          This assessment is for research purposes only. Free to create, score, and export — no admin approval needed.
+          This assessment is for research purposes only. Once submitted, it goes to the approval queue for admin review before it's finalized.
         </p>
       </div>
 

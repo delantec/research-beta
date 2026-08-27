@@ -346,6 +346,86 @@ export default function ApprovalQueue() {
         ) : (
           <div className="space-y-4">
 
+            {/* === Research — Pending Approval (shown ABOVE certification) === */}
+            {(filter === "all" || filter === "certification") && (
+              <section className="space-y-3">
+                <h2 className="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                  <FlaskConical className="w-4 h-4 text-amber-500" />
+                  Research — Pending Approval
+                </h2>
+
+                {pendingResearch.length === 0 ? (
+                  <Card className="border-dashed border-slate-200 dark:border-slate-700">
+                    <CardContent className="py-8 text-center text-slate-400 dark:text-slate-500 text-sm">
+                      No research assessments awaiting approval.
+                    </CardContent>
+                  </Card>
+                ) : (
+                  pendingResearch.map((a) => {
+                    const runByEmail = a.assessor_email || a.created_by;
+                    const runByName = a.researcher_full_name || userMap[runByEmail] || runByEmail;
+                    const submittedAt = a.intake_completed_at || a.created_date;
+                    return (
+                      <Card key={a.id} className="border border-amber-300 dark:border-amber-700 bg-amber-50/60 dark:bg-amber-900/10 shadow-sm">
+                        <CardContent className="p-4 space-y-3">
+                          <div className="flex items-start justify-between gap-4">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 mb-1">
+                                <FlaskConical className="w-4 h-4 text-amber-500 flex-shrink-0" />
+                                <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">{a.system_product_name}</p>
+                                <Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 text-xs border-0">Research</Badge>
+                              </div>
+                              <p className="text-sm text-slate-500 dark:text-slate-400">{a.organization_name}</p>
+                              <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-slate-500 dark:text-slate-400">
+                                <span className="flex items-center gap-1">
+                                  <User className="w-3 h-3" /> Run by: <span className="font-semibold text-slate-600 dark:text-slate-300">{runByName}</span>
+                                </span>
+                                <span className="flex items-center gap-1">
+                                  <ClipboardCheck className="w-3 h-3" /> Entity: <span className="font-semibold text-slate-600 dark:text-slate-300">{a.system_product_name}</span>
+                                </span>
+                                {submittedAt && (
+                                  <span className="flex items-center gap-1">
+                                    <Clock className="w-3 h-3" /> {new Date(submittedAt).toLocaleString()}
+                                  </span>
+                                )}
+                              </div>
+                              {a.researcher_school && (
+                                <p className="text-xs text-slate-400 dark:text-slate-500 mt-1 flex items-center gap-1">
+                                  <GraduationCap className="w-3 h-3" /> {a.researcher_school}
+                                </p>
+                              )}
+                            </div>
+                            <div className="flex gap-2 flex-shrink-0">
+                              <Link to={`/assessment/${a.id}`}>
+                                <Button size="sm" variant="outline" className="gap-1 border-slate-300 text-slate-600 dark:border-slate-600 dark:text-slate-300">
+                                  View <ArrowRight className="w-3.5 h-3.5" />
+                                </Button>
+                              </Link>
+                              {isAdmin ? (
+                                <Button
+                                  size="sm"
+                                  className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1"
+                                  disabled={approvingResearch === a.id}
+                                  onClick={() => handleApproveResearch(a)}
+                                >
+                                  {approvingResearch === a.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+                                  Approve
+                                </Button>
+                              ) : (
+                                <span className="text-xs text-slate-400 dark:text-slate-500 italic flex items-center gap-1 px-2">
+                                  <Lock className="w-3 h-3" /> Admin only
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })
+                )}
+              </section>
+            )}
+
             {/* === Certification Approvals === */}
             {(filter === "all" || filter === "certification") && (
               <section className="space-y-3">
@@ -498,68 +578,6 @@ export default function ApprovalQueue() {
                     );
                   })
                 )}
-              </section>
-            )}
-
-            {/* === Research Approvals === */}
-            {(filter === "all" || filter === "certification") && pendingResearch.length > 0 && (
-              <section className="space-y-3">
-                <h2 className="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-2">
-                  <FlaskConical className="w-4 h-4 text-amber-500" />
-                  Research Assessments — Pending Admin Review
-                </h2>
-                {pendingResearch.map((a) => (
-                  <Card key={a.id} className="border border-amber-300 dark:border-amber-700 bg-amber-50/60 dark:bg-amber-900/10 shadow-sm">
-                    <CardContent className="p-4 space-y-3">
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1">
-                            <FlaskConical className="w-4 h-4 text-amber-500 flex-shrink-0" />
-                            <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">{a.system_product_name}</p>
-                            <Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 text-xs border-0">Research</Badge>
-                          </div>
-                          <p className="text-sm text-slate-500 dark:text-slate-400">{a.organization_name}</p>
-                          <div className="flex flex-wrap gap-3 mt-2 text-xs text-slate-500 dark:text-slate-400">
-                            {a.researcher_full_name && (
-                              <span className="flex items-center gap-1"><User className="w-3 h-3" /> {a.researcher_full_name}</span>
-                            )}
-                            {a.researcher_school && (
-                              <span className="flex items-center gap-1"><GraduationCap className="w-3 h-3" /> {a.researcher_school}</span>
-                            )}
-                            {a.researcher_school_email && (
-                              <span className="flex items-center gap-1"><Mail className="w-3 h-3" /> {a.researcher_school_email}</span>
-                            )}
-                          </div>
-                          <p className="text-xs text-amber-600 dark:text-amber-400 mt-2 font-medium italic">
-                            ⚠ This assessment is for research purposes only. The information shared is not for commercial use.
-                          </p>
-                        </div>
-                        <div className="flex gap-2 flex-shrink-0">
-                          <Link to={`/assessment/${a.id}`}>
-                            <Button size="sm" variant="outline" className="gap-1 border-slate-300 text-slate-600 dark:border-slate-600 dark:text-slate-300">
-                              View <ArrowRight className="w-3.5 h-3.5" />
-                            </Button>
-                          </Link>
-                          {isAdmin ? (
-                            <Button
-                              size="sm"
-                              className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1"
-                              disabled={approvingResearch === a.id}
-                              onClick={() => handleApproveResearch(a)}
-                            >
-                              {approvingResearch === a.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
-                              Approve
-                            </Button>
-                          ) : (
-                            <span className="text-xs text-slate-400 dark:text-slate-500 italic flex items-center gap-1 px-2">
-                              <Lock className="w-3 h-3" /> Admin only
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
               </section>
             )}
 
