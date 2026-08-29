@@ -81,9 +81,9 @@ export default function ApprovalQueue() {
   const assessorUsers = users.filter((u) => u.role === "assessor" || u.role === "user");
 
   const pendingAssessments = assessments.filter((a) => a.status === "pending_approval" && a.assessment_type !== "Research");
-  // All research assessments awaiting review — including drafts and incomplete/open ones
+  // Only research assessments explicitly submitted for approval appear in the queue
   const pendingResearch = assessments.filter(
-    (a) => a.assessment_type === "Research" && !["research_approved", "denied"].includes(a.status)
+    (a) => a.assessment_type === "Research" && a.status === "pending_approval"
   );
   const pendingOverrides = assessments.filter((a) => a.variance_override_status === "requested");
 

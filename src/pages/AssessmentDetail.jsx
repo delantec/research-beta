@@ -34,6 +34,7 @@ import ResearchMetadataBlock from "../components/cas/ResearchMetadataBlock";
 import AlgorithmScanReport from "../components/cas/AlgorithmScanReport.jsx";
 import ContributorsPanel from "../components/cas/ContributorsPanel.jsx";
 import ResearchExportBlock from "../components/cas/ResearchExportBlock.jsx";
+import IntakeEditForm from "../components/cas/IntakeEditForm.jsx";
 import AssessmentASMPanel from "../components/asm/AssessmentASMPanel";
 
 export default function AssessmentDetail() {
@@ -112,6 +113,8 @@ export default function AssessmentDetail() {
   const userCanScore = canEnterScores(user?.role, user) && intakeOk;
   const userCanApprove = canApprove(user?.role, user);
   const isResearch = assessment.assessment_type === "Research";
+  // Intake form is editable when the assessment is in draft or denied (returned) state
+  const canEditIntake = assessment.status === "draft" || assessment.status === "denied";
 
   const InfoRow = ({ label, value }) => (
     <div className="flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-4">
@@ -248,37 +251,44 @@ export default function AssessmentDetail() {
           <TabsContent value="intake" className="mt-4">
             <Card className="border-none shadow-xl">
               <CardHeader className="border-b border-slate-100 dark:border-slate-700">
-                <CardTitle className="text-slate-800 dark:text-slate-100">Intake Form Details</CardTitle>
+                <CardTitle className="text-slate-800 dark:text-slate-100">
+                  {canEditIntake ? "Edit Intake Form" : "Intake Form Details"}
+                </CardTitle>
               </CardHeader>
               <CardContent className="pt-5">
-                <dl className="space-y-4">
-                  <InfoRow label="Assessment ID" value={assessment.sequential_id || "Generating..."} />
-                  <InfoRow label="Organization" value={assessment.organization_name} />
-                  <InfoRow label="System / Product" value={assessment.system_product_name} />
-                  <InfoRow label="System Type" value={assessment.system_type} />
-                  <InfoRow label="Primary URL" value={assessment.primary_url} />
-                  <InfoRow label="Assessment Type" value={assessment.assessment_type} />
-                  {!isResearch && <>
-                    <InfoRow label="Liaison Name" value={assessment.liaison_name} />
-                    <InfoRow label="Liaison Email" value={assessment.liaison_email} />
-                  </>}
-                  {isResearch && <>
-                    <InfoRow label="Researcher Name" value={assessment.researcher_full_name} />
-                    <InfoRow label="Institution" value={assessment.researcher_school} />
-                    <InfoRow label="Institution Email" value={assessment.researcher_school_email} />
-                  </>}
-                  <div className="border-t border-slate-100 dark:border-slate-700 pt-4 space-y-4">
-                    <InfoRow label="Scope Description" value={assessment.scope_description} />
-                    <InfoRow label="Included Components" value={assessment.included_components} />
-                    <InfoRow label="Excluded Components" value={assessment.excluded_components} />
-                  </div>
-                  <div className="border-t border-slate-100 dark:border-slate-700 pt-4">
-                    <dt className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                      <span>Contributors</span>
-                    </dt>
-                    <ContributorsPanel assessmentId={id} />
-                  </div>
-                </dl>
+                {canEditIntake ? (
+                  <IntakeEditForm assessment={assessment} onSaved={refetchAssessment} />
+                ) : (
+                  <dl className="space-y-4">
+                    <InfoRow label="Assessment ID" value={assessment.sequential_id || "Generating..."} />
+                    <InfoRow label="Organization" value={assessment.organization_name} />
+                    <InfoRow label="System / Product" value={assessment.system_product_name} />
+                    <InfoRow label="System Type" value={assessment.system_type} />
+                    <InfoRow label="Primary URL" value={assessment.primary_url} />
+                    <InfoRow label="Assessment Type" value={assessment.assessment_type} />
+                    {!isResearch && <>
+                      <InfoRow label="Liaison Name" value={assessment.liaison_name} />
+                      <InfoRow label="Liaison Email" value={assessment.liaison_email} />
+                    </>}
+                    {isResearch && <>
+                      <InfoRow label="Researcher Name" value={assessment.researcher_full_name} />
+                      <InfoRow label="Institution" value={assessment.researcher_school} />
+                      <InfoRow label="Institution Email" value={assessment.researcher_school_email} />
+                      <InfoRow label="ORCID iD" value={assessment.researcher_orcid} />
+                    </>}
+                    <div className="border-t border-slate-100 dark:border-slate-700 pt-4 space-y-4">
+                      <InfoRow label="Scope Description" value={assessment.scope_description} />
+                      <InfoRow label="Included Components" value={assessment.included_components} />
+                      <InfoRow label="Excluded Components" value={assessment.excluded_components} />
+                    </div>
+                    <div className="border-t border-slate-100 dark:border-slate-700 pt-4">
+                      <dt className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-1.5">
+                        <span>Contributors</span>
+                      </dt>
+                      <ContributorsPanel assessmentId={id} />
+                    </div>
+                  </dl>
+                )}
               </CardContent>
             </Card>
           </TabsContent>

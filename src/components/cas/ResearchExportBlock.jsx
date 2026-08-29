@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
-import { Download, Clock, ShieldCheck, Lock, CheckCircle2, Loader2, ExternalLink } from "lucide-react";
+import { Download, Clock, ShieldCheck, Lock, CheckCircle2, Loader2, ExternalLink, AlertCircle } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useToast } from "@/components/ui/use-toast";
 
@@ -134,7 +134,7 @@ export default function ResearchExportBlock({ assessment, user, exporting, onExp
     );
   }
 
-  // ── Research: not yet submitted — submit to approval queue ──────────────────
+  // ── Research: submit-to-approval handler (shared by draft + denied) ────────
   const handleSubmitForApproval = async () => {
     setSubmitting(true);
     try {
@@ -157,6 +157,32 @@ export default function ResearchExportBlock({ assessment, user, exporting, onExp
     }
   };
 
+  // ── Research: denied — show fix-and-resubmit prompt ─────────────────────────
+  if (assessment.status === "denied") {
+    return (
+      <div className="space-y-4">
+        <div className="p-4 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 flex items-start gap-3">
+          <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
+          <div>
+            <p className="text-red-900 dark:text-red-200 text-sm font-semibold">Assessment Denied — Fixes Required</p>
+            <p className="text-red-800 dark:text-red-300 text-xs mt-1">
+              Review the admin notes at the top of this page, update your intake form and scoring as needed, then resubmit for approval.
+            </p>
+          </div>
+        </div>
+        <Button
+          onClick={handleSubmitForApproval}
+          disabled={submitting}
+          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700"
+        >
+          {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+          {submitting ? "Submitting..." : "Resubmit for Admin Approval"}
+        </Button>
+      </div>
+    );
+  }
+
+  // ── Research: not yet submitted (draft) — submit to approval queue ──────────
   return (
     <div className="space-y-4">
       <div className="p-4 rounded-lg bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 flex items-start gap-3">

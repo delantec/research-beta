@@ -75,7 +75,7 @@ export const isIntakeComplete = (assessment) => {
     'primary_url', 'assessment_type', 'scope_description',
     'included_components', 'excluded_components',
   ];
-  const researchFields = ['researcher_full_name', 'researcher_school', 'researcher_school_email'];
+  const researchFields = ['researcher_full_name', 'researcher_school', 'researcher_school_email', 'researcher_orcid'];
   const required = assessment?.assessment_type === 'Research'
     ? [...base, ...researchFields]
     : [...base];
