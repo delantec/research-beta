@@ -128,7 +128,8 @@ export default function Layout({ children }) {
     if (!user || !isAdmin(user)) return;
     (async () => {
       try {
-        const users = await base44.entities.User.list();
+        const res = await base44.functions.invoke("manageUsers", { action: "list" });
+        const users = res?.data?.users || [];
         const researchers = users.filter((u) => u.role === "researcher");
         const counts = await Promise.all(
           researchers.map(async (r) => {

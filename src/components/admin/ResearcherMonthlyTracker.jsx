@@ -17,10 +17,11 @@ export default function ResearcherMonthlyTracker() {
       const now = new Date();
       const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
 
-      const [users, assessments] = await Promise.all([
-        base44.entities.User.list(),
+      const [usersRes, assessments] = await Promise.all([
+        base44.functions.invoke("manageUsers", { action: "list" }),
         base44.entities.Assessment.list("-created_date", 500),
       ]);
+      const users = usersRes?.data?.users || [];
 
       const researchersList = users
         .filter((u) => u.role === "researcher")
@@ -61,7 +62,11 @@ export default function ResearcherMonthlyTracker() {
     setUpdatingId(researcher.id);
     try {
       const newLimit = (researcher.limit || 5) + 5;
-      await base44.entities.User.update(researcher.id, { assessment_limit: newLimit });
+      await base44.functions.invoke("manageUsers", {
+        action: "update",
+        userId: researcher.id,
+        updates: { assessment_limit: newLimit },
+      });
       setResearchers((prev) =>
         prev.map((r) => (r.id === researcher.id ? { ...r, limit: newLimit } : r))
       );
