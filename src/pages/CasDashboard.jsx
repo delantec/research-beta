@@ -62,7 +62,7 @@ export default function CasDashboard() {
     queryKey: ["assessments", user?.id, user?.role],
     queryFn: async () => {
       if (!user) return [];
-      if (canViewAllAssessments(user.role)) {
+      if (canViewAllAssessments(user.role, user)) {
         return base44.entities.Assessment.list("-created_date");
       }
       return base44.entities.Assessment.filter({ created_by_id: user.id }, "-created_date");
@@ -134,7 +134,7 @@ export default function CasDashboard() {
                 </>
               )}
             </Button>
-            {canCreateAssessments(user.role) && (
+            {canCreateAssessments(user.role, user) && (
               <Link to="/new-assessment">
                 <Button className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-lg">
                   <PlusCircle className="w-4 h-4 mr-2" />
@@ -234,7 +234,7 @@ export default function CasDashboard() {
           )}
 
           {/* Authority alert: pending approvals */}
-          {canApprove(user.role) && stats.pending > 0 && (
+          {canApprove(user.role, user) && stats.pending > 0 && (
             <Card className="border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 shadow-md">
               <CardContent className="flex items-center gap-4 p-5">
                 <AlertCircle className="w-6 h-6 text-amber-600 flex-shrink-0" />
@@ -275,7 +275,7 @@ export default function CasDashboard() {
         </div>
 
         {/* My Export Center shortcut (non-admin users) */}
-        {!canViewAllAssessments(user.role) && assessments.filter(a => a.status === "certified" || a.status === "research_approved").length > 0 && (
+        {!canViewAllAssessments(user.role, user) && assessments.filter(a => a.status === "certified" || a.status === "research_approved").length > 0 && (
           <Card className="border-indigo-200 dark:border-indigo-700 bg-indigo-50/50 dark:bg-indigo-900/10 shadow-md">
             <CardContent className="flex items-center gap-4 p-5">
               <FileCheck2 className="w-6 h-6 text-indigo-600 flex-shrink-0" />
@@ -309,7 +309,7 @@ export default function CasDashboard() {
               <div className="text-center py-12 text-slate-500 dark:text-slate-400">
                 <ClipboardList className="w-12 h-12 mx-auto mb-3 text-slate-300 dark:text-slate-600" />
                 <p className="font-medium">No assessments yet</p>
-                {canCreateAssessments(user.role) && (
+                {canCreateAssessments(user.role, user) && (
                   <p className="text-sm mt-1">Create your first assessment to get started.</p>
                 )}
               </div>
