@@ -145,6 +145,8 @@ export default function ApprovalQueue() {
 
   const [approvingResearch, setApprovingResearch] = useState(null);
   const [decidingId, setDecidingId] = useState(null);
+  const [adminNotes, setAdminNotes] = useState({});
+  const [denyingId, setDenyingId] = useState(null);
   const totalPending = pendingAssessments.length + pendingResearch.length + siaHoldsEnriched.length + pendingRerunScores.length + pendingOverrides.length;
 
   const handleCertificationDecision = async (assessment, decision) => {
@@ -152,9 +154,10 @@ export default function ApprovalQueue() {
     try {
       const user = await base44.auth.me();
       const now = new Date().toISOString();
+      const notes = (adminNotes[assessment.id] || "").trim();
       const updates = {
         authority_decision: decision,
-        authority_notes: assessment.authority_notes || "",
+        authority_notes: notes || assessment.authority_notes || "",
       };
       if (decision === "approved") {
         updates.status = "certified";
@@ -170,6 +173,12 @@ export default function ApprovalQueue() {
           updates.certification_tier = getCertificationTier(aeaTotal, aisTotal, spiTotal, overrideApproved);
         }
       } else {
+        // Deny requires notes so the assessor knows what to fix
+        if (!notes) {
+          toast({ title: "Notes required", description: "Please add notes explaining why the assessment is being denied.", variant: "destructive" });
+          setDecidingId(null);
+          return;
+        }
         updates.status = "denied";
         updates.license_status = "inactive";
       }
@@ -216,6 +225,35 @@ export default function ApprovalQueue() {
       toast({ title: "Error", description: err.message, variant: "destructive" });
     } finally {
       setApprovingResearch(null);
+    }
+  };
+
+  const handleDenyResearch = async (assessment) => {
+    const notes = (adminNotes[assessment.id] || "").trim();
+    if (!notes) {
+      toast({ title: "Notes required", description: "Please add notes explaining why the research assessment is being denied.", variant: "destructive" });
+      return;
+    }
+    setDenyingId(assessment.id);
+    try {
+      const user = await base44.auth.me();
+      await base44.entities.Assessment.update(assessment.id, {
+        status: "denied",
+        authority_decision: "denied",
+        authority_notes: notes,
+      });
+      await base44.functions.invoke("logAction", {
+        action: "denied_research_assessment",
+        entity_type: "Assessment",
+        entity_id: assessment.id,
+        details: JSON.stringify({ deniedBy: user.email, notes }),
+      });
+      toast({ title: "Research Assessment Denied", description: "Notes have been saved for the assessor to review." });
+      queryClient.invalidateQueries({ queryKey: ["approval-queue-assessments"] });
+    } catch (err) {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    } finally {
+      setDenyingId(null);
     }
   };
 
@@ -401,6 +439,12 @@ export default function ApprovalQueue() {
                                   <GraduationCap className="w-3 h-3" /> {a.researcher_school}
                                 </p>
                               )}
+                              {a.status === "denied" && a.authority_notes && (
+                                <div className="mt-2 p-2 bg-red-50 dark:bg-red-900/20 rounded border border-red-200 dark:border-red-700">
+                                  <p className="text-xs font-semibold text-red-700 dark:text-red-300 mb-0.5">See notes:</p>
+                                  <p className="text-xs text-red-600 dark:text-red-400 italic">"{a.authority_notes}"</p>
+                                </div>
+                              )}
                             </div>
                             <div className="flex gap-2 flex-shrink-0">
                               <Link to={`/assessment/${a.id}`}>
@@ -409,15 +453,27 @@ export default function ApprovalQueue() {
                                 </Button>
                               </Link>
                               {isAdmin ? (
-                                <Button
-                                  size="sm"
-                                  className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1"
-                                  disabled={approvingResearch === a.id}
-                                  onClick={() => handleApproveResearch(a)}
-                                >
-                                  {approvingResearch === a.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
-                                  Approve
-                                </Button>
+                                <>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="border-red-400 text-red-600 hover:bg-red-50 dark:border-red-600 dark:text-red-400 dark:hover:bg-red-900/20 gap-1"
+                                    disabled={denyingId === a.id}
+                                    onClick={() => handleDenyResearch(a)}
+                                  >
+                                    {denyingId === a.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <XCircle className="w-3.5 h-3.5" />}
+                                    Deny
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1"
+                                    disabled={approvingResearch === a.id}
+                                    onClick={() => handleApproveResearch(a)}
+                                  >
+                                    {approvingResearch === a.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+                                    Approve
+                                  </Button>
+                                </>
                               ) : (
                                 <span className="text-xs text-slate-400 dark:text-slate-500 italic flex items-center gap-1 px-2">
                                   <Lock className="w-3 h-3" /> Admin only
@@ -425,6 +481,22 @@ export default function ApprovalQueue() {
                               )}
                             </div>
                           </div>
+
+                          {isAdmin && (
+                            <div className="border-t border-amber-200 dark:border-amber-700 pt-3 space-y-2">
+                              <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wide flex items-center gap-1">
+                                <Mail className="w-3.5 h-3.5 text-amber-500" /> Admin Notes for Assessor
+                              </label>
+                              <Textarea
+                                rows={2}
+                                placeholder="Notes for the assessor — what needs to be fixed (not included in the assessment itself)…"
+                                value={adminNotes[a.id] || ""}
+                                onChange={(e) => setAdminNotes((prev) => ({ ...prev, [a.id]: e.target.value }))}
+                                className="text-sm"
+                              />
+                              <p className="text-xs text-slate-400 dark:text-slate-500">These notes are visible to the assessor but are not part of the assessment content.</p>
+                            </div>
+                          )}
                         </CardContent>
                       </Card>
                     );
@@ -578,6 +650,23 @@ export default function ApprovalQueue() {
                                 {returning === a.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
                                 Send Back to Assessor
                               </Button>
+                            </div>
+                          )}
+
+                          {/* Admin Notes for Assessor */}
+                          {isAdmin && (
+                            <div className="border-t border-amber-200 dark:border-amber-700 pt-3 space-y-2">
+                              <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wide flex items-center gap-1">
+                                <Mail className="w-3.5 h-3.5 text-amber-500" /> Admin Notes for Assessor
+                              </label>
+                              <Textarea
+                                rows={2}
+                                placeholder="Notes for the assessor — what's wrong and what to fix (not included in the assessment itself). Required to deny."
+                                value={adminNotes[a.id] || ""}
+                                onChange={(e) => setAdminNotes((prev) => ({ ...prev, [a.id]: e.target.value }))}
+                                className="text-sm"
+                              />
+                              <p className="text-xs text-slate-400 dark:text-slate-500">These notes are visible to the assessor but are not part of the assessment content. Required when denying.</p>
                             </div>
                           )}
                         </CardContent>

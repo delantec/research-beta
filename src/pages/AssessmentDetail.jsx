@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   ArrowLeft, ClipboardList, Upload, FileText,
-  ExternalLink, Shield, Lock, Award, Globe, FileSearch, Download, Users, ScanSearch, BarChart2
+  ExternalLink, Shield, Lock, Award, Globe, FileSearch, Download, Users, ScanSearch, BarChart2, AlertTriangle, MessageSquare
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import AssessmentStatusBadge from "../components/cas/AssessmentStatusBadge";
@@ -167,6 +167,33 @@ export default function AssessmentDetail() {
             </a>
           )}
         </div>
+
+        {/* Denied assessment — see notes banner */}
+        {assessment.status === "denied" && (
+          <div className="rounded-xl border-2 border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/20 p-4 shadow-sm">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-full bg-red-100 dark:bg-red-900/40 flex items-center justify-center flex-shrink-0">
+                <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-bold text-red-700 dark:text-red-300 flex items-center gap-2">
+                  This assessment has been denied — see notes
+                </p>
+                {assessment.authority_notes ? (
+                  <div className="mt-2 p-3 bg-white dark:bg-slate-800 rounded-lg border border-red-200 dark:border-red-700">
+                    <p className="text-xs font-semibold text-red-600 dark:text-red-400 uppercase tracking-wide flex items-center gap-1 mb-1">
+                      <MessageSquare className="w-3.5 h-3.5" /> Admin Notes
+                    </p>
+                    <p className="text-sm text-slate-700 dark:text-slate-200 whitespace-pre-wrap">{assessment.authority_notes}</p>
+                  </div>
+                ) : (
+                  <p className="text-sm text-red-600 dark:text-red-400 mt-1">No notes were provided. Please contact the administrator for details.</p>
+                )}
+                <p className="text-xs text-red-500 dark:text-red-400 mt-2">Please address the issues above and resubmit for review.</p>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Research disclaimer always visible at top */}
         <ResearchDisclaimerBanner assessment={assessment} />
