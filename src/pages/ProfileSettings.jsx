@@ -35,6 +35,23 @@ export default function ProfileSettings() {
         orcid: orcid.trim(),
       });
       const updated = await refreshUser();
+
+      // Auto-propagate ORCID to this researcher's existing assessments that are missing it
+      const trimmedOrcid = orcid.trim();
+      if (trimmedOrcid) {
+        try {
+          const myAssessments = await base44.entities.Assessment.filter({ assessor_email: updated.email });
+          const needsUpdate = myAssessments.filter(
+            (a) => !a.researcher_orcid || String(a.researcher_orcid).trim().length === 0
+          );
+          if (needsUpdate.length > 0) {
+            await base44.entities.Assessment.bulkUpdate(
+              needsUpdate.map((a) => ({ id: a.id, researcher_orcid: trimmedOrcid }))
+            );
+          }
+        } catch (_) { /* non-blocking — profile still saved */ }
+      }
+
       const fullName = `${firstName.trim()} ${lastName.trim()}`.trim();
       window.dispatchEvent(new CustomEvent("userProfileUpdated", { detail: { full_name: fullName, first_name: firstName.trim(), last_name: lastName.trim() } }));
       toast({
