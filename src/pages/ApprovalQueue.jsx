@@ -70,7 +70,10 @@ export default function ApprovalQueue() {
 
   const { data: users = [] } = useQuery({
     queryKey: ["all-users"],
-    queryFn: () => base44.entities.User.list(),
+    queryFn: async () => {
+      const res = await base44.functions.invoke("manageUsers", { action: "list" });
+      return res?.data?.users || [];
+    },
   });
 
   // Build a map of email → full_name for quick lookup
@@ -78,7 +81,10 @@ export default function ApprovalQueue() {
   const assessorUsers = users.filter((u) => u.role === "assessor" || u.role === "user");
 
   const pendingAssessments = assessments.filter((a) => a.status === "pending_approval" && a.assessment_type !== "Research");
-  const pendingResearch = assessments.filter((a) => a.status === "pending_approval" && a.assessment_type === "Research");
+  // All research assessments awaiting review — including drafts and incomplete/open ones
+  const pendingResearch = assessments.filter(
+    (a) => a.assessment_type === "Research" && !["research_approved", "denied"].includes(a.status)
+  );
   const pendingOverrides = assessments.filter((a) => a.variance_override_status === "requested");
 
   const handleReturn = async (assessmentId) => {
@@ -374,6 +380,7 @@ export default function ApprovalQueue() {
                                 <FlaskConical className="w-4 h-4 text-amber-500 flex-shrink-0" />
                                 <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">{a.system_product_name}</p>
                                 <Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 text-xs border-0">Research</Badge>
+                                <AssessmentStatusBadge status={a.status} />
                               </div>
                               <p className="text-sm text-slate-500 dark:text-slate-400">{a.organization_name}</p>
                               <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-slate-500 dark:text-slate-400">
