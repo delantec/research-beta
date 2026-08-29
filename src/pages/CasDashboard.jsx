@@ -149,7 +149,7 @@ export default function CasDashboard() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {(() => {
             const myId = user.platform_id ||
-              (user.email?.toLowerCase().startsWith("delante@") ? "A-1" : null);
+              (user.email?.toLowerCase().startsWith("delante@") ? "SA" : null);
             return myId ? (
               <div className="flex items-center gap-3 bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 rounded-xl px-5 py-4 shadow-sm">
                 <BadgeCheck className="w-5 h-5 text-indigo-500 flex-shrink-0" />
