@@ -16,11 +16,6 @@ export default defineConfig({
     dedupe: ['react', 'react-dom'],
   },
   optimizeDeps: {
-    include: [
-      'react',
-      'react-dom',
-      'react/jsx-runtime',
-      '@base44/sdk/dist/utils/axios-client',
-    ],
+    include: ['react', 'react-dom', 'react/jsx-runtime'],
   },
 });

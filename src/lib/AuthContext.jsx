@@ -1,7 +1,6 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { appParams } from '@/lib/app-params';
-import { createAxiosClient } from '@base44/sdk/dist/utils/axios-client';
 import { isObserverUser } from '@/lib/roles';
 
 const AuthContext = createContext();
@@ -37,18 +36,28 @@ export const AuthProvider = ({ children }) => {
       setIsLoadingAuth(true);
       setAuthError(null);
       
-      const appClient = createAxiosClient({
-        baseURL: `${appParams.serverUrl}/api/apps/public`,
-        headers: {
-          'X-App-Id': appParams.appId
-        },
-        token: appParams.token,
-        interceptResponses: true
-      });
-      
+      const fetchPublicSettings = async () => {
+        const headers = { 'X-App-Id': appParams.appId };
+        if (appParams.token) headers['Authorization'] = `Bearer ${appParams.token}`;
+
+        const response = await fetch(
+          `${appParams.serverUrl}/api/apps/public/prod/public-settings/by-id/${appParams.appId}`,
+          { headers }
+        );
+
+        if (!response.ok) {
+          const error = new Error(`Failed to load app settings (${response.status})`);
+          error.status = response.status;
+          error.data = await response.json().catch(() => null);
+          throw error;
+        }
+
+        return response.json();
+      };
+
       // Run both in parallel
       const [publicSettingsResult, authResult] = await Promise.allSettled([
-        appClient.get(`/prod/public-settings/by-id/${appParams.appId}`),
+        fetchPublicSettings(),
         appParams.token ? base44.auth.me() : Promise.resolve(null)
       ]);
       
