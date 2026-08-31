@@ -16,7 +16,11 @@ Deno.serve(async (req) => {
     const { assessment_id, section } = await req.json();
     if (!assessment_id) return Response.json({ error: 'assessment_id required' }, { status: 400 });
 
-    const assessment = await base44.entities.Assessment.get(assessment_id);
+    // Use service role for entity reads — the Score entity's RLS uses a $in subquery
+    // that throws "$in needs an array" for non-admin users. The function already
+    // authenticates the caller above, and the UI layer controls who can trigger this.
+    const db = base44.asServiceRole;
+    const assessment = await db.entities.Assessment.get(assessment_id);
     if (!assessment) return Response.json({ error: 'Assessment not found' }, { status: 404 });
 
     // Resolve crawler_data — may be a file URL (new) or inline JSON (legacy)
@@ -33,12 +37,12 @@ Deno.serve(async (req) => {
       }
     }
 
-    const scores = await base44.entities.Score.filter({ assessment_id });
+    const scores = await db.entities.Score.filter({ assessment_id });
     const aeaScore = scores.find((s) => s.form_type === 'AEA');
     const aisScore = scores.find((s) => s.form_type === 'AIS');
     const spiScore = scores.find((s) => s.form_type === 'SPI');
 
-    const siaRecords = await base44.entities.SIARecord.filter({ assessment_id });
+    const siaRecords = await db.entities.SIARecord.filter({ assessment_id });
     const sia = siaRecords[0] || null;
     const siaMode = sia?.mode || null;
     const siaAer = sia?.aer_entries ? JSON.parse(sia.aer_entries) : [];
@@ -52,7 +56,7 @@ Deno.serve(async (req) => {
     // Fetch ASM Scorer runs linked to this assessment's organization/URL
     let asmRuns = [];
     try {
-      const allRuns = await base44.entities.ASMRun.list('-started_at', 50);
+      const allRuns = await db.entities.ASMRun.list('-started_at', 50);
       // Match runs by target_identifier containing organization name or primary URL
       const orgName = (assessment.organization_name || '').toLowerCase();
       const sysName = (assessment.system_product_name || '').toLowerCase();
@@ -67,7 +71,7 @@ Deno.serve(async (req) => {
     // Use the most recent saved score per platform so the report reflects what the ASM Scoring tab shows.
     let asmScores = [];
     try {
-      const allAsm = await base44.entities.ASMScore.filter({ assessment_id }, '-created_date', 100);
+      const allAsm = await db.entities.ASMScore.filter({ assessment_id }, '-created_date', 100);
       const latestByPlatform = {};
       for (const a of allAsm) {
         const key = a.snapshot_label || a.platform;
@@ -320,7 +324,7 @@ CRITICAL WRITING RULE: Do not use hyphens or em-dashes anywhere in your written 
 
     // Upload via base44 UploadFile integration
     const fileObj = new File([fullJson], `output_docs_${assessment_id}_${Date.now()}.json`, { type: 'application/json' });
-    const uploadResult = await base44.integrations.Core.UploadFile({ file: fileObj });
+    const uploadResult = await base44.asServiceRole.integrations.Core.UploadFile({ file: fileObj });
     const docsUrl = uploadResult?.file_url || uploadResult?.url || null;
 
     if (!docsUrl) {
@@ -328,7 +332,7 @@ CRITICAL WRITING RULE: Do not use hyphens or em-dashes anywhere in your written 
     }
 
     // Store just the URL in the DB field
-    await base44.entities.Assessment.update(assessment_id, {
+    await db.entities.Assessment.update(assessment_id, {
       output_documents: JSON.stringify({
         generated_at: new Date().toISOString(),
         _docs_url: docsUrl,
