@@ -200,7 +200,7 @@ ${JSON.stringify(llmContext, null, 2)}`;
     });
 
     // Enforce the canonical C.A.S. citation in every report, deduped.
-    const CANONICAL_CITATION = 'Clark, D. (2026). Cognitive Attentional Standards Platform (C.A.S.): Research Platform (C.A.S.edu). Institute for Digital Equity and Attention Science (I.D.E.A.S.).';
+    const CANONICAL_CITATION = 'Clark, Delante. (2026). Cognitive Attentional Standards (C.A.S.): An operational system incorporating Attention Safeguard Models (A.S.M.) and the Sociological Impact Assessment (S.I.A.) for measuring attention harm in digital environments. Proprietary Assessment System.';
     const existingRefs = Array.isArray(reportContent.references) ? reportContent.references : [];
     const filteredRefs = existingRefs.filter((r) => !/Clark[, ]+(D|S|Delante)\.?\s*\(\s*2026/i.test(String(r)));
     reportContent.references = [CANONICAL_CITATION, ...filteredRefs];
@@ -443,6 +443,24 @@ ${JSON.stringify(llmContext, null, 2)}`;
       });
       y += 6;
     });
+
+    // ── CITATION PAGE (final page) ──
+    doc.addPage();
+    y = margin + 100;
+    doc.setFont(HEADING_FONT, 'bold');
+    doc.setFontSize(14);
+    doc.setTextColor(20, 20, 60);
+    doc.text('Citation', margin, y);
+    y += 28;
+    doc.setDrawColor(180, 180, 200);
+    doc.setLineWidth(0.7);
+    doc.line(margin, y, margin + contentWidth, y);
+    y += 24;
+    doc.setFont(BODY_FONT, 'normal');
+    doc.setFontSize(11);
+    doc.setTextColor(20, 20, 20);
+    const citationLines = doc.splitTextToSize(CANONICAL_CITATION, contentWidth);
+    citationLines.forEach((l) => { checkPage(16); doc.text(l, margin, y); y += 16; });
 
     // ── PAGE NUMBERS & RUNNING HEADER ──
     const totalPages = doc.internal.getNumberOfPages();
