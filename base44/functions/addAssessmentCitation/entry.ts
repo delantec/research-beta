@@ -14,7 +14,7 @@ Deno.serve(async (req) => {
       return Response.json({ skipped: true, reason: "citation already set" });
     }
 
-    const citation = "Clark, Delante. (2026). Cognitive Attentional Standards (C.A.S.): An operational system incorporating Attention Safeguard Models (A.S.M.) and the Sociological Impact Assessment (S.I.A.) for measuring attention harm in digital environments. Proprietary Assessment System.";
+    const citation = "Clark, D. (2026). Cognitive Attentional Standards (C.A.S.): An operational system for the evaluation of digital systems and measurement of attention harm.";
     await base44.asServiceRole.entities.Assessment.update(event.entity_id, { citation });
 
     return Response.json({ success: true, citation });

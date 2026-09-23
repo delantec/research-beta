@@ -200,7 +200,7 @@ ${JSON.stringify(llmContext, null, 2)}`;
     });
 
     // Enforce the canonical C.A.S. citation in every report, deduped.
-    const CANONICAL_CITATION = 'Clark, Delante. (2026). Cognitive Attentional Standards (C.A.S.): An operational system incorporating Attention Safeguard Models (A.S.M.) and the Sociological Impact Assessment (S.I.A.) for measuring attention harm in digital environments. Proprietary Assessment System.';
+    const CANONICAL_CITATION = 'Clark, D. (2026). Cognitive Attentional Standards (C.A.S.): An operational system for the evaluation of digital systems and measurement of attention harm.';
     const existingRefs = Array.isArray(reportContent.references) ? reportContent.references : [];
     const filteredRefs = existingRefs.filter((r) => !/Clark[, ]+(D|S|Delante)\.?\s*\(\s*2026/i.test(String(r)));
     reportContent.references = [CANONICAL_CITATION, ...filteredRefs];
